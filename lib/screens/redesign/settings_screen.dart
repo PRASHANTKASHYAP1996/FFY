@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
+import '../../widgets/ui/app_ui.dart';
 import '../../repositories/admin_repository.dart';
 import '../../repositories/user_repository.dart';
 import '../../shared/models/app_user_model.dart';
@@ -53,6 +54,14 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   }
 
   Future<void> _logout() async {
+    final confirmed = await showAppConfirm(
+      context,
+      title: 'Log out?',
+      body: 'You will need your email and password to log in again.',
+      confirmLabel: 'Log out',
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
     final nav = Navigator.of(context);
     await UserRepository.instance.signOut();
     // The auth-state listener may already have torn down this route; only pop

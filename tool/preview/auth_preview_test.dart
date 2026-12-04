@@ -32,6 +32,19 @@ void main() {
     );
   });
 
+  testWidgets('auth forgot password without email', (tester) async {
+    await capture(
+      tester,
+      child: const AuthScreen(),
+      outPath: '$outDir/auth_forgot_$tag.png',
+      afterPump: (tester) async {
+        await tester
+            .tap(find.byKey(const ValueKey('auth_forgot_password_button')));
+        await tester.pump(const Duration(milliseconds: 400));
+      },
+    );
+  });
+
   testWidgets('auth small phone', (tester) async {
     await capture(
       tester,

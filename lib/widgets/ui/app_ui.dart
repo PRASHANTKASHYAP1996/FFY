@@ -281,3 +281,63 @@ class AppIconTile extends StatelessWidget {
     );
   }
 }
+
+/// Asks the person to confirm an action. Returns true only if they confirm.
+Future<bool> showAppConfirm(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirmLabel,
+  String cancelLabel = 'Cancel',
+  bool danger = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: AppPalette.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      title: Text(title, style: AppType.h2),
+      content: Text(body, style: AppType.body),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(cancelLabel, maxLines: 1),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: FilledButton(
+                style: danger
+                    ? FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFE5484D),
+                      )
+                    : null,
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(confirmLabel, maxLines: 1),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}

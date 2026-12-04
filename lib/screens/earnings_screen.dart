@@ -501,8 +501,7 @@ class EarningsScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       _sectionCard(
                         title: 'Withdrawals',
-                        subtitle:
-                            'How to take your earnings out.',
+                        subtitle: 'How to take your earnings out.',
                         children: [
                           Wrap(
                             spacing: 8,

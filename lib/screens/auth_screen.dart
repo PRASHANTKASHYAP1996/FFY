@@ -60,6 +60,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscurePassword = true;
   String? error;
 
+  /// Neutral confirmation shown after a password reset was requested.
+  String? info;
+
   FocusNode get _activeEmailFocusNode =>
       isLogin ? _loginEmailFocusNode : _signUpEmailFocusNode;
 
@@ -195,6 +198,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       loading = true;
       error = null;
+      info = null;
     });
 
     try {
@@ -223,6 +227,56 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => loading = false);
   }
 
+  /// Sends a password reset email to the address typed in the email field.
+  /// The confirmation is the same whether or not an account exists, so the
+  /// screen never reveals which emails are registered.
+  Future<void> _forgotPassword() async {
+    if (loading) return;
+
+    final email = _email.text.trim();
+    if (!_isValidEmail(email)) {
+      setState(() {
+        info = null;
+        error = 'Enter your email address above, then tap Forgot password.';
+      });
+      return;
+    }
+
+    _dismissAnyFocus();
+    setState(() {
+      loading = true;
+      error = null;
+      info = null;
+    });
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'user-not-found') {
+        if (!mounted) return;
+        setState(() {
+          loading = false;
+          error = _friendlyAuthError(e);
+        });
+        return;
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        error = _friendlyAuthError(e);
+      });
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      loading = false;
+      info = 'If an account exists for $email, we have sent a link to reset '
+          'your password. Check your inbox and spam folder.';
+    });
+  }
+
   void _toggleMode() {
     if (loading) return;
 
@@ -230,6 +284,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       isLogin = !isLogin;
       error = null;
+      info = null;
     });
     _dismissAnyFocusAfterBuild();
   }
@@ -401,6 +456,42 @@ class _AuthScreenState extends State<AuthScreen> {
       border: border(AppPalette.border),
       enabledBorder: border(AppPalette.border),
       focusedBorder: border(AppPalette.blue, 1.5),
+    );
+  }
+
+  Widget _infoBanner(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: AppPalette.blueTint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.mark_email_read_outlined,
+              size: 18,
+              color: AppPalette.blue,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.35,
+                fontWeight: FontWeight.w500,
+                color: AppPalette.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -587,11 +678,28 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ),
+              if (isLogin)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const ValueKey('auth_forgot_password_button'),
+                    onPressed: loading ? null : _forgotPassword,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                    ),
+                    child: const Text('Forgot password?'),
+                  ),
+                ),
+              if (info != null) ...[
+                const SizedBox(height: 8),
+                _infoBanner(info!),
+              ],
               if (error != null) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: isLogin ? 8 : 14),
                 _errorBanner(error!),
               ],
-              const SizedBox(height: 20),
+              SizedBox(height: isLogin ? 12 : 20),
               _submitButton(),
               if (!isLogin) ...[
                 const SizedBox(height: 14),

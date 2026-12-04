@@ -70,6 +70,7 @@ class FirestoreService {
   static const int ringingTimeoutSeconds =
       CallTiming.incomingRingTimeoutSeconds;
   static const int acceptedStaleTimeoutMinutes = 5;
+
   /// Balance a brand-new account starts with. Temporarily 200 so testers can
   /// place calls while payments are off; the security rules allow exactly 0
   /// or 200. Set back to 0 (and tighten the rule) when testing credit ends.

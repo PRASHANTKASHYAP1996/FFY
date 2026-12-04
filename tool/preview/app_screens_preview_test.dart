@@ -80,6 +80,33 @@ void main() {
   );
   screen('wallet', () => const WalletDetailsScreen());
   screen(
+    'logout_confirm',
+    () => const RedesignShell(),
+    after: (tester) async {
+      await tester.tap(find.text('You').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.dragUntilVisible(
+        find.text('Log out'),
+        find.byType(ListView).last,
+        const Offset(0, -300),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Log out'));
+    },
+  );
+  screen(
+    'end_call_confirm',
+    () {
+      final real = CallSessionManager.instance;
+      CallSessionManager.instance = PreviewCallSession();
+      addTearDown(() => CallSessionManager.instance = real);
+      return const VoiceCallScreen();
+    },
+    after: (tester) async => tester.tap(find.text('End call')),
+  );
+  screen(
     'profile_edit',
     () => const ProfileScreen(),
     size: const Size(390, 1500),

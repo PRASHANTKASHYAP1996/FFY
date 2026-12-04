@@ -205,8 +205,7 @@ class FriendifyApp extends StatelessWidget {
         ),
         listTileTheme: const ListTileThemeData(
           dense: true,
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           iconColor: AppPalette.textSecondary,
           titleTextStyle: TextStyle(
             fontFamily: fontFamily,

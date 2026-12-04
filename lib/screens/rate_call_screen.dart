@@ -20,7 +20,8 @@ class RateCallScreen extends StatefulWidget {
 }
 
 class _RateCallScreenState extends State<RateCallScreen> {
-  int _stars = 5;
+  // No rating is pre-selected: a rating should be a deliberate choice.
+  int _stars = 0;
   final _text = TextEditingController();
   bool _saving = false;
   bool _alreadyHandled = false;
@@ -279,10 +280,16 @@ class _RateCallScreenState extends State<RateCallScreen> {
                         ],
                         const SizedBox(height: 16),
                         FilledButton(
-                          onPressed: (!wasAnswered || _saving)
+                          onPressed: (!wasAnswered || _saving || _stars == 0)
                               ? null
                               : () => _submit(call),
-                          child: Text(_saving ? 'Saving...' : 'Submit rating'),
+                          child: Text(
+                            _saving
+                                ? 'Saving...'
+                                : _stars == 0
+                                    ? 'Tap a star to rate'
+                                    : 'Submit rating',
+                          ),
                         ),
                         const SizedBox(height: 6),
                         TextButton(

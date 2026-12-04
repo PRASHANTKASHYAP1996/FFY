@@ -9,6 +9,7 @@ import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_type.dart';
+import '../widgets/ui/app_ui.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
@@ -599,6 +600,17 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   Future<void> _endCall() async {
+    if (_endPressed || _session.ending || !_session.active) return;
+
+    final confirmed = await showAppConfirm(
+      context,
+      title: 'End this call?',
+      body: 'The call will stop for both of you.',
+      confirmLabel: 'End call',
+      cancelLabel: 'Keep talking',
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
     if (_endPressed || _session.ending || !_session.active) return;
 
     setState(() => _endPressed = true);
