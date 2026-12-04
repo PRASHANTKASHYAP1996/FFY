@@ -2354,6 +2354,49 @@ class _FeedPageState extends State<_FeedPage> {
               ),
             ),
           ),
+          if (me != null)
+            Semantics(
+              button: true,
+              label: 'Wallet balance ₹${me.usableCredits}',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const WalletDetailsScreen(),
+                  ),
+                ),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: AppPalette.card,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    boxShadow: AppPalette.cardShadow,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 16,
+                        color: AppPalette.blue,
+                      ),
+                      const SizedBox(width: 6),
+                      ExcludeSemantics(
+                        child: Text(
+                          '₹${me.usableCredits}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppPalette.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           _NotificationsBell(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(

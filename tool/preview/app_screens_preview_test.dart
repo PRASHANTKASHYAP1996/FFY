@@ -8,6 +8,7 @@ import 'package:friendify/screens/caller_waiting_screen.dart';
 import 'package:friendify/screens/chat_conversation_screen.dart';
 import 'package:friendify/screens/earnings_screen.dart';
 import 'package:friendify/screens/listener_profile_screen.dart';
+import 'package:friendify/screens/post_detail_screen.dart';
 import 'package:friendify/screens/notifications_center_screen.dart';
 import 'package:friendify/screens/redesign/blocked_users_screen.dart';
 import 'package:friendify/screens/redesign/call_setup_screen.dart';
@@ -18,6 +19,7 @@ import 'package:friendify/screens/redesign/redesign_shell.dart';
 import 'package:friendify/screens/voice_call_screen.dart';
 import 'package:friendify/screens/wallet_details_screen.dart';
 import 'package:friendify/services/call_session_manager.dart';
+import 'package:friendify/widgets/offline_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_firestore.dart';
@@ -79,6 +81,22 @@ void main() {
     size: const Size(390, 1300),
   );
   screen('wallet', () => const WalletDetailsScreen());
+  screen('post_detail', () => PostDetailScreen(initialPost: samplePost));
+  screen(
+    'offline_banner',
+    () => const OfflineBanner(forceOffline: true, child: RedesignShell()),
+  );
+  screen(
+    'add_money',
+    () => const WalletDetailsScreen(),
+    after: (tester) async => tester.tap(find.text('Add money')),
+  );
+  screen(
+    'how_calling_works',
+    () => const ListenerProfileScreen(listenerId: 'l-meera'),
+    size: const Size(390, 1300),
+    after: (tester) async => tester.tap(find.text('How calling works')),
+  );
   screen(
     'logout_confirm',
     () => const RedesignShell(),

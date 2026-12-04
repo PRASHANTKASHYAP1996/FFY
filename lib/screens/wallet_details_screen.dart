@@ -170,6 +170,92 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     return '${dt.day} $month ${dt.year}, $hour12:$minute $amPm';
   }
 
+  /// Lets the person pick how much to add. While payments are switched off
+  /// in a release build, says so instead of sending a request that must fail.
+  void _showAddMoneySheet(AppUserModel me) {
+    if (!_razorpayTopupEnabled && !kDebugMode) {
+      _showInfoSheet(
+        title: 'Adding money',
+        body: 'Payments are not switched on yet. During testing, new '
+            'accounts start with a balance so you can try calls.',
+      );
+      return;
+    }
+
+    var amount = 500;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: AppPalette.card,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Add money', style: AppType.h2),
+                const SizedBox(height: 4),
+                const Text(
+                  'Choose an amount to add to your wallet.',
+                  style: AppType.bodySmall,
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final option in const [100, 200, 500, 1000])
+                      ChoiceChip(
+                        label: Text(_walletDisplayAmount(option)),
+                        selected: amount == option,
+                        showCheckmark: false,
+                        selectedColor: AppPalette.blue,
+                        backgroundColor: AppPalette.card,
+                        side: BorderSide(
+                          color: amount == option
+                              ? AppPalette.blue
+                              : AppPalette.border,
+                        ),
+                        labelStyle: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: amount == option
+                              ? Colors.white
+                              : AppPalette.textPrimary,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        onSelected: (_) => setSheetState(() => amount = option),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.xl),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, AppSize.buttonLarge),
+                    ),
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      _startTopup(amount: amount, me: me);
+                    },
+                    child: Text('Add ${_walletDisplayAmount(amount)}'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showInfoSheet({
     required String title,
     required String body,
@@ -1130,9 +1216,8 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                         const SizedBox(width: 12),
                         _walletActionButton(
                           label: _topupBusy ? 'Processing...' : 'Add money',
-                          onPressed: _topupBusy
-                              ? null
-                              : () => _startTopup(amount: 500, me: me),
+                          onPressed:
+                              _topupBusy ? null : () => _showAddMoneySheet(me),
                           icon: Icons.add_rounded,
                           primary: true,
                         ),

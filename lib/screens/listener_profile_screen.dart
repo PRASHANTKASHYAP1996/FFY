@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/constants/firestore_paths.dart';
+import '../core/constants/call_timing.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_type.dart';
@@ -825,6 +826,87 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     );
   }
 
+  void _showHowCallingWorks() {
+    const steps = <(IconData, String, String)>[
+      (
+        Icons.chat_bubble_outline_rounded,
+        'Say hello in chat',
+        'Tap Chat and send a message. Chatting is free.',
+      ),
+      (
+        Icons.call_outlined,
+        'Request a call',
+        'In the chat, tap Request a call. The listener sees your request.',
+      ),
+      (
+        Icons.check_circle_outline_rounded,
+        'Wait for a yes',
+        'Once the listener accepts, the Start call button unlocks.',
+      ),
+      (
+        Icons.account_balance_wallet_outlined,
+        'Pay only for the time you talk',
+        'The first ${CallTiming.billingGraceSeconds} seconds are free. After '
+            'that you pay the listener\'s rate for each full minute.',
+      ),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: AppPalette.card,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('How calling works', style: AppType.h2),
+              const SizedBox(height: AppSpace.lg),
+              for (final (i, step) in steps.indexed) ...[
+                if (i > 0) const SizedBox(height: AppSpace.lg),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppPalette.blueTint,
+                        borderRadius: BorderRadius.circular(AppRadius.tile),
+                      ),
+                      child: Icon(step.$1, size: 20, color: AppPalette.blue),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${i + 1}. ${step.$2}', style: AppType.title),
+                          const SizedBox(height: 2),
+                          Text(step.$3, style: AppType.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: AppSpace.xl),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Got it'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _sectionTitle(String text) {
     return Text(
       text,
@@ -1512,6 +1594,16 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                               : null,
                         ),
                       ],
+                    ),
+                  ],
+                  if (!isMyOwnProfile) ...[
+                    const SizedBox(height: 4),
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _showHowCallingWorks,
+                        icon: const Icon(Icons.info_outline_rounded, size: 18),
+                        label: const Text('How calling works'),
+                      ),
                     ),
                   ],
                   _reviewsSection(user.uid),

@@ -10,6 +10,7 @@ import 'screens/auth_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/app_log.dart';
+import 'widgets/offline_banner.dart';
 import 'shared/models/app_user_model.dart';
 import 'widgets/incoming_call_overlay.dart';
 
@@ -62,7 +63,7 @@ class FriendifyApp extends StatelessWidget {
           child: WithForegroundTask(
             child: Stack(
               children: [
-                child ?? const SizedBox.shrink(),
+                OfflineBanner(child: child ?? const SizedBox.shrink()),
                 StreamBuilder<User?>(
                   stream: FirebaseAuth.instance.authStateChanges(),
                   builder: (context, snap) {

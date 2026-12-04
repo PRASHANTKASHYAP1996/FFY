@@ -516,6 +516,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     required IconData icon,
     required String label,
     required VoidCallback? onPressed,
+    bool active = false,
   }) {
     return Expanded(
       child: Column(
@@ -524,8 +525,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
           IconButton.filled(
             onPressed: onPressed,
             style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.16),
-              foregroundColor: Colors.white,
+              backgroundColor:
+                  active ? Colors.white : Colors.white.withValues(alpha: 0.16),
+              foregroundColor: active ? AppPalette.blue : Colors.white,
               disabledBackgroundColor: Colors.white.withValues(alpha: 0.08),
               disabledForegroundColor: Colors.white38,
               fixedSize: const Size(54, 54),
@@ -995,11 +997,26 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                   Row(
                                     children: [
                                       _callControlButton(
-                                        icon: Icons.volume_up_rounded,
-                                        label: 'Fix audio',
-                                        onPressed: () =>
-                                            _session.recoverAudioFlow(
-                                                'voice_screen_sync'),
+                                        icon: _session.micMuted
+                                            ? Icons.mic_off_rounded
+                                            : Icons.mic_rounded,
+                                        label: _session.micMuted
+                                            ? 'Unmute'
+                                            : 'Mute',
+                                        active: _session.micMuted,
+                                        onPressed: () => _session
+                                            .setMicMuted(!_session.micMuted),
+                                      ),
+                                      _callControlButton(
+                                        icon: _session.speakerOn
+                                            ? Icons.volume_up_rounded
+                                            : Icons.hearing_rounded,
+                                        label: _session.speakerOn
+                                            ? 'Speaker'
+                                            : 'Earpiece',
+                                        active: _session.speakerOn,
+                                        onPressed: () => _session
+                                            .setSpeakerOn(!_session.speakerOn),
                                       ),
                                       _callControlButton(
                                         icon: Icons.chat_bubble_rounded,
@@ -1008,7 +1025,17 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 8),
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor:
+                                          Colors.white.withValues(alpha: 0.80),
+                                    ),
+                                    onPressed: () => _session
+                                        .recoverAudioFlow('voice_screen_sync'),
+                                    child: const Text(
+                                      'Sound problem? Tap to fix audio',
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),

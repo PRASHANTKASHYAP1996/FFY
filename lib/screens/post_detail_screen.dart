@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_palette.dart';
 import '../repositories/social_repository.dart';
+import '../services/firestore_service.dart';
 import '../shared/models/social_post_model.dart';
 import '../shared/user_safety_actions.dart';
 import 'listener_profile_screen.dart';
@@ -34,7 +34,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   bool _deleting = false;
 
-  String get _myUid => FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+  String get _myUid => FirestoreService.safeUidOrNull() ?? '';
 
   @override
   void dispose() {
@@ -384,8 +384,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: RichText(
-                    text: TextSpan(
+                  child: Text.rich(
+                    TextSpan(
                       style: const TextStyle(
                         color: AppPalette.textPrimary,
                         fontSize: 15,
@@ -741,8 +741,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: RichText(
-            text: TextSpan(
+          child: Text.rich(
+            TextSpan(
               style: const TextStyle(
                 color: AppPalette.textPrimary,
                 height: 1.32,

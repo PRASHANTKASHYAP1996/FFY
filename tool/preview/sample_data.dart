@@ -331,6 +331,25 @@ class _PreviewSocialRepository extends SocialRepository {
       Stream<int>.value(2);
 
   @override
+  Stream<SocialPostModel?> watchPost(String postId) => watchFeedPosts()
+      .map((posts) => posts.where((p) => p.postId == postId).firstOrNull);
+
+  @override
+  Stream<List<SocialCommentModel>> watchComments(String postId,
+          {int limit = 100}) =>
+      Stream<List<SocialCommentModel>>.value([
+        SocialCommentModel(
+          commentId: 'c1',
+          uid: 'l-arjun',
+          displayName: 'Arjun',
+          photoURL: '',
+          text: 'Needed to hear this today.',
+          createdAtMs:
+              _now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch,
+        ),
+      ]);
+
+  @override
   Stream<bool> watchPostLikedByMe(String postId) =>
       Stream<bool>.value(postId == 'p1');
 
@@ -555,3 +574,21 @@ final Map<String, dynamic> sampleEndedCall = <String, dynamic>{
   FirestorePaths.fieldSpeakerCharge: 120,
   FirestorePaths.fieldListenerPayout: 96,
 };
+
+/// The first sample feed post, for the post detail preview.
+SocialPostModel get samplePost => SocialPostModel(
+      postId: 'p1',
+      ownerId: 'l-meera',
+      ownerName: 'Meera',
+      ownerPhotoURL: '',
+      caption: 'Small reminder: you do not have to fix everything today.',
+      imageURL: 'https://preview.invalid/photo.png',
+      imagePath: '',
+      isStory: false,
+      likeCount: 48,
+      commentCount: 1,
+      shareCount: 0,
+      createdAtMs:
+          _now.subtract(const Duration(hours: 2)).millisecondsSinceEpoch,
+      expiresAtMs: 0,
+    );

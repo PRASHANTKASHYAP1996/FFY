@@ -205,7 +205,8 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                         const SizedBox(height: 2),
                         Text(
                           '$_minutes min × ₹$_rate/min · you only pay for the '
-                          'time used, and can end anytime.',
+                          'time used, and can end anytime.\n'
+                          'Your balance: ₹${widget.me.usableCredits}',
                           style: const TextStyle(
                             fontSize: 13,
                             height: 1.35,

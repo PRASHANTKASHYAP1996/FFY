@@ -729,6 +729,33 @@ class CallSessionManager extends ChangeNotifier {
     return true;
   }
 
+  bool get micMuted => _agora?.micMuted ?? false;
+  bool get speakerOn => _agora?.speakerOn ?? true;
+
+  /// Mutes or unmutes the microphone on the live call. No effect on billing.
+  Future<void> setMicMuted(bool muted) async {
+    final agora = _agora;
+    if (agora == null || !active) return;
+    try {
+      await agora.setMicMuted(muted);
+    } catch (e) {
+      debugPrint('CallSessionManager: setMicMuted failed: ${e.runtimeType}');
+    }
+    notifyListeners();
+  }
+
+  /// Switches call audio between the loudspeaker and the earpiece.
+  Future<void> setSpeakerOn(bool on) async {
+    final agora = _agora;
+    if (agora == null || !active) return;
+    try {
+      await agora.setSpeakerOn(on);
+    } catch (e) {
+      debugPrint('CallSessionManager: setSpeakerOn failed: ${e.runtimeType}');
+    }
+    notifyListeners();
+  }
+
   Future<void> recoverAudioFlow(String source) async {
     if (_audioRecoveryRunning) return;
     if (_shouldSkipAudioRecovery(source)) return;

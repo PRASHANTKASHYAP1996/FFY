@@ -43,6 +43,8 @@ class AgoraService {
     _poorNetworkActive = false;
     _localUid = null;
     _joinedChannelId = null;
+    _micMuted = false;
+    _speakerOn = true;
   }
 
   Future<void> _releaseExistingEngineIfAny({
@@ -297,6 +299,30 @@ class AgoraService {
     }
   }
 
+  // What the person on the call chose. Audio recovery re-applies these
+  // instead of forcing the microphone on and the speaker on.
+  bool _micMuted = false;
+  bool _speakerOn = true;
+
+  bool get micMuted => _micMuted;
+  bool get speakerOn => _speakerOn;
+
+  /// Mutes or unmutes this phone's microphone for the current call.
+  Future<void> setMicMuted(bool muted) async {
+    final engine = _engine;
+    if (engine == null || _released) return;
+    await engine.muteLocalAudioStream(muted);
+    _micMuted = muted;
+  }
+
+  /// Routes call audio to the loudspeaker (true) or the earpiece (false).
+  Future<void> setSpeakerOn(bool on) async {
+    final engine = _engine;
+    if (engine == null || _released) return;
+    await engine.setEnableSpeakerphone(on);
+    _speakerOn = on;
+  }
+
   Future<void> ensureAudioFlow({Function(String message)? onLog}) async {
     final engine = _engine;
     if (engine == null || _released) return;
@@ -318,21 +344,21 @@ class AgoraService {
     }
 
     try {
-      await engine.muteLocalAudioStream(false);
-      onLog?.call('ensureAudioFlow: muteLocalAudioStream(false) OK');
+      await engine.muteLocalAudioStream(_micMuted);
+      onLog?.call('ensureAudioFlow: muteLocalAudioStream($_micMuted) OK');
     } catch (e) {
       onLog?.call(
-        'ensureAudioFlow: muteLocalAudioStream(false) failed: ${e.runtimeType}',
+        'ensureAudioFlow: muteLocalAudioStream failed: ${e.runtimeType}',
       );
     }
 
     if (_joined) {
       try {
-        await engine.setEnableSpeakerphone(true);
-        onLog?.call('ensureAudioFlow: setEnableSpeakerphone(true) OK');
+        await engine.setEnableSpeakerphone(_speakerOn);
+        onLog?.call('ensureAudioFlow: setEnableSpeakerphone($_speakerOn) OK');
       } catch (e) {
         onLog?.call(
-          'ensureAudioFlow: setEnableSpeakerphone(true) failed: '
+          'ensureAudioFlow: setEnableSpeakerphone failed: '
           '${e.runtimeType}',
         );
       }
