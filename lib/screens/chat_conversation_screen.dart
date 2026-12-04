@@ -3294,7 +3294,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _CallRequestUiState.syncingAccepted =>
         'Call access is approved. Waiting for the latest role details.',
       _CallRequestUiState.selfOnlyChatMode =>
-        'Turn it off from Home to request or receive calls.',
+        'Turn on Voice calls in Settings to request or receive calls.',
       _CallRequestUiState.peerOnlyChatMode =>
         'You can keep chatting, but calls are paused for now.',
       _CallRequestUiState.blockedOrUnavailable => callBlockedByState

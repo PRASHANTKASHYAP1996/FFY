@@ -204,7 +204,10 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.displayName is string
         && request.resource.data.credits is int
-        && request.resource.data.credits == 0
+        // Starting balance: 0, or the temporary 200 testing balance. Nothing
+        // else can be self-assigned. Remove 200 when testing credit ends.
+        && (request.resource.data.credits == 0
+          || request.resource.data.credits == 200)
         && request.resource.data.reservedCredits is int
         && request.resource.data.reservedCredits == 0
         && request.resource.data.earningsCredits is int

@@ -198,6 +198,28 @@ test("normal user cannot remove protected wallet fields", async () => {
   await assertFails(write);
 });
 
+test("normal user can create own document with the testing balance", async () => {
+  const uid = "new_testing_balance_user";
+  const db = testEnv.authenticatedContext(uid).firestore();
+
+  await assertSucceeds(db.collection(USERS).doc(uid).set({
+    ...baseUserDoc(uid),
+    credits: 200,
+  }));
+});
+
+test("normal user cannot self-assign any other starting balance", async () => {
+  const uid = "greedy_create_user";
+  const db = testEnv.authenticatedContext(uid).firestore();
+
+  for (const credits of [1, 199, 201, 500, 999999, -200]) {
+    await assertFails(db.collection(USERS).doc(uid).set({
+      ...baseUserDoc(uid),
+      credits,
+    }));
+  }
+});
+
 test("normal user cannot create unsafe admin or call-lock defaults", async () => {
   const uid = "unsafe_create_user";
   const db = testEnv.authenticatedContext(uid).firestore();

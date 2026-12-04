@@ -60,11 +60,28 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     if (mounted && nav.canPop()) nav.pop();
   }
 
-  Future<void> _setAvailability(bool value) async {
+  Future<void> _setAvailability(bool value) =>
+      _applySwitch(() => UserRepository.instance.setAvailability(value));
+
+  /// Anyone can switch listener mode on or off at any time. Turning it on
+  /// gives a default rate if none was ever set, so the profile is callable.
+  Future<void> _setListenerMode(bool value, AppUserModel me) {
+    return _applySwitch(() async {
+      await UserRepository.instance.setListenerMode(value);
+      if (value && me.listenerRate <= 0) {
+        await UserRepository.instance.setListenerRate(5);
+      }
+    });
+  }
+
+  Future<void> _setVoiceCalls(bool enabled) =>
+      _applySwitch(() => UserRepository.instance.setOnlyChatMode(!enabled));
+
+  Future<void> _applySwitch(Future<void> Function() action) async {
     if (_availabilityBusy) return;
     setState(() => _availabilityBusy = true);
     try {
-      await UserRepository.instance.setAvailability(value);
+      await action();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -122,9 +139,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   _section('Account'),
-                  _availabilityRow(),
                   _row(Icons.person_outline_rounded, 'Edit profile',
                       () => _open(const ProfileScreen())),
+                  const SizedBox(height: 14),
+                  _section('Calls'),
+                  _callSwitches(),
                   const SizedBox(height: 14),
                   _section('Money'),
                   _row(
@@ -215,40 +234,102 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     );
   }
 
-  Widget _availabilityRow() {
+  Widget _callSwitches() {
     return StreamBuilder<AppUserModel?>(
       stream: _me,
       builder: (context, snap) {
         final me = snap.data;
-        if (me == null || !me.isListener) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Row(
-            children: [
-              const Icon(Icons.podcasts_rounded,
-                  size: 22, color: AppPalette.textSecondary),
-              const SizedBox(width: 14),
-              const Expanded(
-                child: Text(
-                  'Available for calls',
-                  style: TextStyle(
-                    fontSize: 15,
+        if (me == null) return const SizedBox.shrink();
+        return Column(
+          children: [
+            _switchRow(
+              icon: Icons.hearing_rounded,
+              title: 'Listener mode',
+              sub: me.isListener
+                  ? 'People can find you and ask to call you'
+                  : 'Turn on to listen to others and earn',
+              value: me.isListener,
+              onChanged: (v) => _setListenerMode(v, me),
+            ),
+            if (me.isListener)
+              _switchRow(
+                icon: Icons.podcasts_rounded,
+                title: 'Available for calls',
+                sub: me.isAvailable
+                    ? 'You are shown as available now'
+                    : 'You are shown as away',
+                value: me.isAvailable,
+                onChanged: _setAvailability,
+              ),
+            _switchRow(
+              icon: Icons.call_outlined,
+              title: 'Voice calls',
+              sub: me.onlyChatMode
+                  ? 'Off. You are in chat-only mode'
+                  : 'On. Turn off to use chat only',
+              value: !me.onlyChatMode,
+              onChanged: _setVoiceCalls,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _switchRow({
+    required IconData icon,
+    required String title,
+    required String sub,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppPalette.blueTint,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: AppPalette.blue),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: AppPalette.textPrimary,
                   ),
                 ),
-              ),
-              Semantics(
-                label: 'Available for calls',
-                child: Switch(
-                  value: me.isAvailable,
-                  onChanged: _availabilityBusy ? null : _setAvailability,
+                const SizedBox(height: 2),
+                Text(
+                  sub,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppPalette.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        );
-      },
+          const SizedBox(width: 8),
+          Semantics(
+            label: title,
+            child: Switch(
+              value: value,
+              onChanged: _availabilityBusy ? null : onChanged,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
