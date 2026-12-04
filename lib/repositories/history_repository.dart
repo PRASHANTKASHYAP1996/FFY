@@ -59,9 +59,15 @@ class CallHistoryItem {
 class HistoryRepository {
   HistoryRepository._();
 
-  static final HistoryRepository instance = HistoryRepository._();
+  /// For preview and test doubles only: lets a subclass stand in for the
+  /// real repository without touching Firebase.
+  HistoryRepository.forTesting() : this._();
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static HistoryRepository instance = HistoryRepository._();
+
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   CollectionReference<Map<String, dynamic>> get _calls =>
       _db.collection(FirestorePaths.calls);

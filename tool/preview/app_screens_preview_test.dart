@@ -1,0 +1,161 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:friendify/screens/call_history_screen.dart';
+import 'package:friendify/screens/caller_waiting_screen.dart';
+import 'package:friendify/screens/chat_conversation_screen.dart';
+import 'package:friendify/screens/earnings_screen.dart';
+import 'package:friendify/screens/listener_profile_screen.dart';
+import 'package:friendify/screens/notifications_center_screen.dart';
+import 'package:friendify/screens/redesign/blocked_users_screen.dart';
+import 'package:friendify/screens/redesign/call_setup_screen.dart';
+import 'package:friendify/screens/redesign/saved_listeners_screen.dart';
+import 'package:friendify/screens/profile_screen.dart';
+import 'package:friendify/screens/rate_call_screen.dart';
+import 'package:friendify/screens/redesign/redesign_shell.dart';
+import 'package:friendify/screens/voice_call_screen.dart';
+import 'package:friendify/screens/wallet_details_screen.dart';
+import 'package:friendify/services/call_session_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_firestore.dart';
+import 'preview_harness.dart';
+import 'sample_data.dart';
+
+void main() {
+  final outDir = Platform.environment['PREVIEW_OUT'] ?? 'build/preview';
+  final only = Platform.environment['PREVIEW_ONLY'] ?? '';
+
+  setUpAll(() async {
+    await loadPreviewFonts();
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    installSampleData();
+    previewNetworkPhoto =
+        await File('tool/preview/sample_photo.png').readAsBytes();
+    // Plugins have no native side in a test run; answer their calls with null.
+    for (final name in const [
+      'razorpay_flutter',
+      'friendify/native_call_bridge',
+    ]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(name), (call) async => null);
+    }
+  });
+
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+  }
+
+  void screen(String name, Widget Function() build,
+      {Future<void> Function(WidgetTester tester)? after, Size? size}) {
+    if (only.isNotEmpty && !only.split(',').contains(name)) return;
+    testWidgets(name, (tester) async {
+      await capture(
+        tester,
+        child: build(),
+        outPath: '$outDir/$name.png',
+        logicalSize: size ?? const Size(390, 844),
+        afterPump: (tester) async {
+          await settle(tester);
+          if (after != null) {
+            await after(tester);
+            await settle(tester);
+          }
+        },
+      );
+    });
+  }
+
+  screen('listener_profile',
+      () => const ListenerProfileScreen(listenerId: 'l-meera'));
+  screen(
+    'listener_profile_full',
+    () => const ListenerProfileScreen(listenerId: 'l-meera'),
+    size: const Size(390, 1300),
+  );
+  screen('wallet', () => const WalletDetailsScreen());
+  screen(
+    'profile_edit',
+    () => const ProfileScreen(),
+    size: const Size(390, 1500),
+    after: (tester) async => tester.tap(find.text('Profile details')),
+  );
+  screen(
+    'account_edit',
+    () => const ProfileScreen(),
+    size: const Size(390, 1500),
+    after: (tester) async => tester.tap(find.text('Account details')),
+  );
+  screen('ringing', () {
+    final db = FakeFirestore(
+      documents: {'calls/c1': sampleRingingCall},
+    );
+    return CallerWaitingScreen(callDocRef: FakeDoc(db, 'calls/c1'));
+  });
+  screen('rate_call', () {
+    final db = FakeFirestore(documents: {'calls/c2': sampleEndedCall});
+    return RateCallScreen(callDocRef: FakeDoc(db, 'calls/c2'), iAmCaller: true);
+  });
+  screen(
+    'call_setup',
+    () => CallSetupScreen(listener: sampleListeners.first, me: sampleMe),
+  );
+  screen('saved_listeners', () => const SavedListenersScreen());
+  screen('blocked_users', () => const BlockedUsersScreen());
+  screen('notifications', () => const NotificationsCenterScreen());
+  screen('earnings', () => const EarningsScreen());
+  screen('chat', () {
+    ChatConversationScreen.debugFirestore =
+        FakeFirestore(messages: sampleMessages.reversed.toList());
+    addTearDown(() => ChatConversationScreen.debugFirestore = null);
+    return ChatConversationScreen(
+      speakerId: sampleMyUid,
+      listenerId: 'l-meera',
+      actualListenerId: 'l-meera',
+      initialOtherUser: sampleListeners.first,
+    );
+  });
+  screen('voice_call', () {
+    // Swap in a fixed connected call for this screen only.
+    final real = CallSessionManager.instance;
+    CallSessionManager.instance = PreviewCallSession();
+    addTearDown(() => CallSessionManager.instance = real);
+    return const VoiceCallScreen();
+  });
+  screen(
+    'settings',
+    () => const RedesignShell(),
+    after: (tester) async {
+      await tester.tap(find.text('You').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byTooltip('Settings'));
+    },
+  );
+  screen('call_history', () => const CallHistoryScreen());
+  screen('profile', () => const ProfileScreen());
+  screen('profile_full', () => const ProfileScreen(),
+      size: const Size(390, 2600));
+  screen('home_feed', () => const RedesignShell());
+  screen('home_feed_full', () => const RedesignShell(),
+      size: const Size(390, 1500));
+  for (final tab in const ['Explore', 'Talk', 'You']) {
+    screen(
+      'home_${tab.toLowerCase()}_full',
+      () => const RedesignShell(),
+      size: const Size(390, 1500),
+      after: (tester) async => tester.tap(find.text(tab).last),
+    );
+  }
+  for (final tab in const ['Explore', 'Talk', 'Chats', 'You']) {
+    screen(
+      'home_${tab.toLowerCase()}',
+      () => const RedesignShell(),
+      after: (tester) async => tester.tap(find.text(tab).last),
+    );
+  }
+}

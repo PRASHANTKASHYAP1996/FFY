@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_type.dart';
 import '../repositories/call_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/call_session_manager.dart';
@@ -792,12 +794,43 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
   }
 
   // ignore: unused_element
+  Widget _heroPill({
+    required IconData icon,
+    required Color iconColor,
+    required String text,
+    double iconSize = 16,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppPalette.card,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppPalette.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: iconSize, color: iconColor),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppPalette.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _sectionTitle(String text) {
     return Text(
       text,
       style: const TextStyle(
         fontSize: 16,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w600,
         color: AppPalette.textPrimary,
       ),
     );
@@ -819,9 +852,9 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
       child: Text(
         text,
         style: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: foreground,
-          fontSize: 12.5,
+          fontSize: 13,
         ),
       ),
     );
@@ -857,7 +890,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                   value,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: color,
                   ),
                 ),
@@ -866,8 +899,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                   label,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
                   ),
                 ),
               ],
@@ -890,9 +923,9 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
         return const Color(0xFFDC2626);
       case CallState.preparing:
       case CallState.joining:
-        return const Color(0xFF4F46E5);
+        return const Color(0xFF16715F);
       case CallState.idle:
-        return const Color(0xFF6B7280);
+        return const Color(0xFF5F6C74);
     }
   }
 
@@ -946,7 +979,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
-          decoration: AppPalette.cardDecoration(radius: 18),
+          decoration: AppPalette.cardDecoration(radius: 20),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
@@ -963,7 +996,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       const Text(
                         'Call is active',
                         style: TextStyle(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                           fontSize: 16,
                           color: AppPalette.textPrimary,
                         ),
@@ -972,7 +1005,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       Text(
                         'With $otherName - $safeStateLabel',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: AppPalette.textSecondary,
                         ),
                       ),
@@ -981,7 +1014,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                         showDuration ? 'Duration $mm:$ss' : 'Connecting...',
                         style: const TextStyle(
                           color: AppPalette.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -1001,7 +1034,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                           'State: ${_callSession.state.name}',
                           style: TextStyle(
                             color: safeStateColor,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
                         ),
@@ -1048,7 +1081,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
         name.isNotEmpty ? name[0].toUpperCase() : 'L',
         style: TextStyle(
           fontSize: size * 0.34,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
       ),
@@ -1074,7 +1107,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     required Widget child,
   }) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       child: Padding(
         padding: const EdgeInsets.all(15),
         child: Column(
@@ -1100,12 +1133,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppPalette.textPrimary,
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0,
-            ),
+            style: AppType.numeral.copyWith(fontSize: 20),
           ),
           const SizedBox(height: 4),
           Text(
@@ -1114,8 +1142,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -1134,15 +1162,16 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     return Expanded(
       child: InkWell(
         onTap: working ? null : onTap,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           height: 56,
           decoration: BoxDecoration(
             color: AppPalette.card,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? AppPalette.blue : AppPalette.border,
             ),
+            boxShadow: AppPalette.cardShadow,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1162,8 +1191,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppPalette.textSecondary,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -1271,15 +1300,12 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     final ratingCountLabel = ratingCount >= 1000
         ? '${(ratingCount / 1000).toStringAsFixed(1)}k'
         : '$ratingCount';
-    final ratingCopy = hasRating
-        ? '${_ratingLabel(ratingAvg)} ($ratingCountLabel reviews)'
-        : 'New listener';
 
     final bio = user.bio.trim().isEmpty
-        ? "I'm here to listen and support you. Let's talk and make you feel better."
+        ? 'This listener has not added a bio yet.'
         : user.bio.trim();
     final tags = _safeStringList(user.topics).isEmpty
-        ? const <String>['Empathetic', 'Friendly', 'Supportive']
+        ? const <String>[]
         : _safeStringList(user.topics).take(3).toList(growable: false);
 
     final safetyBlocked = _sessionBlocked(effectiveSession);
@@ -1303,7 +1329,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
           ),
         ),
         ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 112),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 150),
           children: [
             SafeArea(
               bottom: false,
@@ -1329,8 +1355,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                   const SizedBox(height: 4),
                   Center(
                     child: SizedBox(
-                      height: 238,
-                      width: 238,
+                      height: 148,
+                      width: 148,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -1349,70 +1375,66 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                               ),
                             ),
                           ),
-                          ClipOval(child: _profileAvatar(user, 212)),
+                          ClipOval(child: _profileAvatar(user, 128)),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppPalette.textPrimary,
-                            fontSize: 25,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.verified_rounded,
-                        color: Color(0xFF2E7DFF),
-                        size: 21,
-                      ),
-                    ],
+                  const SizedBox(height: 14),
+                  Center(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppType.h1,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        color: AppPalette.star,
-                        size: 19,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          ratingCopy,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppPalette.textPrimary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13.5,
-                          ),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _heroPill(
+                          icon: Icons.star_rounded,
+                          iconColor: AppPalette.star,
+                          text: hasRating
+                              ? '${_ratingLabel(ratingAvg)} ($ratingCountLabel)'
+                              : 'New',
                         ),
-                      ),
-                    ],
+                        _heroPill(
+                          icon: Icons.call_outlined,
+                          iconColor: AppPalette.blue,
+                          text: '₹$visibleRate/min',
+                        ),
+                        _heroPill(
+                          icon: Icons.circle,
+                          iconSize: 9,
+                          iconColor: user.isOnCall
+                              ? AppPalette.star
+                              : user.isAvailable
+                                  ? AppPalette.online
+                                  : AppPalette.textMuted,
+                          text: user.isOnCall
+                              ? 'On a call'
+                              : user.isAvailable
+                                  ? 'Available now'
+                                  : 'Offline',
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    decoration: BoxDecoration(
-                      color: AppPalette.card,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppPalette.border),
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration:
+                        AppPalette.cardDecoration(radius: AppRadius.card),
                     child: Row(
                       children: [
-                        _profileStat(value: '$followers', label: 'Sessions'),
+                        _profileStat(value: '$followers', label: 'Followers'),
                         Container(
                           width: 1,
                           height: 34,
@@ -1427,34 +1449,22 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                           height: 34,
                           color: AppPalette.border,
                         ),
-                        _profileStat(value: '$level', label: 'Years'),
+                        _profileStat(value: '$level', label: 'Level'),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'About',
-                    style: TextStyle(
-                      color: AppPalette.textPrimary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 14,
+                  const SizedBox(height: AppSpace.xxl),
+                  const Text('About', style: AppType.h2),
+                  const SizedBox(height: 6),
+                  Text(bio, style: AppType.body),
+                  if (tags.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: tags.map((tag) => _pillChip(tag)).toList(),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    bio,
-                    style: const TextStyle(
-                      color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w600,
-                      height: 1.38,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: tags.map((tag) => _pillChip(tag)).toList(),
-                  ),
+                  ],
                   if (!isMyOwnProfile) ...[
                     const SizedBox(height: 16),
                     Row(
@@ -1504,73 +1514,100 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       ],
                     ),
                   ],
-                  if (!isMyOwnProfile) ...[
-                    const SizedBox(height: 20),
-                    Container(
-                      height: 54,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: AppPalette.blue,
-                        borderRadius: BorderRadius.circular(15),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppPalette.blue.withValues(alpha: 0.22),
-                            blurRadius: 18,
-                            offset: const Offset(0, 9),
-                          ),
-                        ],
-                      ),
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          disabledBackgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          foregroundColor: Colors.white,
-                          disabledForegroundColor:
-                              Colors.white.withValues(alpha: 0.52),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        onPressed: canCall
-                            ? () => _startCall(
-                                  me: me,
-                                  listenerId: user.uid,
-                                  visibleRate: visibleRate,
-                                  session: effectiveSession,
-                                )
-                            : null,
-                        child: Text(
-                          canCall && !callWorking
-                              ? 'Start Session - Rs $visibleRate/min'
-                              : '$callCtaLabel - Rs $visibleRate/min',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (!canCall && callReadiness.message.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        callReadiness.message,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppPalette.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ],
                   _reviewsSection(user.uid),
                 ],
               ),
             ),
           ],
         ),
+        if (!isMyOwnProfile)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppPalette.pageBg.withValues(alpha: 0),
+                    AppPalette.pageBg,
+                  ],
+                  stops: const [0, 0.22],
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 36, 20, 14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!canCall && callReadiness.message.isNotEmpty) ...[
+                        Text(
+                          callReadiness.message,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppPalette.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            height: 1.25,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Container(
+                        height: 54,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: AppPalette.blue,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppPalette.blue.withValues(alpha: 0.22),
+                              blurRadius: 18,
+                              offset: const Offset(0, 9),
+                            ),
+                          ],
+                        ),
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            disabledBackgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor:
+                                Colors.white.withValues(alpha: 0.52),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: canCall
+                              ? () => _startCall(
+                                    me: me,
+                                    listenerId: user.uid,
+                                    visibleRate: visibleRate,
+                                    session: effectiveSession,
+                                  )
+                              : null,
+                          child: Text(
+                            canCall && !callWorking
+                                ? 'Start Session · ₹$visibleRate/min'
+                                : '$callCtaLabel · ₹$visibleRate/min',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1580,14 +1617,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 22),
-        const Text(
-          'Reviews',
-          style: TextStyle(
-            color: AppPalette.textPrimary,
-            fontWeight: FontWeight.w900,
-            fontSize: 14,
-          ),
-        ),
+        const Text('Reviews', style: AppType.h2),
         const SizedBox(height: 10),
         StreamBuilder<List<Map<String, dynamic>>>(
           stream: _userRepository.watchListenerReviews(listenerId),
@@ -1598,7 +1628,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                 'No reviews yet.',
                 style: TextStyle(
                   color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                 ),
               );
             }
@@ -1620,8 +1650,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(13),
-      decoration: AppPalette.cardDecoration(),
+      padding: const EdgeInsets.all(16),
+      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1640,18 +1670,18 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
               comment,
               style: const TextStyle(
                 color: AppPalette.textPrimary,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
+                fontWeight: FontWeight.w400,
+                height: 1.4,
               ),
             ),
           ],
           const SizedBox(height: 6),
           const Text(
-            'anon',
+            'Anonymous',
             style: TextStyle(
               color: AppPalette.textMuted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
             ),
           ),
         ],

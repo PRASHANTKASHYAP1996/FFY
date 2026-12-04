@@ -160,12 +160,12 @@ class LegalLinks {
     if (validSupportEmail.isNotEmpty) {
       return 'Support is available by email at $validSupportEmail.';
     }
-    return 'Support is not configured for this build.';
+    return 'Support details are not available right now.';
   }
 
   static String get deleteAccountRequestMessage {
     if (!hasDeleteAccountSupportPath) {
-      return 'Delete account support is not configured for this build.';
+      return 'Account deletion support is not available right now.';
     }
     return 'Use $deleteAccountSupportPath to submit a delete account request. '
         'Requests are reviewed before the account is removed.';
@@ -177,7 +177,7 @@ class LegalLinks {
   }) {
     final trimmedUrl = url.trim();
     if (!_looksLikeValidHttpsUrl(trimmedUrl)) {
-      return '$label is not configured for this build.';
+      return '$label is not available right now.';
     }
     return 'Review the latest $label at:\n$trimmedUrl';
   }

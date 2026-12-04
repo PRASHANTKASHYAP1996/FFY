@@ -17,7 +17,13 @@ class SocialRepository {
   static const int _maxSocialImageBytes = 8 * 1024 * 1024;
   static const int maxPostCaptionLength = 180;
 
-  static final SocialRepository instance = SocialRepository._();
+  /// For preview and test doubles only: lets a subclass stand in for the
+  /// real repository without touching Firebase.
+  SocialRepository.forTesting() : this._();
+
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static SocialRepository instance = SocialRepository._();
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;

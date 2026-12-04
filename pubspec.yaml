@@ -50,7 +50,6 @@ dependencies:
   # Profile photos
   firebase_storage: ^12.4.10
   image_picker: ^1.2.1
-  google_fonts: ^8.1.0
 
 dev_dependencies:
   flutter_test:
@@ -62,3 +61,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/friendify_icon_1024.png
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700

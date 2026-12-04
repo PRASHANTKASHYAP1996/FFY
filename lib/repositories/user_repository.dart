@@ -11,7 +11,13 @@ import '../shared/models/app_user_model.dart';
 class UserRepository {
   UserRepository._();
 
-  static final UserRepository instance = UserRepository._();
+  /// For preview and test doubles only: lets a subclass stand in for the
+  /// real repository without touching Firebase.
+  UserRepository.forTesting() : this._();
+
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static UserRepository instance = UserRepository._();
 
   FirebaseAuth get _auth => FirebaseAuth.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;

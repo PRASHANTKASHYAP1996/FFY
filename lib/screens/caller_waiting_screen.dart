@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_type.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
@@ -440,7 +441,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                   title,
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: AppPalette.textPrimary,
                   ),
                   textAlign: TextAlign.center,
@@ -450,7 +451,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                   subtitle,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                   textAlign: TextAlign.center,
@@ -530,7 +531,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       await _showTerminalSheet(
         title: 'Call finished',
         subtitle:
-            'With $safeName\nDuration: ${_durationLabel(seconds)}\nBillable minutes: $billableMinutes\nRate: Rs $speakerRate/min\nCharged: Rs $speakerCharge',
+            'With $safeName\nDuration: ${_durationLabel(seconds)}\nBillable minutes: $billableMinutes\nRate: ₹$speakerRate/min\nCharged: ₹$speakerCharge',
         cta: 'Continue',
       );
       await _safePopFalse();
@@ -741,33 +742,6 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
     }
   }
 
-  Widget _infoChip(
-    String text, {
-    Color? bg,
-    Color? fg,
-  }) {
-    final chipBg = bg ?? Colors.white.withValues(alpha: 0.12);
-    final chipFg = fg ?? Colors.white70;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: chipBg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: chipFg.withValues(alpha: 0.22),
-        ),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontWeight: FontWeight.w800,
-          color: chipFg,
-        ),
-      ),
-    );
-  }
-
   Color _statusColor(String status) {
     switch (status) {
       case FirestorePaths.statusAccepted:
@@ -825,7 +799,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                     const Text(
                       'Call is running',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         fontSize: 16,
                         color: Colors.white,
                       ),
@@ -834,7 +808,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                     Text(
                       'With $safeName - ${_callSession.status}',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppPalette.callAccent,
                       ),
                     ),
@@ -885,56 +859,6 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
     );
   }
 
-  Widget _statTile({
-    required String label,
-    required String value,
-    String? subtitle,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: color.withValues(alpha: 0.18),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: color,
-            ),
-          ),
-          if (subtitle != null && subtitle.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   @override
   void initState() {
     super.initState();
@@ -972,7 +896,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       builder: (_, snap) {
         if (!snap.hasData) {
           return const Scaffold(
-            backgroundColor: Color(0xFF17357E),
+            backgroundColor: Color(0xFF0A3A31),
             body: DecoratedBox(
               decoration: BoxDecoration(gradient: AppPalette.callGradient),
               child: Center(
@@ -994,10 +918,6 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
           fallback: 'Listener',
         );
 
-        final listenerEarnRate = _asInt(
-          call[FirestorePaths.fieldListenerPayoutRate],
-          fallback: 4,
-        );
         final speakerRate = _asInt(
           call[FirestorePaths.fieldSpeakerRate],
           fallback: 5,
@@ -1019,216 +939,192 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
             status == FirestorePaths.statusRinging;
 
         return Scaffold(
-          backgroundColor: const Color(0xFF17357E),
+          backgroundColor: const Color(0xFF0A3A31),
           appBar: AppBar(
-            title: const Text('Calling...'),
+            title: const Text('Calling'),
+            centerTitle: true,
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
             systemOverlayStyle: SystemUiOverlayStyle.light,
           ),
           body: DecoratedBox(
             decoration: const BoxDecoration(gradient: AppPalette.callGradient),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        _activeCallBanner(),
-                        if (isSameRunningCall) const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: AppPalette.callCardDecoration(),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 92,
-                                height: 92,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(30),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.28),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                child: Column(
+                  children: [
+                    _activeCallBanner(),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) =>
+                            SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 148,
+                                  height: 148,
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white.withValues(alpha: 0.16),
+                                    border: Border.all(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.30),
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.92),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      safeName.isNotEmpty
+                                          ? safeName[0].toUpperCase()
+                                          : 'L',
+                                      style: const TextStyle(
+                                        fontSize: 54,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppPalette.blue,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  safeName.isNotEmpty
-                                      ? safeName[0].toUpperCase()
-                                      : 'L',
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                  ),
+                                const SizedBox(height: 18),
+                                Text(
+                                  safeName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style:
+                                      AppType.h1.copyWith(color: Colors.white),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Calling $safeName',
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: statusColor,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      safeStatusLabel,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white
+                                            .withValues(alpha: 0.86),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 9,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: statusColor.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: statusColor.withValues(alpha: 0.24),
-                                  ),
-                                ),
-                                child: Text(
-                                  safeStatusLabel,
+                                const SizedBox(height: 12),
+                                Text(
+                                  isSameRunningCall
+                                      ? 'Call is active now'
+                                      : status == FirestorePaths.statusAccepted
+                                          ? 'Call accepted. Opening...'
+                                          : 'Cancels automatically in ${_remainingSeconds < 0 ? 0 : _remainingSeconds}s',
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: statusColor,
-                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    color: Colors.white.withValues(alpha: 0.70),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                isSameRunningCall
-                                    ? 'Call is active now'
-                                    : status == FirestorePaths.statusAccepted
-                                        ? 'Call accepted. Opening...'
-                                        : 'Auto-cancels in ${_remainingSeconds < 0 ? 0 : _remainingSeconds}s',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 22,
-                                  color: Colors.white,
+                                const SizedBox(height: 26),
+                                Container(
+                                  width: double.infinity,
+                                  padding:
+                                      const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                                  decoration:
+                                      AppPalette.callCardDecoration(radius: 20),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'Rate',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.72),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '₹$speakerRate/min',
+                                        style: AppType.numeral.copyWith(
+                                          fontSize: 22,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        isSameRunningCall
+                                            ? 'Your call is already active. You can reopen the live call screen anytime.'
+                                            : status ==
+                                                    FirestorePaths
+                                                        .statusAccepted
+                                                ? 'Please wait while the call screen opens.'
+                                                : 'You are charged only if the call connects. When $safeName answers, the call screen opens by itself.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          height: 1.4,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.70),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                alignment: WrapAlignment.center,
-                                children: [
-                                  _infoChip(
-                                    'You pay Rs $speakerRate/min',
-                                    bg: Colors.white.withValues(alpha: 0.14),
-                                    fg: AppPalette.callAccent,
-                                  ),
-                                  _infoChip(
-                                    'Listener earns Rs $listenerEarnRate/min',
-                                    bg: AppPalette.callSuccess
-                                        .withValues(alpha: 0.16),
-                                    fg: AppPalette.callSuccess,
-                                  ),
-                                ],
-                              ),
-                            ],
+                                const SizedBox(height: 8),
+                              ],
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _statTile(
-                                label: 'Call charge',
-                                value: 'Rs $speakerRate/min',
-                                subtitle: 'Visible rate to caller',
-                                color: AppPalette.callAccent,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _statTile(
-                                label: 'Listener payout',
-                                value: 'Rs $listenerEarnRate/min',
-                                subtitle: 'Per full minute',
-                                color: AppPalette.callSuccess,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: AppPalette.callCardDecoration(),
-                          child: Column(
-                            children: [
-                              const Text(
-                                'What happens next',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                isSameRunningCall
-                                    ? 'Your call is already active. You can reopen the live call screen anytime.'
-                                    : status == FirestorePaths.statusAccepted
-                                        ? 'Please wait while the live call screen opens automatically.'
-                                        : 'If the listener accepts, the voice call screen will open automatically.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.4,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              const Text(
-                                'No charge unless the call connects.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppPalette.callAccent,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(54),
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.30),
                       ),
-                      backgroundColor: Colors.white.withValues(alpha: 0.12),
                     ),
-                    onPressed: canCancel
-                        ? () => _safeCancel(
-                              reason: FirestorePaths.reasonCallerCancel,
-                            )
-                        : null,
-                    icon: const Icon(Icons.call_end_rounded),
-                    label: Text(_closing ? 'Cancelling...' : 'Cancel Call'),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    isSameRunningCall
-                        ? 'Your call is still running in background.'
-                        : status == FirestorePaths.statusAccepted
-                            ? 'Connecting you to the active call.'
-                            : 'If the listener does not accept in time, the call will auto-cancel.',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        backgroundColor: const Color(0xFFE5484D),
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor:
+                            Colors.white.withValues(alpha: 0.14),
+                        disabledForegroundColor: Colors.white70,
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: canCancel
+                          ? () => _safeCancel(
+                                reason: FirestorePaths.reasonCallerCancel,
+                              )
+                          : null,
+                      icon: const Icon(Icons.call_end_rounded),
+                      label: Text(
+                        _closing ? 'Cancelling...' : 'Cancel call',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

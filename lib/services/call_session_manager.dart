@@ -25,7 +25,13 @@ enum CallState {
 class CallSessionManager extends ChangeNotifier {
   CallSessionManager._();
 
-  static final CallSessionManager instance = CallSessionManager._();
+  /// For preview and test doubles only: lets a subclass present a fixed call
+  /// state without Firebase or the call engine.
+  CallSessionManager.forTesting() : this._();
+
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static CallSessionManager instance = CallSessionManager._();
 
   static const int reconnectGraceSeconds = 15;
   static const Duration _audioRecoveryCooldown = Duration(seconds: 5);

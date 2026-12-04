@@ -783,8 +783,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 title,
                 style: const TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF111827),
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF243440),
                 ),
               ),
               if (subtitle != null && subtitle.trim().isNotEmpty) ...[
@@ -792,8 +792,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                 ),
@@ -839,19 +839,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     bool highlight = false,
     String? subtitle,
   }) {
-    final safeColor = color ?? const Color(0xFF4F46E5);
+    final safeColor = color ?? const Color(0xFF16715F);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: highlight
             ? safeColor.withValues(alpha: 0.12)
-            : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
+            : const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: highlight
               ? safeColor.withValues(alpha: 0.24)
-              : const Color(0xFFE5E7EB),
+              : const Color(0xFFEBE5DD),
         ),
       ),
       child: LayoutBuilder(
@@ -886,8 +886,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   value,
                   style: TextStyle(
                     fontSize: valueFontSize,
-                    fontWeight: FontWeight.w900,
-                    color: highlight ? safeColor : const Color(0xFF111827),
+                    fontWeight: FontWeight.w600,
+                    color: highlight ? safeColor : const Color(0xFF243440),
                   ),
                 ),
               ),
@@ -897,8 +897,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 maxLines: compact ? 2 : 3,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF111827),
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF243440),
                   height: 1.15,
                 ),
               ),
@@ -909,8 +909,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   maxLines: compact ? 2 : 3,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                     height: 1.2,
                   ),
                 ),
@@ -950,7 +950,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         color = const Color(0xFFDC2626);
         break;
       default:
-        color = const Color(0xFF6B7280);
+        color = const Color(0xFF5F6C74);
     }
 
     return Container(
@@ -966,7 +966,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         status.isEmpty ? 'unknown' : status,
         style: TextStyle(
           color: color,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
       ),
@@ -975,8 +975,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _pill(
     String text, {
-    Color bg = const Color(0xFFF3F4F8),
-    Color fg = const Color(0xFF374151),
+    Color bg = const Color(0xFFF4EFE9),
+    Color fg = const Color(0xFF243440),
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -987,7 +987,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Text(
         text,
         style: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: fg,
         ),
       ),
@@ -1100,7 +1100,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ? const Color(0xFFFFFFFF)
                 : canFilter
                     ? const Color(0xFFB45309)
-                    : const Color(0xFF6B7280),
+                    : const Color(0xFF5F6C74),
           ),
           label: Text(label),
           labelStyle: TextStyle(
@@ -1108,16 +1108,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ? const Color(0xFFFFFFFF)
                 : canFilter
                     ? const Color(0xFF92400E)
-                    : const Color(0xFF374151),
-            fontWeight: FontWeight.w800,
+                    : const Color(0xFF243440),
+            fontWeight: FontWeight.w600,
           ),
           selectedColor: const Color(0xFFB45309),
           backgroundColor:
-              canFilter ? const Color(0xFFFFFBEB) : const Color(0xFFF3F4F6),
-          disabledColor: const Color(0xFFF3F4F6),
+              canFilter ? const Color(0xFFFFFBEB) : const Color(0xFFF4EFE9),
+          disabledColor: const Color(0xFFF4EFE9),
           side: BorderSide(
             color:
-                canFilter ? const Color(0xFFF59E0B) : const Color(0xFFE5E7EB),
+                canFilter ? const Color(0xFFF59E0B) : const Color(0xFFEBE5DD),
           ),
         );
       }).toList(),
@@ -1212,19 +1212,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             size: 16,
             color: _paymentOrderFilterKey.isEmpty
                 ? const Color(0xFFFFFFFF)
-                : const Color(0xFF374151),
+                : const Color(0xFF243440),
           ),
           label: Text('All: $totalCount'),
           labelStyle: TextStyle(
             color: _paymentOrderFilterKey.isEmpty
                 ? const Color(0xFFFFFFFF)
-                : const Color(0xFF374151),
-            fontWeight: FontWeight.w800,
+                : const Color(0xFF243440),
+            fontWeight: FontWeight.w600,
           ),
-          selectedColor: const Color(0xFF374151),
-          backgroundColor: const Color(0xFFF3F4F6),
+          selectedColor: const Color(0xFF243440),
+          backgroundColor: const Color(0xFFF4EFE9),
           side: BorderSide(
-            color: const Color(0xFF374151).withValues(alpha: 0.24),
+            color: const Color(0xFF243440).withValues(alpha: 0.24),
           ),
         ),
         ...keys.map((key) {
@@ -1244,7 +1244,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             labelStyle: TextStyle(
               color:
                   selected ? const Color(0xFFFFFFFF) : const Color(0xFF92400E),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
             selectedColor: const Color(0xFFD97706),
             backgroundColor: const Color(0xFFFFFBEB),
@@ -1276,9 +1276,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1302,8 +1302,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: Text(
                         reason,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF111827),
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF243440),
                         ),
                       ),
                     ),
@@ -1318,8 +1318,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF374151),
-                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF243440),
+                      fontWeight: FontWeight.w600,
                       height: 1.28,
                     ),
                   ),
@@ -1328,24 +1328,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   'Type: ${item.type} - Reports: ${item.reportCount <= 0 ? 1 : item.reportCount}',
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Reporter: $reporter - Reported user: $reportedUser',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   contentId,
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1354,8 +1354,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ? _dateLabel(item.createdAt)
                       : 'Reviewed: ${_dateLabel(item.reviewedAt)}',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 if (item.resolution.isNotEmpty) ...[
@@ -1363,8 +1363,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     'Resolution: ${item.resolution}',
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                 ],
@@ -1416,9 +1416,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1441,25 +1441,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     Text(
                       'Rs ${item.amount}',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         fontSize: 16,
-                        color: Color(0xFF111827),
+                        color: Color(0xFF243440),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'User: $userId',
                       style: const TextStyle(
-                        color: Color(0xFF374151),
-                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF243440),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _dateLabel(item.requestedAt),
                       style: const TextStyle(
-                        color: Color(0xFF6B7280),
-                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF5F6C74),
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     if (item.note.isNotEmpty) ...[
@@ -1467,8 +1467,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Note: ${item.note}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -1477,8 +1477,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Admin note: ${item.adminNote}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -1488,8 +1488,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Reason: ${item.statusReason}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -1498,8 +1498,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Payout ref: ${item.paymentReference}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -1508,8 +1508,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Ledger: ${AppLog.safeId(item.settlementLedgerTxId)}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ] else if (item.settledInLedger) ...[
@@ -1517,8 +1517,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       const Text(
                         'Ledger: settled',
                         style: TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -1590,9 +1590,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1616,8 +1616,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         displayName,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF111827),
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF243440),
                         ),
                       ),
                     ),
@@ -1629,8 +1629,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   'User: $userId',
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1638,16 +1638,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   email,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Requested: ${_dateLabel(item.requestedAt)}',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 if (item.reason.isNotEmpty) ...[
@@ -1655,8 +1655,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     'Reason: ${item.reason}',
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -1666,8 +1666,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     'Note: ${item.note}',
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -1678,8 +1678,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     'Admin: ${item.adminNote.isEmpty ? 'No note' : item.adminNote} ${item.reviewedBy.isEmpty ? '' : '(by ${AppLog.safeId(item.reviewedBy)})'}',
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -1690,8 +1690,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ? 'Retention policy marked applied.'
                       : 'Retention policy not marked applied.',
                   style: const TextStyle(
-                    color: Color(0xFF9CA3AF),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF98A1A6),
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 if (item.isPending) ...[
@@ -1823,11 +1823,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 'accountDeletion':
         return const Color(0xFFFFF1F2);
       case 'cache':
-        return const Color(0xFFEFF6FF);
+        return const Color(0xFFE2F1EB);
       case 'userAccess':
-        return const Color(0xFFEEF2FF);
+        return const Color(0xFFE2F1EB);
       default:
-        return const Color(0xFFF3F4F6);
+        return const Color(0xFFF4EFE9);
     }
   }
 
@@ -1840,11 +1840,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       case 'accountDeletion':
         return const Color(0xFFE11D48);
       case 'cache':
-        return const Color(0xFF2563EB);
+        return const Color(0xFF16715F);
       case 'userAccess':
-        return const Color(0xFF4F46E5);
+        return const Color(0xFF16715F);
       default:
-        return const Color(0xFF374151);
+        return const Color(0xFF243440);
     }
   }
 
@@ -1910,19 +1910,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             size: 16,
             color: _adminActionFilterKey.isEmpty
                 ? const Color(0xFFFFFFFF)
-                : const Color(0xFF374151),
+                : const Color(0xFF243440),
           ),
           label: Text('All: $totalCount'),
           labelStyle: TextStyle(
             color: _adminActionFilterKey.isEmpty
                 ? const Color(0xFFFFFFFF)
-                : const Color(0xFF374151),
-            fontWeight: FontWeight.w800,
+                : const Color(0xFF243440),
+            fontWeight: FontWeight.w600,
           ),
-          selectedColor: const Color(0xFF374151),
-          backgroundColor: const Color(0xFFF3F4F6),
+          selectedColor: const Color(0xFF243440),
+          backgroundColor: const Color(0xFFF4EFE9),
           side: BorderSide(
-            color: const Color(0xFF374151).withValues(alpha: 0.24),
+            color: const Color(0xFF243440).withValues(alpha: 0.24),
           ),
         ),
         ...keys.map((key) {
@@ -1942,7 +1942,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             label: Text('${_adminActionFilterLabel(key)}: ${counts[key]}'),
             labelStyle: TextStyle(
               color: selected ? const Color(0xFFFFFFFF) : fg,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
             selectedColor: fg,
             backgroundColor: bg,
@@ -2012,9 +2012,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2038,8 +2038,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         _adminActionTitle(item),
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF111827),
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF243440),
                         ),
                       ),
                     ),
@@ -2065,8 +2065,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   'Admin: $adminId${item.adminSource.isEmpty ? '' : ' (${item.adminSource})'}',
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (references.isNotEmpty) ...[
@@ -2074,8 +2074,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     references,
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -2085,8 +2085,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     'State: $transition',
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -2098,8 +2098,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -2111,8 +2111,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -2124,8 +2124,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                       height: 1.35,
                     ),
                   ),
@@ -2136,8 +2136,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ? 'Retention policy applied - ${_dateLabel(item.createdAt)}'
                       : _dateLabel(item.createdAt),
                   style: const TextStyle(
-                    color: Color(0xFF9CA3AF),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF98A1A6),
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -2158,9 +2158,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2170,7 +2170,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Text(
               '${item.stars}',
               style: const TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 color: Color(0xFFD97706),
               ),
             ),
@@ -2183,32 +2183,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   '${item.stars} star review',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF243440),
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Reviewed user: $reviewedUser',
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Call: $callId',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _dateLabel(item.createdAt),
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 if (item.text.isNotEmpty) ...[
@@ -2216,7 +2216,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     item.text,
                     style: const TextStyle(
-                      color: Color(0xFF374151),
+                      color: Color(0xFF243440),
                       fontWeight: FontWeight.w600,
                       height: 1.35,
                     ),
@@ -2239,18 +2239,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const CircleAvatar(
-            backgroundColor: Color(0xFFEEF2FF),
+            backgroundColor: Color(0xFFE2F1EB),
             child: Icon(
               Icons.call_rounded,
-              color: Color(0xFF4F46E5),
+              color: Color(0xFF16715F),
             ),
           ),
           const SizedBox(width: 12),
@@ -2265,8 +2265,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         'Call ${item.id}',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF111827),
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF243440),
                         ),
                       ),
                     ),
@@ -2278,24 +2278,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   'Caller: $caller',
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Callee: $callee',
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Duration: ${item.durationSeconds}s - Billed: ${item.billedCredits} credits - Reason: $reason',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                 ),
@@ -2303,8 +2303,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   _dateLabel(item.updatedAt),
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -2323,9 +2323,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2349,8 +2349,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         '${item.currency} ${item.amount}',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF111827),
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF243440),
                         ),
                       ),
                     ),
@@ -2363,16 +2363,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   'Order: ${AppLog.safeId(item.id)}',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFF374151),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'User: $userId - Gateway: $gateway',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                 ),
@@ -2380,8 +2380,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Text(
                   _dateLabel(item.updatedAt),
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -2401,9 +2401,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        color: const Color(0xFFFCF9F6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEBE5DD)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2411,10 +2411,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Row(
             children: [
               const CircleAvatar(
-                backgroundColor: Color(0xFFEEF2FF),
+                backgroundColor: Color(0xFFE2F1EB),
                 child: Icon(
                   Icons.person_rounded,
-                  color: Color(0xFF4F46E5),
+                  color: Color(0xFF16715F),
                 ),
               ),
               const SizedBox(width: 12),
@@ -2425,24 +2425,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     Text(
                       displayName,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF111827),
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF243440),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'User ID: ${AppLog.safeId(item.id)}',
                       style: const TextStyle(
-                        color: Color(0xFF6B7280),
-                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF5F6C74),
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       item.isListener ? 'Role: Listener' : 'Role: User',
                       style: const TextStyle(
-                        color: Color(0xFF374151),
-                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF243440),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (item.adminBlockedAt != null) ...[
@@ -2450,8 +2450,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Blocked at: ${_dateLabel(item.adminBlockedAt)}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -2460,8 +2460,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         'Reason: ${item.adminBlockReason}',
                         style: const TextStyle(
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF5F6C74),
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -2496,8 +2496,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         child: Text(
           text,
           style: const TextStyle(
-            color: Color(0xFF6B7280),
-            fontWeight: FontWeight.w600,
+            color: Color(0xFF5F6C74),
+            fontWeight: FontWeight.w400,
           ),
         ),
       ),
@@ -2606,16 +2606,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const Text(
               'Admin summary',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
             const SizedBox(height: 8),
             const Text(
               'Dashboard totals and latest review queues are shown here.',
               style: TextStyle(
-                color: Color(0xFF374151),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -2623,8 +2623,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Text(
               'Pending withdrawals total: $pendingTotal - currently shown in queue: $pendingShown',
               style: const TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w600,
+                color: Color(0xFF5F6C74),
+                fontWeight: FontWeight.w400,
               ),
             ),
             const SizedBox(height: 6),
@@ -2633,8 +2633,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               '${data.generatedAt == null ? '' : ' - generated ${_dateLabel(data.generatedAt)}'}'
               '${data.cacheTtlMs <= 0 ? '' : ' - age ${cacheAgeSeconds}s / TTL ${cacheTtlSeconds}s'}',
               style: const TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w600,
+                color: Color(0xFF5F6C74),
+                fontWeight: FontWeight.w400,
                 height: 1.35,
               ),
             ),
@@ -2642,8 +2642,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const Text(
               'Latest sections below intentionally show the newest limited items, not entire collection history.',
               style: TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w600,
+                color: Color(0xFF5F6C74),
+                fontWeight: FontWeight.w400,
                 height: 1.35,
               ),
             ),
@@ -2660,7 +2660,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ? const Color(0xFFB91C1C)
         : status == 'balanced'
             ? const Color(0xFF047857)
-            : const Color(0xFF6B7280);
+            : const Color(0xFF5F6C74);
     final statusText = finance.needsReview
         ? 'Review required'
         : status == 'balanced'
@@ -2676,16 +2676,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               child: Text(
                 label,
                 style: const TextStyle(
-                  color: Color(0xFF6B7280),
-                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF5F6C74),
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
             Text(
               '$value',
               style: const TextStyle(
-                color: Color(0xFF111827),
-                fontWeight: FontWeight.w900,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -2698,7 +2698,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ? const Color(0xFFFEF2F2)
           : status == 'balanced'
               ? const Color(0xFFECFDF5)
-              : const Color(0xFFF9FAFB),
+              : const Color(0xFFFCF9F6),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -2712,7 +2712,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   child: Text(
                     'Finance reconciliation - $statusText',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       color: statusColor,
                     ),
                   ),
@@ -2726,7 +2726,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 color: finance.needsReview
                     ? const Color(0xFF7F1D1D)
                     : const Color(0xFF065F46),
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -2771,8 +2771,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               'Ledger net movement: ${finance.walletLedger.netMovement} credits | '
               'Warnings: ${finance.warnings.length}',
               style: const TextStyle(
-                color: Color(0xFF374151),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -2832,7 +2832,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               '$value',
               style: TextStyle(
                 color: fg,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 fontSize: 18,
               ),
             ),
@@ -2842,8 +2842,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Color(0xFF374151),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
                 height: 1.2,
               ),
             ),
@@ -2873,7 +2873,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         : 'Repair run summary - action needed',
                     style: TextStyle(
                       color: fg,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -2892,8 +2892,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ? 'No finance repair warnings or payment-order exceptions are visible in the current dashboard snapshot.'
                   : 'Use this snapshot to prioritize payout proof, ledger proof, cache, and payment-order follow-up from one place.',
               style: const TextStyle(
-                color: Color(0xFF374151),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -2951,7 +2951,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
 
     return Card(
-      color: const Color(0xFFF8FAFC),
+      color: const Color(0xFFFCF9F6),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -2960,16 +2960,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const Text(
               'Maintenance tools',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
             const SizedBox(height: 8),
             const Text(
               'Run these after migrations or data repairs to rebuild public profile projections and follower-derived user fields.',
               style: TextStyle(
-                color: Color(0xFF374151),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -3024,16 +3024,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             Text(
               'Launch oversight',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
             SizedBox(height: 8),
             Text(
               'Use this to monitor launch-facing readiness items that still need founder/legal completion:',
               style: TextStyle(
-                color: Color(0xFF374151),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -3047,8 +3047,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               '- Payment mode honesty (sandbox / manual / live)\n'
               '- Crisis help escalation details',
               style: TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w600,
+                color: Color(0xFF5F6C74),
+                fontWeight: FontWeight.w400,
                 height: 1.45,
               ),
             ),
@@ -3177,7 +3177,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             _metricCard(
               label: 'Total users',
               value: '${data.totalUsers}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
               icon: Icons.people_alt_rounded,
               highlight: true,
             ),
@@ -3209,13 +3209,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             _metricCard(
               label: 'Total reviews',
               value: '${data.totalReviews}',
-              color: const Color(0xFF7C3AED),
+              color: const Color(0xFF6650B0),
               icon: Icons.reviews_rounded,
             ),
             _metricCard(
               label: 'Total calls',
               value: '${data.totalCalls}',
-              color: const Color(0xFF2563EB),
+              color: const Color(0xFF16715F),
               icon: Icons.call_rounded,
             ),
             _metricCard(
@@ -3346,15 +3346,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 const Icon(
                   Icons.admin_panel_settings_outlined,
                   size: 52,
-                  color: Color(0xFF9CA3AF),
+                  color: Color(0xFF98A1A6),
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Admin access required',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -3363,8 +3363,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   'This dashboard is protected by backend admin checks.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -3408,15 +3408,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     const Icon(
                       Icons.admin_panel_settings_outlined,
                       size: 52,
-                      color: Color(0xFF9CA3AF),
+                      color: Color(0xFF98A1A6),
                     ),
                     const SizedBox(height: 12),
                     const Text(
                       'Could not load admin dashboard',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF111827),
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF243440),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -3425,8 +3425,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       'Please try again, or check your admin access.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFF6B7280),
-                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF5F6C74),
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 14),

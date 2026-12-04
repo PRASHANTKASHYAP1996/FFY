@@ -66,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _selectedGender = '';
   int _selectedRate = 5;
 
-  final FirebaseFunctions _functions = FirebaseFunctions.instance;
+  FirebaseFunctions get _functions => FirebaseFunctions.instance;
 
   bool _saving = false;
   bool _initialized = false;
@@ -178,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     option,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: selected ? Colors.white : AppPalette.blue,
                     ),
@@ -302,15 +302,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title,
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF111827),
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF243440),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     body,
                     style: const TextStyle(
-                      color: Color(0xFF374151),
+                      color: Color(0xFF243440),
                       fontWeight: FontWeight.w600,
                       height: 1.45,
                     ),
@@ -444,8 +444,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppPalette.card,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: accent.withValues(alpha: 0.36)),
+        boxShadow: AppPalette.cardShadow,
       ),
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -470,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: const TextStyle(
                     color: AppPalette.textPrimary,
                     fontSize: 15,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -479,7 +480,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.22,
                   ),
                 ),
@@ -489,7 +490,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: TextStyle(
                     color: accent,
                     fontSize: 12,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -588,8 +589,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'Delete Account Request',
                           style: TextStyle(
                             fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF111827),
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF243440),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -605,7 +606,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             'This screen submits a delete-account request for review. It does not instantly delete your account from the device. Some records may be retained for payment, safety, fraud prevention, legal, or support reasons.',
                             style: TextStyle(
                               color: Color(0xFF7F1D1D),
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               height: 1.4,
                             ),
                           ),
@@ -836,7 +837,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         letter,
         style: const TextStyle(
           fontSize: 24,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
           color: AppPalette.blue,
         ),
       ),
@@ -850,7 +851,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'Nothing added yet',
         style: TextStyle(
           color: AppPalette.textSecondary,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w400,
         ),
       );
     }
@@ -872,7 +873,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Text(
                 e,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: AppPalette.blue,
                 ),
               ),
@@ -923,7 +924,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             label,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: fg,
             ),
           ),
@@ -968,7 +969,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final accountCount =
         missingItems.where(_missingProfileItemUsesAccountEditor).length;
     final profileCount = missingItems.length - accountCount;
-    if (accountCount > profileCount) return 'Edit account details';
+    if (accountCount > profileCount) return 'Account details';
     return 'Edit profile';
   }
 
@@ -988,7 +989,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         missingItems.where(_missingProfileItemUsesAccountEditor).length;
     final profileCount = missingItems.length - accountCount;
     if (profileCount > 0 && accountCount > 0) {
-      return 'Tap a missing item below to jump to the right editor. Complete profiles rank better in discovery.';
+      return 'Tap a missing item to add it. Complete profiles are shown to more people.';
     }
     if (accountCount > 0) {
       return 'Add your account details so people can understand location and profile context before they connect.';
@@ -1022,7 +1023,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ? Icons.person_pin_circle_outlined
                   : Icons.edit_rounded,
             ),
-            label: Text(_profileCompletionPrimaryActionLabel(missingItems)),
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _profileCompletionPrimaryActionLabel(missingItems),
+                maxLines: 1,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -1033,7 +1040,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               accountOnly: secondaryUsesAccount,
             ),
             icon: Icon(secondaryIcon),
-            label: Text(secondaryLabel),
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(secondaryLabel, maxLines: 1),
+            ),
           ),
         ),
       ],
@@ -1056,7 +1066,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         color: completed
             ? AppPalette.online.withValues(alpha: 0.10)
             : AppPalette.blueTint,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: completed
               ? AppPalette.online.withValues(alpha: 0.28)
@@ -1073,7 +1083,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   completed ? 'Profile ready' : 'Complete your profile',
                   style: const TextStyle(
                     color: AppPalette.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     fontSize: 16,
                   ),
                 ),
@@ -1082,7 +1092,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 '$safeCompleteness%',
                 style: TextStyle(
                   color: completed ? AppPalette.online : AppPalette.blue,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -1104,7 +1114,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _profileCompletionHint(missingItems),
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               height: 1.35,
             ),
           ),
@@ -1139,7 +1149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
-              decoration: AppPalette.cardDecoration(radius: 18),
+              decoration: AppPalette.cardDecoration(radius: 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1155,7 +1165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                       color: AppPalette.textPrimary,
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1164,7 +1174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       height: 1.35,
                     ),
                   ),
@@ -1193,7 +1203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Text(
         text,
         style: const TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: AppPalette.blue,
         ),
       ),
@@ -1206,7 +1216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required Widget child,
   }) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1216,7 +1226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               title,
               style: const TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: AppPalette.textPrimary,
               ),
             ),
@@ -1226,7 +1236,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 subtitle,
                 style: const TextStyle(
                   color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ],
@@ -1242,7 +1252,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Text(
       text,
       style: const TextStyle(
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w600,
         color: AppPalette.textPrimary,
       ),
     );
@@ -1270,7 +1280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             label,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 6),
@@ -1278,7 +1288,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             value,
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: valueColor ?? AppPalette.textPrimary,
             ),
           ),
@@ -1292,8 +1302,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    Color iconColor = const Color(0xFF4F46E5),
-    Color iconBg = const Color(0xFFEEF2FF),
+    Color iconColor = const Color(0xFF16715F),
+    Color iconBg = const Color(0xFFE2F1EB),
   }) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -1304,7 +1314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: Text(
         title,
         style: const TextStyle(
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
           color: AppPalette.textPrimary,
         ),
       ),
@@ -1312,7 +1322,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         subtitle,
         style: const TextStyle(
           color: AppPalette.textSecondary,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w400,
         ),
       ),
       trailing: const Icon(
@@ -1350,8 +1360,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.description_outlined,
             title: 'Terms of Service',
             subtitle: 'Read the rules for using Friendify.',
-            iconColor: const Color(0xFF374151),
-            iconBg: const Color(0xFFF3F4F6),
+            iconColor: const Color(0xFF243440),
+            iconBg: const Color(0xFFF4EFE9),
             onTap: () {
               Navigator.push(
                 context,
@@ -1386,8 +1396,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.volunteer_activism_outlined,
             title: 'Community Guidelines',
             subtitle: 'Review safety and behavior expectations.',
-            iconColor: const Color(0xFF7C3AED),
-            iconBg: const Color(0xFFF5F3FF),
+            iconColor: const Color(0xFF6650B0),
+            iconBg: const Color(0xFFF1ECF9),
             onTap: () {
               Navigator.push(
                 context,
@@ -1422,8 +1432,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             subtitle: _signingOut
                 ? 'Logging out...'
                 : 'Sign out from this device safely.',
-            iconColor: const Color(0xFF7C3AED),
-            iconBg: const Color(0xFFF5F3FF),
+            iconColor: const Color(0xFF6650B0),
+            iconBg: const Color(0xFFF1ECF9),
             onTap: _signingOut ? () {} : _signOut,
           ),
           const Divider(height: 1),
@@ -1550,8 +1560,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Profile menu',
                     style: TextStyle(
                       color: AppPalette.textPrimary,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1569,7 +1579,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   _profileMenuTile(
                     icon: Icons.manage_accounts_rounded,
-                    title: 'Edit account details',
+                    title: 'Account details',
                     subtitle: 'Gender, location, and visible call rate',
                     onTap: () {
                       Navigator.of(sheetContext).pop();
@@ -1691,7 +1701,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title,
         style: TextStyle(
           color: color,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
         ),
       ),
       subtitle: subtitle == null
@@ -1700,7 +1710,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               subtitle,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
               ),
             ),
       trailing: const Icon(
@@ -1741,11 +1751,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        accountOnly ? 'Edit account details' : 'Edit profile',
+                        accountOnly ? 'Account details' : 'Edit profile',
                         style: const TextStyle(
                           color: AppPalette.textPrimary,
                           fontSize: 22,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -1757,7 +1767,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 onPressed: _saving ? null : _pickAndUploadPhoto,
                                 icon: const Icon(Icons.photo_outlined),
                                 label: Text(
-                                  _saving ? 'Please wait...' : 'Upload Photo',
+                                  _saving ? 'Please wait...' : 'Upload photo',
                                 ),
                               ),
                             ),
@@ -1775,7 +1785,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                         const SizedBox(height: 14),
-                        _label('Display Name'),
+                        _label('Display name'),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _name,
@@ -1804,7 +1814,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           controller: _topics,
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
-                            labelText: 'Comma separated topics',
+                            labelText: 'Topics, separated by commas',
                           ),
                         ),
                         _suggestionChips(_topics, _suggestedTopics),
@@ -1815,7 +1825,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           controller: _languages,
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
-                            labelText: 'Comma separated languages',
+                            labelText: 'Languages, separated by commas',
                           ),
                         ),
                         _suggestionChips(_languages, _suggestedLanguages),
@@ -1881,13 +1891,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         DropdownButtonFormField<int>(
                           initialValue: _selectedRate,
                           decoration: const InputDecoration(
-                            labelText: 'Visible rate',
+                            labelText: 'Rate callers see',
                           ),
                           items: allowedRates
                               .map(
                                 (rate) => DropdownMenuItem<int>(
                                   value: rate,
-                                  child: Text('Rs $rate / min'),
+                                  child: Text('₹$rate / min'),
                                 ),
                               )
                               .toList(),
@@ -1942,8 +1952,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: AppPalette.textPrimary,
-            fontSize: 21,
-            fontWeight: FontWeight.w900,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 2),
@@ -1954,7 +1964,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: const TextStyle(
             color: AppPalette.textSecondary,
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
@@ -1980,14 +1990,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     return Expanded(
       child: SizedBox(
-        height: 38,
+        height: 44,
         child: FilledButton(
           onPressed: onTap,
           style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             backgroundColor: AppPalette.blueTint,
             foregroundColor: AppPalette.blue,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
           child: icon == null
@@ -1995,7 +2007,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 )
               : Icon(icon, size: 20),
         ),
@@ -2102,19 +2114,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: TextStyle(
                           color: AppPalette.textPrimary,
                           fontSize: 22,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 12),
                       InkWell(
                         onTap: pickImage,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         child: AspectRatio(
                           aspectRatio: 1.35,
                           child: Container(
                             decoration: BoxDecoration(
                               color: AppPalette.feedBg,
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: AppPalette.border,
                               ),
@@ -2151,7 +2163,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           filled: true,
                           fillColor: AppPalette.feedBg,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(20),
                             borderSide: const BorderSide(
                               color: AppPalette.border,
                             ),
@@ -2206,7 +2218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: TextStyle(
                     color: AppPalette.textPrimary,
                     fontSize: 22,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -2214,7 +2226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Use the Search tab to find listeners, follow profiles, and start chats.',
                   style: TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
@@ -2253,7 +2265,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: const TextStyle(
                     color: AppPalette.textPrimary,
                     fontSize: 22,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -2263,7 +2275,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : 'Profile highlights are ready for your future posts and moments.',
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
@@ -2313,7 +2325,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -2369,6 +2381,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
       stream: _socialRepository.watchUserPosts(me.uid, limit: 90),
       builder: (_, snap) {
         final posts = snap.data ?? const <SocialPostModel>[];
+        if (posts.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
+            child: Column(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: const BoxDecoration(
+                    color: AppPalette.blueTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: AppPalette.blue,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'No posts yet',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppPalette.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Share a thought or a photo so people can get to know you.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
+                    color: AppPalette.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => _showCreatePostSheet(me),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: const Text('Create a post'),
+                ),
+              ],
+            ),
+          );
+        }
         return GridView.builder(
           padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
@@ -2416,8 +2476,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -2522,7 +2582,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               style: const TextStyle(
                                 color: AppPalette.textPrimary,
                                 fontSize: 20,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -2590,7 +2650,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: const TextStyle(
                       color: AppPalette.textPrimary,
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2600,7 +2660,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppPalette.textSecondary,
                       fontSize: 14,
                       height: 1.25,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                     ),
                   ),
                   if (gender.isNotEmpty ||
@@ -2717,7 +2777,7 @@ class _SavedPostsScreen extends StatelessWidget {
         foregroundColor: AppPalette.textPrimary,
         title: const Text(
           'Saved posts',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       body: DecoratedBox(
@@ -2740,7 +2800,7 @@ class _SavedPostsScreen extends StatelessWidget {
                     style: TextStyle(
                       color: AppPalette.textSecondary,
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -2791,8 +2851,8 @@ class _SavedPostsScreen extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

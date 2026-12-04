@@ -5,9 +5,15 @@ import '../shared/models/admin_dashboard_model.dart';
 class AdminRepository {
   AdminRepository._();
 
-  static final AdminRepository instance = AdminRepository._();
+  /// For preview and test doubles only: lets a subclass stand in for the
+  /// real repository without touching Firebase.
+  AdminRepository.forTesting() : this._();
 
-  final FirebaseFunctions _functions =
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static AdminRepository instance = AdminRepository._();
+
+  FirebaseFunctions get _functions =>
       FirebaseFunctions.instanceFor(region: 'us-central1');
 
   int _asInt(dynamic value, {int fallback = 0}) {

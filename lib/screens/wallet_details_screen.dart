@@ -6,6 +6,8 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_type.dart';
 import '../repositories/wallet_repository.dart';
 import '../services/app_log.dart';
 import '../shared/models/app_user_model.dart';
@@ -193,15 +195,15 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                     title,
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF111827),
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF243440),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     body,
                     style: const TextStyle(
-                      color: Color(0xFF374151),
+                      color: Color(0xFF243440),
                       fontWeight: FontWeight.w600,
                       height: 1.45,
                     ),
@@ -359,7 +361,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not create Razorpay order. Please try again.'),
+          content: Text('Could not start the payment. Please try again.'),
         ),
       );
     } catch (e) {
@@ -369,7 +371,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not open Razorpay checkout. Please try again.'),
+          content: Text('Could not open the payment screen. Please try again.'),
         ),
       );
     }
@@ -641,17 +643,6 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     }
   }
 
-  String _statementTitleForFilter(_WalletStatementFilter filter) {
-    switch (filter) {
-      case _WalletStatementFilter.all:
-        return 'Recent Transactions';
-      case _WalletStatementFilter.earnings:
-        return 'Earning Statement';
-      case _WalletStatementFilter.spent:
-        return 'Spent Statement';
-    }
-  }
-
   String _statementEmptyTextForFilter(_WalletStatementFilter filter) {
     switch (filter) {
       case _WalletStatementFilter.all:
@@ -680,77 +671,77 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+      padding: const EdgeInsets.fromLTRB(22, 22, 20, 20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF243BFF),
-            Color(0xFF2333C9),
-            Color(0xFF132066),
-          ],
+          colors: [Color(0xFF1E8A70), AppPalette.blue, Color(0xFF0A3A31)],
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.22),
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF243BFF).withValues(alpha: 0.32),
-            blurRadius: 22,
+            color: AppPalette.blue.withValues(alpha: 0.26),
+            blurRadius: 24,
             offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Your Balance',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.82),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'YOUR BALANCE',
+                  style: AppType.overline.copyWith(
+                    color: Colors.white.withValues(alpha: 0.72),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _walletDisplayAmount(totalCredits, decimals: true),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 31,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                padding: EdgeInsets.zero,
-                backgroundColor: Colors.white,
-                foregroundColor: AppPalette.blue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onPressed:
-                  _topupBusy ? null : () => _startTopup(amount: 500, me: me),
-              child: _topupBusy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.add_rounded, size: 29),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _walletDisplayAmount(totalCredits, decimals: true),
+              style: AppType.numeral.copyWith(
+                fontSize: 36,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text(
+              'Available earnings  '
+              '${_walletDisplayAmount(me.earningsCredits)}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
           ),
         ],
@@ -761,42 +752,33 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
   Widget _walletActionButton({
     required String label,
     required VoidCallback? onPressed,
-    required List<Color> colors,
+    required IconData icon,
+    bool primary = false,
   }) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.control + 2),
+    );
+    const size = Size(0, AppSize.buttonLarge);
+    const labelStyle = TextStyle(fontWeight: FontWeight.w600, fontSize: 15);
     return Expanded(
-      child: Container(
-        height: 50,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: colors),
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: [
-            BoxShadow(
-              color: colors.first.withValues(alpha: 0.34),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
+      child: primary
+          ? FilledButton.icon(
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(minimumSize: size, shape: shape),
+              icon: Icon(icon, size: 20),
+              label: Text(label, style: labelStyle),
+            )
+          : OutlinedButton.icon(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                minimumSize: size,
+                shape: shape,
+                backgroundColor: AppPalette.card,
+                foregroundColor: AppPalette.textPrimary,
+              ),
+              icon: Icon(icon, size: 20),
+              label: Text(label, style: labelStyle),
             ),
-          ],
-        ),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-          onPressed: onPressed,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 15,
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -849,7 +831,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
           height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppPalette.blue : AppPalette.feedBg,
+            color: selected ? AppPalette.blue : AppPalette.card,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: selected ? AppPalette.blue : AppPalette.border,
@@ -861,7 +843,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: selected ? Colors.white : AppPalette.textSecondary,
-              fontWeight: FontWeight.w900,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               fontSize: 13,
             ),
           ),
@@ -879,28 +861,34 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     final shown = ledgerDocs.take(limit).toList(growable: false);
     if (shown.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: AppPalette.feedBg,
-          borderRadius: BorderRadius.circular(14),
-        ),
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: AppPalette.cardDecoration(radius: AppRadius.card),
         child: Text(
           emptyText,
-          style: const TextStyle(
-            color: AppPalette.textSecondary,
-            fontWeight: FontWeight.w800,
-          ),
+          textAlign: TextAlign.center,
+          style: AppType.bodySmall,
         ),
       );
     }
 
-    return Column(
-      children: shown.map((data) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 9),
-          child: _compactTransactionTile(walletRepository, data),
-        );
-      }).toList(growable: false),
+    return Container(
+      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: [
+          for (final (i, data) in shown.indexed) ...[
+            if (i > 0)
+              const Divider(
+                height: 1,
+                indent: 72,
+                endIndent: 16,
+                color: AppPalette.divider,
+              ),
+            _compactTransactionTile(walletRepository, data),
+          ],
+        ],
+      ),
     );
   }
 
@@ -922,19 +910,12 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       currency: walletRepository.transactionCurrency(data),
     );
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: AppPalette.feedBg,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: AppPalette.border,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
           _compactTransactionIcon(type, positive),
-          const SizedBox(width: 11),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -943,22 +924,14 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppPalette.textPrimary,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 14,
-                  ),
+                  style: AppType.title.copyWith(fontSize: 15),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   _dateTimeLabel(createdAt),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppPalette.textMuted,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
+                  style: AppType.caption,
                 ),
               ],
             ),
@@ -966,9 +939,10 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
           Text(
             signed,
             style: TextStyle(
-              color: positive ? AppPalette.online : const Color(0xFFDC2626),
-              fontWeight: FontWeight.w900,
-              fontSize: 14,
+              color:
+                  positive ? const Color(0xFF12956A) : AppPalette.textPrimary,
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
             ),
           ),
         ],
@@ -995,14 +969,12 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       height: 42,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: positive
-            ? AppPalette.online.withValues(alpha: 0.15)
-            : const Color(0xFFDC2626).withValues(alpha: 0.12),
+        color: positive ? AppPalette.blueTint : AppPalette.feedBg,
       ),
       child: Icon(
         icon,
-        color: positive ? AppPalette.online : const Color(0xFFDC2626),
-        size: 21,
+        color: positive ? AppPalette.blue : AppPalette.textSecondary,
+        size: 20,
       ),
     );
   }
@@ -1018,7 +990,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: const Color(0xFFF59E0B).withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: const Color(0xFFF59E0B).withValues(alpha: 0.28),
         ),
@@ -1039,7 +1011,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                   title,
                   style: const TextStyle(
                     color: AppPalette.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1047,7 +1019,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                   message,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
@@ -1083,7 +1055,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       child: Scaffold(
         backgroundColor: AppPalette.pageBg,
         appBar: AppBar(
-          backgroundColor: AppPalette.card,
+          backgroundColor: AppPalette.pageBg,
           foregroundColor: AppPalette.textPrimary,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
@@ -1137,10 +1109,11 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                 );
 
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 28),
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpace.gutter, 8, AppSpace.gutter, 28),
                   children: [
                     _walletBalanceCard(totalCredits: totalCredits, me: me),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.lg),
                     Row(
                       children: [
                         _walletActionButton(
@@ -1149,53 +1122,46 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                               ? () => _showInfoSheet(
                                     title: 'Withdrawal',
                                     body:
-                                        'Withdrawals are available from the debug wallet tools during testing.',
+                                        'Withdrawals are not open yet. We will let you know here when they become available.',
                                   )
                               : () => _requestWithdrawalSheet(context, me),
-                          colors: const [
-                            Color(0xFF2F6FED),
-                            Color(0xFF225CFF),
-                          ],
+                          icon: Icons.south_west_rounded,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         _walletActionButton(
                           label: _topupBusy ? 'Processing...' : 'Add money',
                           onPressed: _topupBusy
                               ? null
                               : () => _startTopup(amount: 500, me: me),
-                          colors: const [
-                            Color(0xFF3D7BF0),
-                            Color(0xFF6AA0F7),
-                          ],
+                          icon: Icons.add_rounded,
+                          primary: true,
                         ),
                       ],
                     ),
                     if (ledgerSnap.hasError) ...[
                       const SizedBox(height: 12),
                       _walletWarningCard(
-                        title: 'Wallet history sync issue',
+                        title: 'Could not refresh history',
                         message:
                             'Balance is shown from your account record, but recent transactions could not refresh.',
                         actionLabel: 'Retry history',
                         onAction: _retryLedgerLoad,
                       ),
                     ],
-                    const SizedBox(height: 18),
+                    const SizedBox(height: AppSpace.xxl),
+                    Text(
+                      _statementFilter == _WalletStatementFilter.all
+                          ? 'Recent transactions'
+                          : 'Transactions',
+                      style: AppType.h2,
+                    ),
+                    const SizedBox(height: AppSpace.md),
                     _walletStatementTabsLocal(
                       selectedFilter: _statementFilter,
                       onChanged: (filter) =>
                           setState(() => _statementFilter = filter),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      _statementTitleForFilter(_statementFilter),
-                      style: const TextStyle(
-                        color: AppPalette.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.md),
                     _compactTransactionList(
                       walletRepository,
                       statementDocs,
@@ -1382,16 +1348,16 @@ class _WithdrawalRequestSheetState extends State<_WithdrawalRequestSheet> {
                   'Request Withdrawal',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Available earnings: ${formatWalletAmount(widget.me.earningsCredits)}\n'
-                  'Withdrawal options depend on the support path currently available for your account.',
+                  'Withdrawal options depend on what is available for your account.',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1407,7 +1373,7 @@ class _WithdrawalRequestSheetState extends State<_WithdrawalRequestSheet> {
                 const SizedBox(height: 12),
                 const Text(
                   'Payout method',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -1488,7 +1454,7 @@ class _WithdrawalRequestSheetState extends State<_WithdrawalRequestSheet> {
                     _error!,
                     style: const TextStyle(
                       color: Color(0xFFDC2626),
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],

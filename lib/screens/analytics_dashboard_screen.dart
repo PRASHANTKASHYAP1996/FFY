@@ -336,8 +336,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
 
   Widget _metaChip(
     String text, {
-    Color bg = const Color(0xFFF3F4F8),
-    Color fg = const Color(0xFF374151),
+    Color bg = const Color(0xFFF4EFE9),
+    Color fg = const Color(0xFF243440),
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -348,7 +348,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       child: Text(
         text,
         style: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: fg,
         ),
       ),
@@ -430,8 +430,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             const Text(
               'Truthfulness note',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
             const SizedBox(height: 8),
@@ -442,8 +442,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                 child: Text(
                   '- ${points[index]}',
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
@@ -461,13 +461,13 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
     String? subtitle,
     Color? color,
   }) {
-    final safeColor = color ?? const Color(0xFF4F46E5);
+    final safeColor = color ?? const Color(0xFF16715F);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: safeColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: safeColor.withValues(alpha: 0.20),
         ),
@@ -479,7 +479,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             value,
             style: TextStyle(
               fontSize: 20,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: safeColor,
             ),
           ),
@@ -487,8 +487,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF111827),
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF243440),
             ),
           ),
           if (subtitle != null && subtitle.trim().isNotEmpty) ...[
@@ -496,8 +496,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             Text(
               subtitle,
               style: const TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w600,
+                color: Color(0xFF5F6C74),
+                fontWeight: FontWeight.w400,
                 height: 1.3,
               ),
             ),
@@ -515,8 +515,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
           text,
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF111827),
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF243440),
           ),
         ),
         if (subtitle != null && subtitle.trim().isNotEmpty) ...[
@@ -524,8 +524,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
           Text(
             subtitle,
             style: const TextStyle(
-              color: Color(0xFF6B7280),
-              fontWeight: FontWeight.w600,
+              color: Color(0xFF5F6C74),
+              fontWeight: FontWeight.w400,
             ),
           ),
         ],
@@ -550,8 +550,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             child: Text(
               label,
               style: const TextStyle(
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF5F6C74),
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -559,8 +559,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
           Text(
             value,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF111827),
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF243440),
             ),
           ),
         ],
@@ -574,7 +574,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
     required int maxValue,
     Color? color,
   }) {
-    final safeColor = color ?? const Color(0xFF4F46E5);
+    final safeColor = color ?? const Color(0xFF16715F);
     final ratio = maxValue <= 0 ? 0.0 : (value / maxValue).clamp(0.0, 1.0);
 
     return Padding(
@@ -586,8 +586,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             child: Text(
               label,
               style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF374151),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
           ),
@@ -610,8 +610,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
               '$value',
               textAlign: TextAlign.right,
               style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
           ),
@@ -638,8 +638,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             child: Text(
               label,
               style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF374151),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
           ),
@@ -662,8 +662,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
               'Rs $value',
               textAlign: TextAlign.right,
               style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF243440),
               ),
             ),
           ),
@@ -697,9 +697,9 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             Text(
               title,
               style: const TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 fontSize: 15,
-                color: Color(0xFF111827),
+                color: Color(0xFF243440),
               ),
             ),
             const SizedBox(height: 10),
@@ -707,8 +707,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
               const Text(
                 'No trend data yet.',
                 style: TextStyle(
-                  color: Color(0xFF6B7280),
-                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF5F6C74),
+                  fontWeight: FontWeight.w400,
                 ),
               )
             else
@@ -745,8 +745,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       chips.add(
         _metaChip(
           badge,
-          bg: const Color(0xFFEEF2FF),
-          fg: const Color(0xFF312E81),
+          bg: const Color(0xFFE2F1EB),
+          fg: const Color(0xFF0A3A31),
         ),
       );
     }
@@ -776,7 +776,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
           points: points,
           valueBuilder: (point) => _pointInt(point, 'totalCalls'),
           labelBuilder: (point) => _pointLabel(point),
-          color: const Color(0xFF4F46E5),
+          color: const Color(0xFF16715F),
           money: false,
         ),
         const SizedBox(height: 10),
@@ -854,12 +854,12 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'New users',
               value: '${d.newUsers}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Today calls',
               value: '${d.totalCalls}',
-              color: const Color(0xFF2563EB),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Answered today',
@@ -876,7 +876,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Paid calls today',
               value: '${d.paidCalls}',
-              color: const Color(0xFF7C3AED),
+              color: const Color(0xFF6650B0),
             ),
             _metricCard(
               title: 'Free answered (<60s)',
@@ -901,7 +901,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Wallet tx today',
               value: '${d.walletTransactions}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Withdrawals today',
@@ -938,8 +938,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       chips.add(
         _metaChip(
           'Sample $sampled calls',
-          bg: const Color(0xFFF3F4F8),
-          fg: const Color(0xFF374151),
+          bg: const Color(0xFFF4EFE9),
+          fg: const Color(0xFF243440),
         ),
       );
     }
@@ -964,7 +964,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Unique callers',
               value: '${r.uniqueCallers}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Repeat callers',
@@ -975,7 +975,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Unique listeners',
               value: '${r.uniqueListeners}',
-              color: const Color(0xFF7C3AED),
+              color: const Color(0xFF6650B0),
             ),
             _metricCard(
               title: 'Repeat listeners',
@@ -986,7 +986,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Users with multiple calls',
               value: '${r.usersWithMultipleCalls}',
-              color: const Color(0xFF2563EB),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Repeat caller-listener pairs',
@@ -1005,9 +1005,9 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                 const Text(
                   'Top Repeat Pairs',
                   style: TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     fontSize: 15,
-                    color: Color(0xFF111827),
+                    color: Color(0xFF243440),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1015,8 +1015,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                   const Text(
                     'No repeat caller-listener pairs yet.',
                     style: TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w400,
                     ),
                   )
                 else
@@ -1030,10 +1030,10 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: const Color(0xFFFCF9F6),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xFFE5E7EB),
+                            color: const Color(0xFFEBE5DD),
                           ),
                         ),
                         child: Column(
@@ -1042,24 +1042,24 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                             Text(
                               '${pair.callerName} -> ${pair.listenerName}',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF111827),
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF243440),
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               'Total calls: ${pair.totalCalls}',
                               style: const TextStyle(
-                                color: Color(0xFF6B7280),
-                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF5F6C74),
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Answered: ${pair.answeredCalls} - Paid: ${pair.paidCalls}',
                               style: const TextStyle(
-                                color: Color(0xFF6B7280),
-                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF5F6C74),
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -1099,8 +1099,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       summaryChips.add(
         _metaChip(
           'Sample $sampledSummaryCount calls',
-          bg: const Color(0xFFF3F4F8),
-          fg: const Color(0xFF374151),
+          bg: const Color(0xFFF4EFE9),
+          fg: const Color(0xFF243440),
         ),
       );
     }
@@ -1118,16 +1118,16 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                   'Friendify Analytics Dashboard',
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
                   'A compact view of platform activity and trends.',
                   style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                 ),
@@ -1196,7 +1196,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Total users',
               value: '${summary.totalUsers}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Total listeners',
@@ -1235,7 +1235,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Total calls',
               value: '${summary.totalCalls}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
             ),
             _metricCard(
               title: 'Answered calls',
@@ -1253,7 +1253,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
               title: 'Paid calls',
               value: '${summary.paidCalls}',
               subtitle: 'Paid rate ${summary.paidCallRateLabel}',
-              color: const Color(0xFF7C3AED),
+              color: const Color(0xFF6650B0),
             ),
           ],
         ),
@@ -1321,7 +1321,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
             _metricCard(
               title: 'Wallet transactions',
               value: '${summary.totalWalletTransactions}',
-              color: const Color(0xFF4F46E5),
+              color: const Color(0xFF16715F),
             ),
           ],
         ),
@@ -1365,15 +1365,15 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                 const Icon(
                   Icons.query_stats_rounded,
                   size: 52,
-                  color: Color(0xFF9CA3AF),
+                  color: Color(0xFF98A1A6),
                 ),
                 const SizedBox(height: 12),
                 const Text(
                   'Analytics access required',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -1382,8 +1382,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                   'This dashboard is protected by backend admin checks.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 14),

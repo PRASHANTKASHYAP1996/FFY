@@ -95,7 +95,7 @@ class EarningsScreen extends StatelessWidget {
             session.state == CallState.reconnecting;
 
         return Container(
-          decoration: AppPalette.cardDecoration(radius: 18),
+          decoration: AppPalette.cardDecoration(radius: 20),
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
@@ -120,7 +120,7 @@ class EarningsScreen extends StatelessWidget {
                       'Call is active',
                       style: TextStyle(
                         color: AppPalette.textPrimary,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         fontSize: 16,
                       ),
                     ),
@@ -129,7 +129,7 @@ class EarningsScreen extends StatelessWidget {
                       'With $otherName - $safeStateLabel',
                       style: const TextStyle(
                         color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -137,7 +137,7 @@ class EarningsScreen extends StatelessWidget {
                       showDuration ? 'Duration $mm:$ss' : 'Connecting...',
                       style: const TextStyle(
                         color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -157,7 +157,7 @@ class EarningsScreen extends StatelessWidget {
                         'State: ${session.state.name}',
                         style: TextStyle(
                           color: safeStateColor,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
                       ),
@@ -193,7 +193,7 @@ class EarningsScreen extends StatelessWidget {
     required List<Widget> children,
   }) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +202,7 @@ class EarningsScreen extends StatelessWidget {
             title,
             style: const TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -212,7 +212,7 @@ class EarningsScreen extends StatelessWidget {
               subtitle,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
               ),
             ),
           ],
@@ -233,7 +233,7 @@ class EarningsScreen extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: highlight ? AppPalette.blueTint : AppPalette.feedBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: highlight
               ? AppPalette.blue.withValues(alpha: 0.24)
@@ -247,7 +247,7 @@ class EarningsScreen extends StatelessWidget {
             label,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 6),
@@ -255,7 +255,7 @@ class EarningsScreen extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: highlight ? 24 : 20,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -265,7 +265,7 @@ class EarningsScreen extends StatelessWidget {
               subtitle,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 height: 1.3,
               ),
             ),
@@ -288,7 +288,7 @@ class EarningsScreen extends StatelessWidget {
       child: Text(
         '$label: $value',
         style: const TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: AppPalette.blue,
         ),
       ),
@@ -313,7 +313,7 @@ class EarningsScreen extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: chipFg,
         ),
       ),
@@ -340,7 +340,7 @@ class EarningsScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -350,7 +350,7 @@ class EarningsScreen extends StatelessWidget {
                 child: Text(
                   callerName,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -358,7 +358,7 @@ class EarningsScreen extends StatelessWidget {
               Text(
                 formatSignedWalletAmount(payout),
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                   color: settlementColor,
                 ),
               ),
@@ -369,7 +369,7 @@ class EarningsScreen extends StatelessWidget {
             'Duration: ${_durationLabel(call.endedSeconds)}',
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 8),
@@ -386,7 +386,7 @@ class EarningsScreen extends StatelessWidget {
               settlementLabel,
               style: TextStyle(
                 color: settlementColor,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
             ),
@@ -444,7 +444,7 @@ class EarningsScreen extends StatelessWidget {
                   backgroundColor: Colors.transparent,
                   foregroundColor: AppPalette.textPrimary,
                   surfaceTintColor: Colors.transparent,
-                  title: const Text('Earnings & Safety'),
+                  title: const Text('Earnings'),
                 ),
                 body: DecoratedBox(
                   decoration: const BoxDecoration(color: AppPalette.pageBg),
@@ -456,12 +456,12 @@ class EarningsScreen extends StatelessWidget {
                       _sectionCard(
                         title: 'Earnings overview',
                         subtitle:
-                            'Listener-side earnings and settlement overview.',
+                            'What you have earned from calls as a listener.',
                         children: [
                           _statTile(
-                            label: 'Current earnings credits',
+                            label: 'Available earnings',
                             value: formatWalletAmount(me.earningsCredits),
-                            subtitle: 'Visible earned balance in app',
+                            subtitle: 'Your current earnings balance',
                             highlight: true,
                           ),
                           const SizedBox(height: 12),
@@ -469,17 +469,17 @@ class EarningsScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: _statTile(
-                                  label: 'Credited total',
+                                  label: 'Credited',
                                   value: formatWalletAmount(totalCredited),
-                                  subtitle: 'Settled listener earnings',
+                                  subtitle: 'Already added to your balance',
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: _statTile(
-                                  label: 'Pending total',
+                                  label: 'Pending',
                                   value: formatWalletAmount(totalPending),
-                                  subtitle: 'Awaiting settlement',
+                                  subtitle: 'Still being processed',
                                 ),
                               ),
                             ],
@@ -500,9 +500,9 @@ class EarningsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       _sectionCard(
-                        title: 'Payout availability',
+                        title: 'Withdrawals',
                         subtitle:
-                            'See what support options are currently available for withdrawals.',
+                            'How to take your earnings out.',
                         children: [
                           Wrap(
                             spacing: 8,
@@ -524,12 +524,11 @@ class EarningsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'This screen shows earnings and settlement status. '
-                            'Withdrawal requests are handled through the support '
-                            'options currently available in Friendify.',
+                            'Withdrawal requests are handled by Friendify '
+                            'support. Processing times can vary.',
                             style: TextStyle(
                               color: AppPalette.textSecondary,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w400,
                               height: 1.35,
                             ),
                           ),
@@ -545,7 +544,7 @@ class EarningsScreen extends StatelessWidget {
                                   'No completed calls yet.',
                                   style: TextStyle(
                                     color: AppPalette.textSecondary,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w400,
                                   ),
                                 ),
                               ]
@@ -562,7 +561,7 @@ class EarningsScreen extends StatelessWidget {
                               'No blocked users.',
                               style: TextStyle(
                                 color: AppPalette.textSecondary,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w400,
                               ),
                             )
                           else
@@ -580,7 +579,7 @@ class EarningsScreen extends StatelessWidget {
                                   id,
                                   style: const TextStyle(
                                     color: AppPalette.textPrimary,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 trailing: TextButton(

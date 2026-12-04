@@ -64,8 +64,8 @@ Future<String?> showUserSafetyReportReasonSheet(
               title,
               style: const TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
               ),
             ),
             const SizedBox(height: 12),

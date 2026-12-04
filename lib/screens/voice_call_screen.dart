@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_type.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
@@ -287,8 +288,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                   title,
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -296,8 +297,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF5F6C74),
+                    fontWeight: FontWeight.w400,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -339,8 +340,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                   const Text(
                     'Next step: leave a rating and optional review.',
                     style: TextStyle(
-                      color: Color(0xFF4F46E5),
-                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF16715F),
+                      fontWeight: FontWeight.w600,
                     ),
                     textAlign: TextAlign.center,
                   )
@@ -348,8 +349,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                   const Text(
                     'No billing applies because the call was not completed.',
                     style: TextStyle(
-                      color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5F6C74),
+                      fontWeight: FontWeight.w500,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -374,7 +375,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             label,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -384,7 +385,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             value,
             textAlign: TextAlign.right,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -510,77 +511,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     return AppPalette.callAccent;
   }
 
-  Widget _infoChip(
-    String text, {
-    Color bg = const Color(0x22FFFFFF),
-    Color fg = AppPalette.callAccent,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontWeight: FontWeight.w800,
-          color: fg,
-        ),
-      ),
-    );
-  }
-
-  Widget _statTile({
-    required String label,
-    required String value,
-    String? subtitle,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppPalette.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: color.withValues(alpha: 0.30),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: color,
-            ),
-          ),
-          if (subtitle != null && subtitle.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _callControlButton({
     required IconData icon,
     required String label,
@@ -599,7 +529,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
               disabledForegroundColor: Colors.white38,
               fixedSize: const Size(54, 54),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
             icon: Icon(icon),
@@ -612,22 +542,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _waveformBar(int index) {
-    final heights = <double>[22, 48, 30, 64, 38, 78, 42, 58, 34, 46, 26];
-    return Container(
-      width: 3,
-      height: heights[index % heights.length],
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(999),
       ),
     );
   }
@@ -749,8 +667,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                 'Report / Block',
                 style: TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF111827),
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF243440),
                 ),
               ),
               const SizedBox(height: 12),
@@ -839,10 +757,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         final otherName = _otherPartyName();
         final statusColor = _statusColor();
         final canEnd = _session.active && !_session.ending && !_endPressed;
-        final showRemoteConnected =
-            _session.remoteUid != 0 || _session.remoteConnected;
-
-        final roleLabel = _session.iAmCaller ? 'Caller mode' : 'Listener mode';
         final primaryAmountLabel =
             _session.iAmCaller ? 'Estimated cost' : 'Estimated earning';
         final primaryAmountValue = _session.iAmCaller
@@ -859,9 +773,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             await _closeUiKeepCallRunning();
           },
           child: Scaffold(
-            backgroundColor: const Color(0xFF17357E),
+            backgroundColor: const Color(0xFF0A3A31),
             appBar: AppBar(
-              title: Text(otherName),
+              title: const Text('Voice call'),
               centerTitle: true,
               backgroundColor: Colors.transparent,
               elevation: 0,
@@ -892,316 +806,278 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             body: Container(
               decoration:
                   const BoxDecoration(gradient: AppPalette.callGradient),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: ListView(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(28),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.18),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) =>
+                              SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
                               ),
-                            ),
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.fromLTRB(18, 22, 18, 20),
                               child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        _session.joined ? '$mm:$ss' : '--:--',
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    width: 148,
+                                    height: 148,
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color:
+                                          Colors.white.withValues(alpha: 0.16),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.30),
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.white
+                                            .withValues(alpha: 0.92),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        otherName.isNotEmpty
+                                            ? otherName[0].toUpperCase()
+                                            : 'U',
                                         style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w900,
+                                          fontSize: 54,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppPalette.blue,
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
-                                      _infoChip(
-                                        'Encrypted',
-                                        bg: AppPalette.callSuccess
-                                            .withValues(alpha: 0.16),
-                                        fg: AppPalette.callSuccess,
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                   const SizedBox(height: 18),
                                   Text(
                                     otherName,
-                                    style: const TextStyle(
-                                      fontSize: 25,
-                                      fontWeight: FontWeight.w900,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: AppType.h1
+                                        .copyWith(color: Colors.white),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: statusColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _statusLabel(),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white
+                                              .withValues(alpha: 0.86),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _session.joined ? '$mm:$ss' : '--:--',
+                                    style: AppType.numeral.copyWith(
+                                      fontSize: 44,
                                       color: Colors.white,
                                     ),
-                                    textAlign: TextAlign.center,
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 14),
                                   Container(
+                                    height: 56,
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 9,
-                                    ),
+                                        horizontal: 22),
                                     decoration: BoxDecoration(
                                       color:
-                                          statusColor.withValues(alpha: 0.10),
+                                          Colors.white.withValues(alpha: 0.10),
                                       borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color:
-                                            statusColor.withValues(alpha: 0.24),
-                                      ),
                                     ),
-                                    child: Text(
-                                      _session.status,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: statusColor,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 28),
-                                  SizedBox(
-                                    height: 206,
-                                    child: Stack(
-                                      alignment: Alignment.center,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceEvenly,
-                                          children:
-                                              List.generate(11, _waveformBar),
-                                        ),
-                                        Container(
-                                          width: 174,
-                                          height: 174,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: Colors.white
-                                                .withValues(alpha: 0.22),
-                                            border: Border.all(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.30),
-                                              width: 2,
-                                            ),
-                                          ),
-                                          padding: const EdgeInsets.all(5),
-                                          child: Container(
-                                            decoration: const BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: Color(0xFF17357E),
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: Text(
-                                              otherName.isNotEmpty
-                                                  ? otherName[0].toUpperCase()
-                                                  : 'U',
-                                              style: const TextStyle(
-                                                fontSize: 54,
-                                                fontWeight: FontWeight.w900,
-                                                color: Colors.white,
+                                        for (var i = 0; i < 11; i++)
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 4),
+                                            child: Container(
+                                              width: 3,
+                                              height: const <double>[
+                                                8, 14, 10, 22, 16, 30, //
+                                                16, 22, 10, 14, 8,
+                                              ][i],
+                                              decoration: BoxDecoration(
+                                                color: AppPalette.callSuccess,
+                                                borderRadius:
+                                                    BorderRadius.circular(2),
                                               ),
                                             ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.fromLTRB(
+                                        18, 16, 18, 14),
+                                    decoration: AppPalette.callCardDecoration(
+                                        radius: 20),
+                                    child: Column(
+                                      children: [
+                                        IntrinsicHeight(
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: _callStat(
+                                                  'Rate',
+                                                  rateValue,
+                                                ),
+                                              ),
+                                              Container(
+                                                width: 1,
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.18),
+                                              ),
+                                              Expanded(
+                                                child: _callStat(
+                                                  primaryAmountLabel,
+                                                  primaryAmountValue,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          _session.iAmCaller
+                                              ? 'Billing starts after ${CallTiming.billingGraceSeconds} seconds. After that, only full minutes are charged.'
+                                              : 'Earnings start after ${CallTiming.billingGraceSeconds} seconds. After that, only full minutes are counted.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            height: 1.4,
+                                            color: Colors.white
+                                                .withValues(alpha: 0.70),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 22),
+                                  const SizedBox(height: 20),
                                   Row(
                                     children: [
                                       _callControlButton(
-                                        icon: Icons.mic_off_rounded,
-                                        label: 'Mute',
-                                        onPressed: null,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      _callControlButton(
                                         icon: Icons.volume_up_rounded,
-                                        label: 'Speaker',
+                                        label: 'Fix audio',
                                         onPressed: () =>
                                             _session.recoverAudioFlow(
                                                 'voice_screen_sync'),
                                       ),
-                                      const SizedBox(width: 10),
                                       _callControlButton(
                                         icon: Icons.chat_bubble_rounded,
-                                        label: 'Message',
+                                        label: 'Chat',
                                         onPressed: _closeUiKeepCallRunning,
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 18),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    alignment: WrapAlignment.center,
-                                    children: [
-                                      _infoChip(
-                                        showRemoteConnected
-                                            ? 'Remote connected'
-                                            : 'Waiting for remote',
-                                        fg: showRemoteConnected
-                                            ? AppPalette.callSuccess
-                                            : AppPalette.callAccent,
-                                      ),
-                                      _infoChip(roleLabel),
-                                      if (_session.reconnectRemaining > 0)
-                                        _infoChip(
-                                          'Reconnect ${_session.reconnectRemaining}s',
-                                          fg: const Color(0xFFFFC26B),
-                                        ),
-                                    ],
-                                  ),
+                                  const SizedBox(height: 8),
                                 ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _statTile(
-                                  label: 'Rate',
-                                  value: rateValue,
-                                  subtitle: _session.iAmCaller
-                                      ? 'Call charge rate'
-                                      : 'Your payout rate',
-                                  color: AppPalette.blue,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _statTile(
-                                  label: primaryAmountLabel,
-                                  value: primaryAmountValue,
-                                  subtitle: 'Based on full minutes',
-                                  color: _session.iAmCaller
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFF15803D),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Container(
-                            decoration: AppPalette.cardDecoration(radius: 18),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Call details',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w900,
-                                      color: AppPalette.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _summaryRow(
-                                    'Role',
-                                    _session.iAmCaller ? 'Caller' : 'Listener',
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _summaryRow(
-                                    'Timer',
-                                    _session.joined
-                                        ? '$mm:$ss'
-                                        : 'Connecting...',
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _summaryRow(
-                                    'Billable minutes',
-                                    '$fullMinutes',
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _summaryRow(
-                                    'Remote state',
-                                    showRemoteConnected
-                                        ? 'Connected'
-                                        : 'Not connected yet',
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: AppPalette.feedBg,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: AppPalette.border,
-                              ),
-                            ),
-                            child: Text(
-                              _session.iAmCaller
-                                  ? 'Billing starts after ${CallTiming.billingGraceSeconds} seconds. After that, only full minutes are charged.'
-                                  : 'Earnings start after ${CallTiming.billingGraceSeconds} seconds. After that, only full minutes are counted.',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: AppPalette.textSecondary,
-                                fontWeight: FontWeight.w700,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(54),
-                        backgroundColor: const Color(0xFFE5484D),
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor:
-                            Colors.white.withValues(alpha: 0.14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      onPressed: canEnd ? _endCall : null,
-                      icon: const Icon(Icons.call_end_rounded),
-                      label: Text(
-                        _session.ending || _endPressed
-                            ? 'Ending...'
-                            : 'End call',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(54),
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.24),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                          backgroundColor: const Color(0xFFE5484D),
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor:
+                              Colors.white.withValues(alpha: 0.14),
+                          shape: const StadiumBorder(),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                        onPressed: canEnd ? _endCall : null,
+                        icon: const Icon(Icons.call_end_rounded),
+                        label: Text(
+                          _session.ending || _endPressed
+                              ? 'Ending...'
+                              : 'End call',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                      onPressed: _closeUiKeepCallRunning,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: const Text('Back to app (keep call running)'),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white.withValues(alpha: 0.86),
+                          minimumSize: const Size.fromHeight(44),
+                        ),
+                        onPressed: _closeUiKeepCallRunning,
+                        child: const Text('Go back and keep the call running'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// Plain-language call status for the person on the call.
+  String _statusLabel() {
+    if (_session.ending || _endPressed) return 'Ending call';
+    if (_session.reconnectRemaining > 0) {
+      return 'Reconnecting, ${_session.reconnectRemaining}s left';
+    }
+    final connected = _session.remoteUid != 0 || _session.remoteConnected;
+    if (_session.joined && connected) return 'Connected';
+    if (_session.status == FirestorePaths.statusRinging) return 'Ringing';
+    return 'Connecting';
+  }
+
+  Widget _callStat(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withValues(alpha: 0.72),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.numeral.copyWith(fontSize: 20, color: Colors.white),
+        ),
+      ],
     );
   }
 }

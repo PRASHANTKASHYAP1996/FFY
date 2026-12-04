@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import '../../repositories/user_repository.dart';
 import '../../shared/models/app_user_model.dart';
+import '../../widgets/ui/app_ui.dart';
 
 /// Manage the people you've blocked: see who they are and unblock them.
 /// This was previously only reachable from the retired home screen.
@@ -72,24 +73,15 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
               .where((id) => id.trim().isNotEmpty)
               .toList(growable: false);
           if (blocked.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(28),
-                child: Text(
-                  'You have not blocked anyone.\n'
-                  'People you block from chats or profiles will appear here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.5,
-                  ),
-                ),
-              ),
+            return const AppEmptyState(
+              icon: Icons.shield_outlined,
+              title: 'No one is blocked',
+              body: 'People you block from a chat or a profile will '
+                  'appear here.',
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             itemCount: blocked.length,
             itemBuilder: (context, i) => _blockedRow(blocked[i]),
           );
@@ -156,7 +148,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
       child: Text(
         _initials(name),
         style: const TextStyle(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: AppPalette.blue,
         ),
       ),

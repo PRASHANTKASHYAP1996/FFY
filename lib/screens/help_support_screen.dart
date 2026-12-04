@@ -18,7 +18,7 @@ class HelpSupportScreen extends StatelessWidget {
     _SupportCategory(
       title: 'Payment / wallet',
       body:
-          'Top-up, wallet balance, call charge, refund, duplicate payment, or orderId issue.',
+          'Top-up, wallet balance, call charge, refund, duplicate payment, or order ID issue.',
       icon: Icons.account_balance_wallet_outlined,
     ),
     _SupportCategory(
@@ -48,8 +48,8 @@ class HelpSupportScreen extends StatelessWidget {
 
   Widget _categoryCard(_SupportCategory category) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
-      padding: const EdgeInsets.all(14),
+      decoration: AppPalette.cardDecoration(radius: 20),
+      padding: const EdgeInsets.all(16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -69,7 +69,7 @@ class HelpSupportScreen extends StatelessWidget {
                 Text(
                   category.title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -78,7 +78,7 @@ class HelpSupportScreen extends StatelessWidget {
                   category.body,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                 ),
@@ -98,7 +98,7 @@ class HelpSupportScreen extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -108,7 +108,7 @@ class HelpSupportScreen extends StatelessWidget {
               height: 4,
               decoration: BoxDecoration(
                 color: accent,
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
             const SizedBox(height: 12),
@@ -116,7 +116,7 @@ class HelpSupportScreen extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               fontSize: 16,
               color: AppPalette.textPrimary,
             ),
@@ -126,7 +126,7 @@ class HelpSupportScreen extends StatelessWidget {
             body,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
               height: 1.45,
             ),
           ),
@@ -150,20 +150,20 @@ class HelpSupportScreen extends StatelessWidget {
       body: DecoratedBox(
         decoration: const BoxDecoration(color: AppPalette.pageBg),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             _infoCard(
               title: 'Contact support',
               body: '${LegalLinks.supportMessage}\n\n'
-                  'When reporting a bug, include the category, date, amount if relevant, and a short description. Do not send tokens, secrets, signatures, or full bank details.',
+                  'When you write to us, include the category, the date, the amount if money is involved, and a short description. Never share passwords, OTPs or full bank details.',
               accent: AppPalette.blue,
             ),
             const SizedBox(height: 16),
             const Text(
-              'Choose the closest category',
+              'What do you need help with?',
               style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
                 color: AppPalette.textPrimary,
               ),
             ),
@@ -212,8 +212,8 @@ class HelpSupportScreen extends StatelessWidget {
               child: Text(
                 'Friendify — by PowerX',
                 style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                   color: AppPalette.textSecondary,
                 ),
               ),

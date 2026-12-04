@@ -1,0 +1,283 @@
+// Friendify shared UI pieces. Screens compose these instead of hand-building
+// buttons, headers and empty states, so every screen aligns the same way.
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_type.dart';
+import '../friendify_mark.dart';
+
+/// Soft page backdrop: a jade wash at the top with faint lavender and sand
+/// glows. Gives screens depth without competing with content.
+class AppBackdrop extends StatelessWidget {
+  const AppBackdrop({super.key, this.height = 380});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppPalette.blueWash, AppPalette.pageBg],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: -90,
+              right: -70,
+              child: _glow(260, AppPalette.lavender),
+            ),
+            Positioned(
+              top: 40,
+              left: -110,
+              child: _glow(240, AppPalette.sand),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Widget _glow(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withValues(alpha: 0.85), color.withValues(alpha: 0)],
+        ),
+      ),
+    );
+  }
+}
+
+/// The brand mark on a raised white tile. Used for hero moments.
+class BrandBadge extends StatelessWidget {
+  const BrandBadge({super.key, this.size = 92});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppPalette.card,
+        borderRadius: BorderRadius.circular(size * 0.3),
+        boxShadow: AppPalette.softShadow,
+      ),
+      child: FriendifyMark(size: size * 0.62, semanticLabel: 'Friendify'),
+    );
+  }
+}
+
+/// Full-width primary action. One per screen.
+class AppPrimaryButton extends StatelessWidget {
+  const AppPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.control + 2),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: AppPalette.blue.withValues(alpha: 0.26),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ]
+            : const [],
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: AppSize.buttonLarge,
+        child: FilledButton(
+          onPressed: loading ? null : onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppPalette.blue,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: AppPalette.blue.withValues(alpha: 0.55),
+            disabledForegroundColor: Colors.white,
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.control + 2),
+            ),
+          ),
+          child: loading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 20),
+                      const SizedBox(width: AppSpace.sm),
+                    ],
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Title with optional helper line and trailing action, above a group.
+class AppSectionHeader extends StatelessWidget {
+  const AppSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppType.h2),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(subtitle!, style: AppType.bodySmall),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) trailing!,
+      ],
+    );
+  }
+}
+
+/// Centered empty state: icon, title, one sentence, optional action.
+class AppEmptyState extends StatelessWidget {
+  const AppEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: AppPalette.blueTint,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 30, color: AppPalette.blue),
+            ),
+            const SizedBox(height: 18),
+            Text(title, textAlign: TextAlign.center, style: AppType.h2),
+            const SizedBox(height: 6),
+            Text(body, textAlign: TextAlign.center, style: AppType.body),
+            if (action != null) ...[
+              const SizedBox(height: AppSpace.lg),
+              action!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded icon tile used at the start of rows.
+class AppIconTile extends StatelessWidget {
+  const AppIconTile({
+    super.key,
+    required this.icon,
+    this.background = AppPalette.blueTint,
+    this.foreground = AppPalette.blue,
+    this.size = AppSize.iconTile,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Icon(icon, size: size * 0.5, color: foreground),
+    );
+  }
+}

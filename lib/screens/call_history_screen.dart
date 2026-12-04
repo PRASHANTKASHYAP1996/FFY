@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_type.dart';
 import '../repositories/history_repository.dart';
 import '../services/call_session_manager.dart';
 import 'voice_call_screen.dart';
@@ -43,7 +45,7 @@ class CallHistoryScreen extends StatelessWidget {
       child: Text(
         '$label: $value',
         style: const TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: AppPalette.blue,
           fontSize: 12,
         ),
@@ -136,26 +138,16 @@ class CallHistoryScreen extends StatelessWidget {
           width: 44,
           height: 44,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: AppPalette.blue,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: accentColor.withValues(alpha: 0.18),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-            ],
+            color: AppPalette.blueTint,
           ),
           child: Text(
             initial,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
+              color: AppPalette.blue,
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -202,8 +194,8 @@ class CallHistoryScreen extends StatelessWidget {
             label,
             style: TextStyle(
               color: color,
-              fontWeight: FontWeight.w900,
-              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
             ),
           ),
         ],
@@ -250,219 +242,29 @@ class CallHistoryScreen extends StatelessWidget {
     }
   }
 
-  Widget _overviewMetric({
-    required String label,
-    required String value,
-  }) {
+  Widget _statStrip(List<(String, int)> stats) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppPalette.feedBg,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: AppPalette.border,
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-              color: AppPalette.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w800,
-              fontSize: 11.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showOverviewBreakdown({
-    required BuildContext context,
-    required int totalCount,
-    required int incomingCount,
-    required int outgoingCount,
-    required int missedCount,
-    required int freeCount,
-    required int paidCount,
-  }) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
-          backgroundColor: Colors.transparent,
-          child: Container(
-            decoration: AppPalette.cardDecoration(radius: 18),
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Call Overview',
-                        style: TextStyle(
-                          color: AppPalette.textPrimary,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 17,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppPalette.blue,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '$totalCount total',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => Navigator.pop(dialogContext),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: AppPalette.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    _overviewMetric(
-                      label: 'Incoming',
-                      value: '$incomingCount',
-                    ),
-                    _overviewMetric(
-                      label: 'Outgoing',
-                      value: '$outgoingCount',
-                    ),
-                    _overviewMetric(label: 'Missed', value: '$missedCount'),
-                    _overviewMetric(label: 'Free', value: '$freeCount'),
-                    _overviewMetric(label: 'Paid', value: '$paidCount'),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _overviewButton({
-    required BuildContext context,
-    required int totalCount,
-    required int incomingCount,
-    required int outgoingCount,
-    required int missedCount,
-    required int freeCount,
-    required int paidCount,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: () => _showOverviewBreakdown(
-        context: context,
-        totalCount: totalCount,
-        incomingCount: incomingCount,
-        outgoingCount: outgoingCount,
-        missedCount: missedCount,
-        freeCount: freeCount,
-        paidCount: paidCount,
-      ),
-      child: Container(
-        decoration: AppPalette.cardDecoration(radius: 18),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppPalette.blueTint,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.analytics_outlined,
-                color: AppPalette.blue,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
+          for (final (i, stat) in stats.indexed) ...[
+            if (i > 0)
+              Container(width: 1, height: 30, color: AppPalette.divider),
+            Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Total calls',
-                    style: TextStyle(
-                      color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11.5,
-                    ),
+                    '${stat.$2}',
+                    style: AppType.numeral.copyWith(fontSize: 20),
                   ),
-                  SizedBox(height: 1),
-                  Text(
-                    'Overview',
-                    style: TextStyle(
-                      color: AppPalette.textPrimary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
+                  const SizedBox(height: 2),
+                  Text(stat.$1, style: AppType.caption),
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                color: AppPalette.blue,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '$totalCount total',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: AppPalette.textSecondary,
-            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -502,7 +304,7 @@ class CallHistoryScreen extends StatelessWidget {
             session.state == CallState.reconnecting;
 
         return Container(
-          decoration: AppPalette.cardDecoration(radius: 18),
+          decoration: AppPalette.cardDecoration(radius: 20),
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
@@ -526,7 +328,7 @@ class CallHistoryScreen extends StatelessWidget {
                     const Text(
                       'Call is active',
                       style: TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         fontSize: 16,
                         color: AppPalette.textPrimary,
                       ),
@@ -535,7 +337,7 @@ class CallHistoryScreen extends StatelessWidget {
                     Text(
                       'With $otherName - $safeStateLabel',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: AppPalette.textSecondary,
                       ),
                     ),
@@ -544,7 +346,7 @@ class CallHistoryScreen extends StatelessWidget {
                       showDuration ? 'Duration $mm:$ss' : 'Connecting...',
                       style: const TextStyle(
                         color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -564,7 +366,7 @@ class CallHistoryScreen extends StatelessWidget {
                         'State: ${session.state.name}',
                         style: TextStyle(
                           color: safeStateColor,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
                       ),
@@ -604,34 +406,36 @@ class CallHistoryScreen extends StatelessWidget {
     final timeLabel = _timeLabel(item.endedAtMs);
     final statusLabel = _statusLabelForItem(item);
 
-    final amountLabel = historyRepository.amountLabel(
-      isIncoming: item.isIncoming,
-      amount: item.amount,
-    );
+    // A call that cost nothing shows a dash instead of a red "-₹0".
+    final noCharge = item.amount == 0;
+    final amountLabel = noCharge
+        ? '—'
+        : historyRepository.amountLabel(
+            isIncoming: item.isIncoming,
+            amount: item.amount,
+          );
 
-    final amountColor = _amountColor(
-      isIncoming: item.isIncoming,
-      amount: item.amount,
-      isMissed: item.isMissed,
-      isShortAnswered: item.isUnderOneMinuteAnswered,
-    );
+    // Money out reads in ink (as in Wallet); only money in is coloured.
+    final amountColor = noCharge
+        ? AppPalette.textMuted
+        : !item.isIncoming
+            ? AppPalette.textPrimary
+            : _amountColor(
+                isIncoming: item.isIncoming,
+                amount: item.amount,
+                isMissed: item.isMissed,
+                isShortAnswered: item.isUnderOneMinuteAnswered,
+              );
 
     final accentColor = _cardAccentColor(item);
     final directionIcon = _directionIconForItem(item);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppPalette.card,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: AppPalette.border,
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
           _historyAvatar(item, accentColor),
-          const SizedBox(width: 10),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -640,53 +444,19 @@ class CallHistoryScreen extends StatelessWidget {
                   item.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 15,
-                    color: AppPalette.textPrimary,
-                  ),
+                  style: AppType.title,
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 12,
-                      color: AppPalette.textMuted,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        '$dateLabel, $timeLabel',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppPalette.textSecondary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 2),
+                Text(
+                  '$dateLabel, $timeLabel',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.bodySmall,
                 ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.timer_outlined,
-                      size: 12,
-                      color: AppPalette.textMuted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      durationLabel,
-                      style: const TextStyle(
-                        color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 1),
+                Text(
+                  item.wasAnswered ? durationLabel : 'No answer',
+                  style: AppType.caption,
                 ),
               ],
             ),
@@ -698,9 +468,10 @@ class CallHistoryScreen extends StatelessWidget {
               Text(
                 amountLabel,
                 style: TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                   color: amountColor,
                   fontSize: 15,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 6),
@@ -742,7 +513,7 @@ class CallHistoryScreen extends StatelessWidget {
             'No call history yet.',
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -754,7 +525,7 @@ class CallHistoryScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
             ),
           ),
         ),
@@ -781,7 +552,7 @@ class CallHistoryScreen extends StatelessWidget {
           backgroundColor: Colors.transparent,
           foregroundColor: AppPalette.textPrimary,
           surfaceTintColor: Colors.transparent,
-          title: const Text('Call History'),
+          title: const Text('Call history'),
         ),
         body: DecoratedBox(
           decoration: const BoxDecoration(color: AppPalette.pageBg),
@@ -798,43 +569,48 @@ class CallHistoryScreen extends StatelessWidget {
                 return _emptyState(session, context);
               }
 
-              final incomingCount = items.where((e) => e.isIncoming).length;
-              final outgoingCount = items.where((e) => !e.isIncoming).length;
               final missedCount = historyRepository.missedCount(items);
               final shortCount = historyRepository.shortAnsweredCount(items);
               final paidCount = historyRepository.paidCount(items);
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpace.gutter, 8, AppSpace.gutter, 24),
                 children: [
                   _activeCallBanner(context, session),
                   if (session.active) const SizedBox(height: 12),
-                  _overviewButton(
-                    context: context,
-                    totalCount: items.length,
-                    incomingCount: incomingCount,
-                    outgoingCount: outgoingCount,
-                    missedCount: missedCount,
-                    freeCount: shortCount,
-                    paidCount: paidCount,
-                  ),
+                  _statStrip([
+                    ('Total', items.length),
+                    ('Paid', paidCount),
+                    ('Free', shortCount),
+                    ('Missed', missedCount),
+                  ]),
                   if (session.active) ...[
                     const SizedBox(height: 8),
                     _summaryChip('State', session.state.name),
                   ],
-                  const SizedBox(height: 12),
-                  ...List.generate(items.length, (i) {
-                    final item = items[i];
-                    return Padding(
-                      padding: EdgeInsets.only(
-                          bottom: i == items.length - 1 ? 0 : 8),
-                      child: _historyCard(
-                        context,
-                        item,
-                        historyRepository,
-                      ),
-                    );
-                  }),
+                  const SizedBox(height: AppSpace.xl),
+                  const Text('All calls', style: AppType.h2),
+                  const SizedBox(height: AppSpace.md),
+                  Container(
+                    decoration:
+                        AppPalette.cardDecoration(radius: AppRadius.card),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      children: [
+                        for (final (i, item) in items.indexed) ...[
+                          if (i > 0)
+                            const Divider(
+                              height: 1,
+                              indent: 74,
+                              endIndent: 16,
+                              color: AppPalette.divider,
+                            ),
+                          _historyCard(context, item, historyRepository),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               );
             },

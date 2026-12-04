@@ -149,7 +149,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
         foregroundColor: AppPalette.textPrimary,
         title: const Text(
           'Notifications',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
         actions: [
           StreamBuilder<int>(
@@ -175,7 +175,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                       )
                     : Text(
                         unread == 0 ? 'All read' : 'Mark read',
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
               );
             },
@@ -216,7 +216,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     decoration: BoxDecoration(
                       color: Colors.redAccent.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Icon(
                       Icons.delete_outline_rounded,
@@ -241,7 +241,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(18),
-          decoration: AppPalette.cardDecoration(radius: 18),
+          decoration: AppPalette.cardDecoration(radius: 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -257,7 +257,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                 style: TextStyle(
                   color: AppPalette.textPrimary,
                   fontSize: 18,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
@@ -266,7 +266,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   height: 1.35,
                 ),
               ),
@@ -302,7 +302,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
               style: TextStyle(
                 color: AppPalette.textSecondary,
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 height: 1.35,
               ),
             ),
@@ -328,13 +328,13 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
     final deleting = _deletingNotificationIds.contains(item.notificationId);
     final icon = _notificationIcon(item);
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       onTap: opening || deleting ? null : () => _openNotification(item),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: item.read ? AppPalette.feedBg : AppPalette.blueTint,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: item.read
                 ? AppPalette.border
@@ -370,7 +370,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppPalette.textPrimary,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -381,7 +381,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                     style: const TextStyle(
                       color: AppPalette.textMuted,
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (item.text.trim().isNotEmpty) ...[
@@ -392,7 +392,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -402,7 +402,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
             if (item.postImageURL.trim().isNotEmpty) ...[
               const SizedBox(width: 10),
               ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 child: Image.network(
                   item.postImageURL,
                   width: 48,
@@ -473,7 +473,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
         first,
         style: const TextStyle(
           color: Colors.white,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -86,7 +86,13 @@ class ChatSessionDirectionResolution {
 class CallRepository {
   CallRepository._();
 
-  static final CallRepository instance = CallRepository._();
+  /// For preview and test doubles only: lets a subclass stand in for the
+  /// real repository without touching Firebase.
+  CallRepository.forTesting() : this._();
+
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static CallRepository instance = CallRepository._();
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
   FirebaseFunctions get _functions => FirebaseFunctions.instance;

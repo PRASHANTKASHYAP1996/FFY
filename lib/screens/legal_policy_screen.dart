@@ -164,7 +164,7 @@ class LegalPolicyScreen extends StatelessWidget {
 
   Widget _sectionCard(_PolicySection section) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,7 +173,7 @@ class LegalPolicyScreen extends StatelessWidget {
             section.title,
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -182,7 +182,7 @@ class LegalPolicyScreen extends StatelessWidget {
             section.body,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
               height: 1.45,
             ),
           ),
@@ -206,10 +206,10 @@ class LegalPolicyScreen extends StatelessWidget {
       body: DecoratedBox(
         decoration: const BoxDecoration(color: AppPalette.pageBg),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             Container(
-              decoration: AppPalette.cardDecoration(radius: 18),
+              decoration: AppPalette.cardDecoration(radius: 20),
               padding: const EdgeInsets.all(16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,18 +228,18 @@ class LegalPolicyScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Draft app policy',
+                          'In-app summary',
                           style: TextStyle(
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                             color: AppPalette.textPrimary,
                           ),
                         ),
                         SizedBox(height: 6),
                         Text(
-                          'This in-app copy is a practical beta-readiness draft. Final public launch still needs founder/legal review.',
+                          'This is a short summary to help you find the key points. The full policy is published on the Friendify website.',
                           style: TextStyle(
                             color: AppPalette.textSecondary,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             height: 1.35,
                           ),
                         ),
@@ -251,10 +251,10 @@ class LegalPolicyScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Last updated: $lastUpdated',
+              'Summary last updated: $lastUpdated',
               style: TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 12),

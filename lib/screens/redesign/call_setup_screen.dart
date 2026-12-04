@@ -108,12 +108,12 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             // Who you're calling.
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: AppPalette.cardDecoration(radius: 18),
+              decoration: AppPalette.cardDecoration(radius: 20),
               child: Row(
                 children: [
                   ClipOval(
@@ -140,8 +140,8 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
                             color: AppPalette.textPrimary,
                           ),
                         ),
@@ -149,9 +149,9 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                         Text(
                           '₹$_rate / min',
                           style: const TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 14,
                             color: AppPalette.textSecondary,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                           ),
                         ),
                       ],
@@ -165,7 +165,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
               'How long do you expect to talk?',
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppPalette.textPrimary,
               ),
             ),
@@ -198,7 +198,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                           'Estimated maximum ₹$_estMax',
                           style: const TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: AppPalette.blueDark,
                           ),
                         ),
@@ -207,7 +207,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                           '$_minutes min × ₹$_rate/min · you only pay for the '
                           'time used, and can end anytime.',
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             height: 1.35,
                             color: AppPalette.textSecondary,
                           ),
@@ -243,13 +243,13 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                 label: Text(
                   _starting ? 'Starting…' : 'Start private call',
                   style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700),
+                      fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
             const SizedBox(height: 10),
             const Text(
-              'Private 1-on-1 · encrypted voice · nobody else can join.',
+              'Private one-to-one call. Nobody else can join.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppPalette.textMuted),
             ),
@@ -276,7 +276,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
           '$minutes min',
           style: TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: selected ? Colors.white : AppPalette.textPrimary,
           ),
         ),

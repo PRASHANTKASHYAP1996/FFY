@@ -47,7 +47,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                 text,
                 style: const TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: AppPalette.textPrimary,
                 ),
               ),
@@ -57,7 +57,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                   subtitle,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                   ),
                 ),
@@ -91,7 +91,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
       child: Text(
         '#$rank',
         style: TextStyle(
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
           color: fg,
         ),
       ),
@@ -113,7 +113,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
         text,
         style: TextStyle(
           color: color,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
       ),
@@ -144,7 +144,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
           Text(
             text,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: chipFg,
             ),
           ),
@@ -162,7 +162,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.20)),
       ),
       child: Column(
@@ -172,7 +172,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
             value,
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
@@ -181,7 +181,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
             label,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -202,7 +202,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
               label,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -210,7 +210,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
             value,
             style: const TextStyle(
               color: AppPalette.textPrimary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -237,7 +237,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
     final avatarFg = rank <= 3 ? const Color(0xFFB45309) : AppPalette.blue;
 
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
@@ -252,7 +252,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                 child: Text(
                   firstLetter,
                   style: TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: avatarFg,
                   ),
                 ),
@@ -265,8 +265,8 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                     Text(
                       safeName,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
                         color: AppPalette.textPrimary,
                       ),
                     ),
@@ -301,7 +301,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppPalette.feedBg,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: AppPalette.border,
               ),
@@ -312,7 +312,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                 Text(
                   '$metricTitle: $metricValue',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -351,7 +351,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
         if (items.isEmpty)
           Container(
             width: double.infinity,
-            decoration: AppPalette.cardDecoration(radius: 18),
+            decoration: AppPalette.cardDecoration(radius: 20),
             padding: const EdgeInsets.all(18),
             child: const Column(
               children: [
@@ -365,7 +365,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                   'No data available yet.',
                   style: TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -447,7 +447,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
                 children: [
                   Container(
-                    decoration: AppPalette.cardDecoration(radius: 18),
+                    decoration: AppPalette.cardDecoration(radius: 20),
                     padding: const EdgeInsets.all(18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,7 +456,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                           'Listener Leaderboard',
                           style: TextStyle(
                             fontSize: 22,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: AppPalette.textPrimary,
                           ),
                         ),
@@ -465,7 +465,7 @@ class _ListenerLeaderboardScreenState extends State<ListenerLeaderboardScreen> {
                           'See top listeners by earnings, ratings, and followers.',
                           style: TextStyle(
                             color: AppPalette.textSecondary,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w400,
                             height: 1.35,
                           ),
                         ),

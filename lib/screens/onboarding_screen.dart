@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme/app_palette.dart';
 import '../repositories/user_repository.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_type.dart';
+import '../widgets/friendify_mark.dart';
+import '../widgets/ui/app_ui.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -107,17 +111,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _suggestionChips(TextEditingController c, List<String> options) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: EdgeInsets.zero,
       child: Wrap(
-        spacing: 7,
-        runSpacing: 7,
+        spacing: 8,
+        runSpacing: 8,
         children: options.map((option) {
           final selected = _csvContains(c, option);
           return InkWell(
             borderRadius: BorderRadius.circular(999),
             onTap: () => _toggleCsv(c, option),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(
                 color: selected ? AppPalette.blue : AppPalette.blueTint,
                 borderRadius: BorderRadius.circular(999),
@@ -131,12 +135,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     color: selected ? Colors.white : AppPalette.blue,
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    option,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? Colors.white : AppPalette.blue,
+                  Flexible(
+                    child: Text(
+                      option,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: selected ? Colors.white : AppPalette.blue,
+                      ),
                     ),
                   ),
                 ],
@@ -167,9 +175,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (shouldSaveProfile) {
       if (name.isEmpty) {
         _showSnack('Add your display name to continue.');
-        if (_page != 0) {
+        if (_page != _formPage) {
           await _controller.animateToPage(
-            0,
+            _formPage,
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOut,
           );
@@ -178,9 +186,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       if (topics.isEmpty || languages.isEmpty) {
         _showSnack('Add at least one topic and one language.');
-        if (_page != 0) {
+        if (_page != _formPage) {
           await _controller.animateToPage(
-            0,
+            _formPage,
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOut,
           );
@@ -246,55 +254,166 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  void _showInfoSheet({
-    required String title,
-    required String body,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: AppPalette.card,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+  static const int _formPage = 2;
+
+  static const TextStyle _titleStyle = AppType.h1;
+  static const TextStyle _bodyStyle = AppType.body;
+  static const TextStyle _sectionStyle = AppType.title;
+  static const TextStyle _helperStyle = AppType.bodySmall;
+
+  Widget _topBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 8, 0),
+      child: Row(
+        children: [
+          const FriendifyMark(size: 30),
+          const SizedBox(width: 9),
+          const Text(
+            'Friendify',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppPalette.textPrimary,
+              letterSpacing: -0.2,
             ),
-            child: SingleChildScrollView(
+          ),
+          const Spacer(),
+          TextButton(
+            onPressed: _saving ? null : () => _finish(skipProfileSave: true),
+            child: const Text(
+              'Skip',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _progressBar() {
+    return Semantics(
+      label: 'Step ${_page + 1} of 3',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        child: Row(
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i <= _page ? AppPalette.blue : AppPalette.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _brandHero() {
+    return const FriendifyMark(size: 112, semanticLabel: 'Friendify');
+  }
+
+  Widget _iconHero(IconData icon) {
+    return Container(
+      width: 104,
+      height: 104,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF34A982), AppPalette.blue, AppPalette.blueDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.blue.withValues(alpha: 0.24),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Icon(icon, size: 48, color: Colors.white),
+    );
+  }
+
+  Widget _featureRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    Color bg = AppPalette.blueTint,
+    Color fg = AppPalette.blue,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppIconTile(icon: icon, background: bg, foreground: fg),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: _sectionStyle),
+                const SizedBox(height: 2),
+                Text(subtitle, style: _helperStyle),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _featureCard(List<Widget> rows) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: AppPalette.elevatedCardDecoration(radius: 20),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 70,
+                endIndent: 16,
+                color: AppPalette.divider,
+              ),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _scrollPage({required List<Widget> children, bool centered = true}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 520,
+                minHeight: (constraints.maxHeight - 32).clamp(0, 4000),
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: AppPalette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    body,
-                    style: const TextStyle(
-                      color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w600,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: const Text('Close'),
-                    ),
-                  ),
-                ],
+                mainAxisAlignment: centered
+                    ? MainAxisAlignment.center
+                    : MainAxisAlignment.start,
+                crossAxisAlignment: centered
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: children,
               ),
             ),
           ),
@@ -303,211 +422,129 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _dot(bool active) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      height: 8,
-      width: active ? 24 : 8,
-      decoration: BoxDecoration(
-        color: active ? AppPalette.blue : AppPalette.border,
-        borderRadius: BorderRadius.circular(999),
-      ),
-    );
-  }
-
-  Widget _benefitChip({
-    required IconData icon,
-    required String text,
-    Color? bg,
-    Color? fg,
-  }) {
-    final effectiveBg = bg ?? AppPalette.feedBg;
-    final effectiveFg = fg ?? AppPalette.textSecondary;
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: effectiveBg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AppPalette.border,
+  Widget _welcomePage() {
+    return _scrollPage(
+      children: [
+        _brandHero(),
+        const SizedBox(height: 26),
+        const Text(
+          'Someone to talk to,\nwhenever you need it',
+          textAlign: TextAlign.center,
+          style: _titleStyle,
         ),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        runSpacing: 2,
-        children: [
-          Icon(icon, size: 15, color: effectiveFg),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 140),
-            child: Text(
-              text,
-              softWrap: true,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: effectiveFg,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heroIcon(IconData icon, List<Color> colors) {
-    return Container(
-      width: 84,
-      height: 84,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        const SizedBox(height: 10),
+        const Text(
+          'Friendify connects you with real people for honest, '
+          'judgement-free conversations.',
+          textAlign: TextAlign.center,
+          style: _bodyStyle,
         ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: colors.last.withValues(alpha: 0.22),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+        const SizedBox(height: 26),
+        _featureCard([
+          _featureRow(
+            icon: Icons.chat_bubble_outline_rounded,
+            title: 'Talk',
+            subtitle: 'Find a listener for whatever is on your mind.',
           ),
-        ],
-      ),
-      child: Icon(
-        icon,
-        size: 38,
-        color: Colors.white,
-      ),
+          _featureRow(
+            icon: Icons.hearing_rounded,
+            title: 'Listen',
+            subtitle: 'Be there for someone else when you have time.',
+            bg: AppPalette.lavender,
+            fg: const Color(0xFF6650B0),
+          ),
+          _featureRow(
+            icon: Icons.translate_rounded,
+            title: 'In your language',
+            subtitle: 'Match by topic and the languages you speak.',
+            bg: AppPalette.sand,
+            fg: const Color(0xFF9A6A1F),
+          ),
+        ]),
+      ],
     );
   }
 
-  Widget _pageCard({
-    required IconData icon,
-    required List<Color> gradient,
-    required String eyebrow,
+  Widget _trustPage() {
+    return _scrollPage(
+      children: [
+        _iconHero(Icons.verified_user_rounded),
+        const SizedBox(height: 26),
+        const Text(
+          'Clear pricing.\nSafe by design.',
+          textAlign: TextAlign.center,
+          style: _titleStyle,
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'You stay in control of every conversation.',
+          textAlign: TextAlign.center,
+          style: _bodyStyle,
+        ),
+        const SizedBox(height: 26),
+        _featureCard([
+          _featureRow(
+            icon: Icons.forum_outlined,
+            title: 'Chat first, call when ready',
+            subtitle: 'Start with a message, then request a voice call.',
+          ),
+          _featureRow(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Rates shown upfront',
+            subtitle: 'You see the rate before a paid call starts. Your wallet '
+                'tracks credits and activity.',
+          ),
+          _featureRow(
+            icon: Icons.shield_outlined,
+            title: 'Report and block',
+            subtitle: 'Report or block anyone, at any time.',
+            bg: AppPalette.online.withValues(alpha: 0.14),
+            fg: const Color(0xFF12956A),
+          ),
+          _featureRow(
+            icon: Icons.support_rounded,
+            title: 'Crisis help',
+            subtitle:
+                'Feeling unsafe or overwhelmed? Open Crisis Help right away.',
+            bg: AppPalette.sand,
+            fg: const Color(0xFFB45309),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        const Text(
+          'Policies, support and account deletion are in Profile and Help.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            color: AppPalette.textMuted,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _formSection({
     required String title,
-    required String body,
-    required List<Widget> chips,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: AppPalette.cardDecoration(radius: 28),
-                child: Column(
-                  children: [
-                    _heroIcon(icon, gradient),
-                    const SizedBox(height: 22),
-                    Text(
-                      eyebrow,
-                      style: const TextStyle(
-                        color: AppPalette.blue,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.3,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        color: AppPalette.textPrimary,
-                        height: 1.15,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      body,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w600,
-                        height: 1.45,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: chips,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _noticeCard({
-    required String title,
-    required String body,
-    List<Widget>? actions,
+    String? helper,
+    required List<Widget> children,
   }) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppPalette.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppPalette.border,
-        ),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-            color: Colors.black.withValues(alpha: 0.04),
-          ),
-        ],
-      ),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: AppPalette.elevatedCardDecoration(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w900,
-              color: AppPalette.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: const TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
-              height: 1.4,
-            ),
-          ),
-          if (actions != null && actions.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: actions,
-            ),
+          Text(title, style: _sectionStyle),
+          if (helper != null) ...[
+            const SizedBox(height: 3),
+            Text(helper, style: _helperStyle),
           ],
+          const SizedBox(height: 12),
+          ...children,
         ],
       ),
     );
@@ -520,248 +557,229 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required String subtitle,
   }) {
     final selected = _intent == value;
-    return InkWell(
-      onTap: _saving ? null : () => setState(() => _intent = value),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: selected ? AppPalette.blueTint : AppPalette.feedBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? AppPalette.blue.withValues(alpha: 0.48)
-                : AppPalette.border,
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: _saving ? null : () => setState(() => _intent = value),
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? AppPalette.blueTint : AppPalette.card,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppPalette.blue : AppPalette.border,
+              width: selected ? 1.4 : 1,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected ? Icons.check_circle_rounded : icon,
-              color: selected ? AppPalette.blue : AppPalette.textSecondary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: AppPalette.textPrimary,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w600,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: selected ? AppPalette.card : AppPalette.feedBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: selected ? AppPalette.blue : AppPalette.textSecondary,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: _sectionStyle),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: _helperStyle),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 22,
+                color: selected ? AppPalette.blue : AppPalette.textMuted,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _profileSetupCard() {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppPalette.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppPalette.border,
+  Widget _profilePage() {
+    return _scrollPage(
+      centered: false,
+      children: [
+        const Text('Set up your profile', style: _titleStyle),
+        const SizedBox(height: 6),
+        const Text(
+          'A few basics so the right people can find you.',
+          style: _bodyStyle,
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Set up your profile',
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              color: AppPalette.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'These basics power discovery, chat requests, and call matching.',
-            style: TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _nameController,
-            enabled: !_saving,
-            textInputAction: TextInputAction.next,
-            maxLength: 40,
-            decoration: const InputDecoration(
-              labelText: 'Display name',
-              hintText: 'How people should see you',
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _topicsController,
-            enabled: !_saving,
-            textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Topics',
-              hintText: 'Stress, career, relationships',
-            ),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'Tap what you can talk about — the more you add, the more people find you.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
+        const SizedBox(height: 20),
+        _formSection(
+          title: 'Your name',
+          children: [
+            TextField(
+              controller: _nameController,
+              enabled: !_saving,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 40,
+              decoration: const InputDecoration(
+                labelText: 'Display name',
+                hintText: 'How people should see you',
               ),
             ),
-          ),
-          _suggestionChips(_topicsController, _suggestedTopics),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _languagesController,
-            enabled: !_saving,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Languages',
-              hintText: 'English, Hindi',
+          ],
+        ),
+        _formSection(
+          title: 'What can you talk about?',
+          helper: 'Tap all that fit. More topics help more people find you.',
+          children: [
+            _suggestionChips(_topicsController, _suggestedTopics),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _topicsController,
+              enabled: !_saving,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Topics',
+                hintText: 'Or type your own, separated by commas',
+              ),
             ),
-          ),
-          _suggestionChips(_languagesController, _suggestedLanguages),
-          const SizedBox(height: 14),
-          _intentChoice(
-            value: 'talk',
-            icon: Icons.chat_bubble_outline_rounded,
-            title: 'I want to talk',
-            subtitle: 'Use Friendify mainly to find people and start chats.',
-          ),
-          const SizedBox(height: 8),
-          _intentChoice(
-            value: 'listen',
-            icon: Icons.hearing_rounded,
-            title: 'I want to listen',
-            subtitle: 'Appear in discovery as a listener when available.',
-          ),
-          const SizedBox(height: 8),
-          _intentChoice(
-            value: 'both',
-            icon: Icons.compare_arrows_rounded,
-            title: 'Both',
-            subtitle: 'Talk to people and also be discoverable as a listener.',
-          ),
-          const SizedBox(height: 12),
-          SwitchListTile(
+          ],
+        ),
+        _formSection(
+          title: 'Languages you speak',
+          children: [
+            _suggestionChips(_languagesController, _suggestedLanguages),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _languagesController,
+              enabled: !_saving,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Languages',
+                hintText: 'Or type your own, separated by commas',
+              ),
+            ),
+          ],
+        ),
+        _formSection(
+          title: 'How will you use Friendify?',
+          children: [
+            _intentChoice(
+              value: 'talk',
+              icon: Icons.chat_bubble_outline_rounded,
+              title: 'I want to talk',
+              subtitle: 'Find people and start conversations.',
+            ),
+            const SizedBox(height: 8),
+            _intentChoice(
+              value: 'listen',
+              icon: Icons.hearing_rounded,
+              title: 'I want to listen',
+              subtitle: 'Appear as a listener when you are available.',
+            ),
+            const SizedBox(height: 8),
+            _intentChoice(
+              value: 'both',
+              icon: Icons.compare_arrows_rounded,
+              title: 'Both',
+              subtitle: 'Talk to people and be discoverable as a listener.',
+            ),
+          ],
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+          decoration: AppPalette.elevatedCardDecoration(radius: 20),
+          child: SwitchListTile(
             value: _callEnabled,
             onChanged: _saving
                 ? null
                 : (value) => setState(() => _callEnabled = value),
             contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Allow voice-call flow',
-              style: TextStyle(
-                color: AppPalette.textPrimary,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
+            title: const Text('Voice calls', style: _sectionStyle),
             subtitle: const Text(
-              'Turn this off if you want chat-only mode for now.',
-              style: TextStyle(
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
+              'Turn off to use chat only for now.',
+              style: _helperStyle,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pageViewport({
-    required Widget card,
-    required Widget notice,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                card,
-                notice,
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  String _stepLabel() => 'Step ${_page + 1} of 3';
-
-  Widget _pageDots() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _dot(_page == 0),
-        _dot(_page == 1),
-        _dot(_page == 2),
-      ],
-    );
-  }
-
-  Widget _pageActions(bool isLast) {
-    return Wrap(
-      alignment: WrapAlignment.end,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        if (_page > 0) ...[
-          OutlinedButton(
-            onPressed: _saving ? null : _previous,
-            child: const Text('Back'),
-          ),
-        ],
-        FilledButton(
-          onPressed: _saving ? null : _next,
-          child: Text(
-            _saving
-                ? 'Saving...'
-                : isLast
-                    ? 'Get Started'
-                    : 'Next',
           ),
         ),
       ],
     );
   }
 
+  Widget _bottomBar(bool isLast) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.gutter,
+          AppSpace.sm,
+          AppSpace.gutter,
+          AppSpace.lg,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(maxWidth: AppSpace.maxContentWidth),
+            child: Row(
+              children: [
+                if (_page > 0) ...[
+                  OutlinedButton(
+                    onPressed: _saving ? null : _previous,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(92, AppSize.buttonLarge),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(AppRadius.control + 2),
+                      ),
+                    ),
+                    child: const Text(
+                      'Back',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                ],
+                Expanded(
+                  child: AppPrimaryButton(
+                    label: _saving
+                        ? 'Saving...'
+                        : isLast
+                            ? 'Get started'
+                            : 'Next',
+                    onPressed: _saving ? null : _next,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isLast = _page == 2;
+    final isLast = _page == _formPage;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -771,208 +789,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppPalette.pageBg,
-        appBar: AppBar(
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          backgroundColor: Colors.transparent,
-          foregroundColor: AppPalette.textPrimary,
-          surfaceTintColor: Colors.transparent,
-          title: const Text('Welcome to Friendify'),
-          actions: [
-            TextButton(
-              onPressed: _saving ? null : () => _finish(skipProfileSave: true),
-              child: const Text('Skip'),
+        body: Stack(
+          children: [
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: AppBackdrop(),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _topBar(),
+                  _progressBar(),
+                  Expanded(
+                    child: PageView(
+                      controller: _controller,
+                      onPageChanged: (i) => setState(() => _page = i),
+                      children: [
+                        _welcomePage(),
+                        _trustPage(),
+                        _profilePage(),
+                      ],
+                    ),
+                  ),
+                  _bottomBar(isLast),
+                ],
+              ),
             ),
           ],
-        ),
-        body: DecoratedBox(
-          decoration: const BoxDecoration(color: AppPalette.pageBg),
-          child: Column(
-            children: [
-              const SizedBox(height: 8),
-              Text(
-                _stepLabel(),
-                style: const TextStyle(
-                  color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: PageView(
-                  controller: _controller,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  children: [
-                    _pageViewport(
-                      card: _pageCard(
-                        icon: Icons.people_alt_rounded,
-                        gradient: const [
-                          Color(0xFF2F6FED),
-                          Color(0xFF5B8DEF),
-                        ],
-                        eyebrow: 'REAL CONNECTIONS',
-                        title:
-                            'Talk, listen, and find the right kind of support',
-                        body:
-                            'Friendify helps people connect for meaningful conversations. '
-                            'You can come here to talk, listen, or do both when that option is available for your account.',
-                        chips: [
-                          _benefitChip(
-                            icon: Icons.chat_bubble_outline_rounded,
-                            text: 'Talk when you need support',
-                            bg: AppPalette.blueTint,
-                            fg: AppPalette.blue,
-                          ),
-                          _benefitChip(
-                            icon: Icons.hearing_rounded,
-                            text: 'Listen for others',
-                          ),
-                          _benefitChip(
-                            icon: Icons.translate_rounded,
-                            text: 'Topics & languages',
-                            bg: AppPalette.online.withValues(alpha: 0.14),
-                            fg: AppPalette.online,
-                          ),
-                        ],
-                      ),
-                      notice: _profileSetupCard(),
-                    ),
-                    _pageViewport(
-                      card: _pageCard(
-                        icon: Icons.call_rounded,
-                        gradient: const [
-                          Color(0xFF22C08A),
-                          Color(0xFF2FB0C0),
-                        ],
-                        eyebrow: 'SIMPLE CALLING',
-                        title:
-                            'Start with chat, then move to calls when you are ready',
-                        body:
-                            'You can chat first, request a call, and keep track of credits in your wallet.\n\n'
-                            'Rates are shown before a paid call starts, and short calls may not use credits depending on the flow.',
-                        chips: [
-                          _benefitChip(
-                            icon: Icons.flash_on_rounded,
-                            text: 'Chat first',
-                            bg: AppPalette.online.withValues(alpha: 0.14),
-                            fg: AppPalette.online,
-                          ),
-                          _benefitChip(
-                            icon: Icons.account_balance_wallet_rounded,
-                            text: 'Wallet tracking',
-                          ),
-                          _benefitChip(
-                            icon: Icons.timer_outlined,
-                            text: 'See rates upfront',
-                            bg: const Color(0xFFF59E0B).withValues(alpha: 0.14),
-                            fg: const Color(0xFFB45309),
-                          ),
-                        ],
-                      ),
-                      notice: _noticeCard(
-                        title: 'Wallet and credits',
-                        body:
-                            'Your wallet helps you track credits for calling and '
-                            'any listener earnings available to your account. '
-                            'Available wallet options depend on your account and '
-                            'support setup.',
-                        actions: [
-                          OutlinedButton(
-                            onPressed: () {
-                              _showInfoSheet(
-                                title: 'How wallet features work',
-                                body:
-                                    'Before a paid call starts, you should be able to see the rate. Your wallet shows available balance and recent activity.\n\nSome payment or withdrawal features may be limited depending on your account or availability.',
-                              );
-                            },
-                            child: const Text('Wallet details'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    _pageViewport(
-                      card: _pageCard(
-                        icon: Icons.health_and_safety_rounded,
-                        gradient: const [
-                          Color(0xFFF59E0B),
-                          Color(0xFFEF6B6B),
-                        ],
-                        eyebrow: 'SAFETY FIRST',
-                        title: 'Built with safety tools from the start',
-                        body: 'You can report and block users anytime.\n'
-                            'If you feel unsafe or overwhelmed, use Crisis Help immediately.\n\n'
-                            'Policies, support, and account tools are available from Profile and Help.',
-                        chips: [
-                          _benefitChip(
-                            icon: Icons.flag_rounded,
-                            text: 'Report users',
-                            bg: const Color(0xFFDC2626).withValues(alpha: 0.12),
-                            fg: const Color(0xFFDC2626),
-                          ),
-                          _benefitChip(
-                            icon: Icons.block_rounded,
-                            text: 'Block anytime',
-                          ),
-                          _benefitChip(
-                            icon: Icons.support_rounded,
-                            text: 'Crisis help',
-                            bg: const Color(0xFFF59E0B).withValues(alpha: 0.14),
-                            fg: const Color(0xFFB45309),
-                          ),
-                        ],
-                      ),
-                      notice: _noticeCard(
-                        title: 'Need help?',
-                        body:
-                            'You can review policies, contact support, and submit a delete-account request from Profile and Help whenever you need them.',
-                        actions: [
-                          OutlinedButton(
-                            onPressed: () {
-                              _showInfoSheet(
-                                title: 'Where to find help',
-                                body:
-                                    'Look in Profile and Help for Privacy Policy, Terms of Service, Refund / Cancellation Policy, Support, Crisis Help, and Delete Account Request.',
-                              );
-                            },
-                            child: const Text('Where to look'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 360;
-                    if (compact) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(child: _pageDots()),
-                          const SizedBox(height: 12),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: _pageActions(isLast),
-                          ),
-                        ],
-                      );
-                    }
-
-                    return Row(
-                      children: [
-                        _pageDots(),
-                        const Spacer(),
-                        _pageActions(isLast),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

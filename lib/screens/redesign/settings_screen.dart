@@ -27,7 +27,7 @@ Future<void> showSettingsSheet(BuildContext context) {
     backgroundColor: AppPalette.card,
     barrierColor: Colors.black.withValues(alpha: 0.4),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (_) => const _SettingsSheet(),
   );
@@ -102,8 +102,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     child: Text(
                       'Settings',
                       style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                         color: AppPalette.textPrimary,
                       ),
                     ),
@@ -119,7 +119,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
             Flexible(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
                   _section('Account'),
                   _availabilityRow(),
@@ -129,31 +129,31 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   _section('Money'),
                   _row(
                       Icons.account_balance_wallet_outlined,
-                      'Wallet & Payments',
+                      'Wallet and payments',
                       () => _open(const WalletDetailsScreen()),
-                      sub: 'Balance, transactions & top-ups'),
+                      sub: 'Balance, transactions and top-ups'),
                   _row(Icons.payments_outlined, 'Earnings',
                       () => _open(const EarningsScreen()),
                       sub: 'Your listener payouts'),
                   const SizedBox(height: 14),
-                  _section('People & history'),
-                  _row(Icons.favorite_border_rounded, 'Saved Listeners',
+                  _section('People and history'),
+                  _row(Icons.favorite_border_rounded, 'Saved listeners',
                       () => _open(const SavedListenersScreen()),
                       sub: 'People you trust'),
-                  _row(Icons.access_time_rounded, 'Call History',
+                  _row(Icons.access_time_rounded, 'Call history',
                       () => _open(const CallHistoryScreen()),
-                      sub: 'Your private conversations'),
+                      sub: 'Calls you made and received'),
                   const SizedBox(height: 14),
-                  _section('Safety & support'),
-                  _row(Icons.shield_outlined, 'Safety & Privacy',
+                  _section('Safety and support'),
+                  _row(Icons.shield_outlined, 'Safety and privacy',
                       () => _open(const BlockedUsersScreen()),
-                      sub: 'Blocks, reports & account controls'),
-                  _row(Icons.help_outline_rounded, 'Help & Support',
+                      sub: 'Blocked people and account controls'),
+                  _row(Icons.help_outline_rounded, 'Help and support',
                       () => _open(const HelpSupportScreen()),
-                      sub: 'Support & crisis resources'),
+                      sub: 'Contact support and crisis resources'),
                   _row(Icons.info_outline_rounded, 'About',
                       () => _open(const AboutScreen()),
-                      sub: 'Version, legal & attribution'),
+                      sub: 'Version and legal'),
                   FutureBuilder<bool>(
                     future: _isAdmin,
                     builder: (context, snap) {
@@ -189,8 +189,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                         Text(
                           'Friendify — by PowerX',
                           style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
                             color: AppPalette.textSecondary,
                           ),
                         ),
@@ -258,9 +258,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       child: Text(
         title.toUpperCase(),
         style: const TextStyle(
-          fontSize: 11.5,
-          letterSpacing: 0.6,
-          fontWeight: FontWeight.w700,
+          fontSize: 11,
+          letterSpacing: 1.1,
+          fontWeight: FontWeight.w600,
           color: AppPalette.textMuted,
         ),
       ),
@@ -274,12 +274,22 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
         child: Row(
           children: [
-            Icon(icon,
-                size: 22,
-                color: danger ? AppPalette.rose : AppPalette.textSecondary),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: danger ? const Color(0xFFFDE8EE) : AppPalette.blueTint,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                size: 20,
+                color: danger ? AppPalette.rose : AppPalette.blue,
+              ),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -288,7 +298,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: color,
                     ),
@@ -298,8 +308,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     Text(
                       sub,
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: AppPalette.textMuted,
+                        fontSize: 13,
+                        color: AppPalette.textSecondary,
                       ),
                     ),
                   ],

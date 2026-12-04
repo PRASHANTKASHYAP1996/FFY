@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -344,7 +343,7 @@ Widget _buildChatSystemTile(
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 height: 1.35,
               ),
             ),
@@ -354,8 +353,8 @@ Widget _buildChatSystemTile(
                 time,
                 style: const TextStyle(
                   color: AppPalette.textMuted,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12,
                 ),
               ),
             ],
@@ -386,27 +385,18 @@ Widget _buildChatMessageBubble(
   final bubble = Container(
     key: chatMessageBubbleKey,
     constraints: const BoxConstraints(maxWidth: 290),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+    padding: const EdgeInsets.fromLTRB(16, 11, 14, 9),
     decoration: BoxDecoration(
-      color: isMine ? AppPalette.blue : AppPalette.card,
+      // Mine: pale jade. Theirs: white. Both carry ink text, so the
+      // conversation reads calmly and colour never competes with the words.
+      color: isMine ? const Color(0xFFD8ECE4) : AppPalette.card,
       borderRadius: BorderRadius.only(
-        topLeft: const Radius.circular(18),
-        topRight: const Radius.circular(18),
-        bottomLeft: Radius.circular(isMine ? 18 : 6),
-        bottomRight: Radius.circular(isMine ? 6 : 18),
+        topLeft: const Radius.circular(20),
+        topRight: const Radius.circular(20),
+        bottomLeft: Radius.circular(isMine ? 20 : 6),
+        bottomRight: Radius.circular(isMine ? 6 : 20),
       ),
-      border: isMine
-          ? null
-          : Border.all(
-              color: AppPalette.border,
-            ),
-      boxShadow: [
-        BoxShadow(
-          blurRadius: 10,
-          offset: const Offset(0, 3),
-          color: Colors.black.withValues(alpha: 0.05),
-        ),
-      ],
+      boxShadow: isMine ? const [] : AppPalette.cardShadow,
     ),
     child: Column(
       crossAxisAlignment:
@@ -414,11 +404,11 @@ Widget _buildChatMessageBubble(
       children: [
         Text(
           text,
-          style: TextStyle(
-            color: isMine ? Colors.white : AppPalette.textPrimary,
+          style: const TextStyle(
+            color: AppPalette.textPrimary,
             fontSize: 15,
-            fontWeight: FontWeight.w600,
-            height: 1.35,
+            fontWeight: FontWeight.w400,
+            height: 1.4,
           ),
         ),
         const SizedBox(height: 6),
@@ -427,12 +417,10 @@ Widget _buildChatMessageBubble(
           children: [
             Text(
               time,
-              style: TextStyle(
-                color: isMine
-                    ? Colors.white.withValues(alpha: 0.86)
-                    : AppPalette.textMuted,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
+              style: const TextStyle(
+                color: AppPalette.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
               ),
             ),
             if (isMine) ...[
@@ -440,7 +428,7 @@ Widget _buildChatMessageBubble(
               Icon(
                 seen ? Icons.done_all_rounded : Icons.done_rounded,
                 size: 15,
-                color: Colors.white.withValues(alpha: 0.92),
+                color: seen ? AppPalette.blue : AppPalette.textMuted,
               ),
             ],
           ],
@@ -479,6 +467,10 @@ Widget buildChatMessageTileForTest({
 class ChatConversationScreen extends StatefulWidget {
   static const String routeName = '/chat-conversation';
 
+  /// Preview and test use only: a stand-in database so the screen can be
+  /// rendered with sample messages. Always null in the app.
+  static FirebaseFirestore? debugFirestore;
+
   final String speakerId;
   final String listenerId;
   final String actualListenerId;
@@ -499,8 +491,8 @@ class ChatConversationScreen extends StatefulWidget {
 }
 
 class _ChatConversationScreenState extends State<ChatConversationScreen> {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  FirebaseFirestore get _db =>
+      ChatConversationScreen.debugFirestore ?? FirebaseFirestore.instance;
   final CallRepository _callRepository = CallRepository.instance;
   final UserRepository _userRepository = UserRepository.instance;
   final CallSessionManager _callSession = CallSessionManager.instance;
@@ -564,7 +556,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   DocumentReference<Map<String, dynamic>>? _resolvedSessionRef;
   String _resolvedSessionDocId = '';
 
-  String get _myUid => _auth.currentUser?.uid ?? '';
+  String get _myUid => FirestoreService.safeUidOrNull() ?? '';
 
   bool get _callStartCooldownActive {
     final until = _callStartCooldownUntil;
@@ -3177,7 +3169,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppPalette.feedBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.32)),
       ),
       child: Row(
@@ -3200,7 +3192,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   _statusText(session),
                   style: TextStyle(
                     color: color,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14,
                   ),
                 ),
@@ -3209,7 +3201,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   _statusSubtitle(session),
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.3,
                   ),
                 ),
@@ -3266,17 +3258,17 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         me.usableCredits < requiredUsableCredit;
 
     final title = switch (uiState) {
-      _CallRequestUiState.none => 'Request Call',
+      _CallRequestUiState.none => 'Request a call',
       _CallRequestUiState.pendingByMe => 'Request sent',
       _CallRequestUiState.pendingForMe =>
-        _acceptingCallRequest ? 'Accepting...' : 'Accept Call Request',
-      _CallRequestUiState.acceptedSpeaker => 'You are the Speaker',
-      _CallRequestUiState.acceptedListener => 'You are the Listener',
-      _CallRequestUiState.acceptedSpeakerPaused => 'Only Chat Mode is ON',
-      _CallRequestUiState.acceptedListenerPaused => 'Only Chat Mode is ON',
+        _acceptingCallRequest ? 'Accepting...' : 'Accept call request',
+      _CallRequestUiState.acceptedSpeaker => 'You are the speaker',
+      _CallRequestUiState.acceptedListener => 'You are the listener',
+      _CallRequestUiState.acceptedSpeakerPaused => 'Chat-only mode is on',
+      _CallRequestUiState.acceptedListenerPaused => 'Chat-only mode is on',
       _CallRequestUiState.syncingAccepted => 'Syncing call access...',
-      _CallRequestUiState.selfOnlyChatMode => 'Only Chat Mode is ON',
-      _CallRequestUiState.peerOnlyChatMode => '$otherName is in Only Chat Mode',
+      _CallRequestUiState.selfOnlyChatMode => 'Chat-only mode is on',
+      _CallRequestUiState.peerOnlyChatMode => '$otherName is in chat-only mode',
       _CallRequestUiState.blockedOrUnavailable =>
         callBlockedByState ? 'Call already active' : 'Calls unavailable',
       _CallRequestUiState.loading => 'Chat is getting ready',
@@ -3324,12 +3316,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             ? 'Calls paused'
             : (_loadingCall || _callStartInFlight
                 ? 'Starting...'
-                : 'Start Call');
+                : 'Start call');
     final buttonLabel = acceptedSpeaker
         ? startButtonLabel
         : pendingForMe
-            ? (_acceptingCallRequest ? 'Accepting...' : 'Accept Call Request')
-            : (_requestingCall ? 'Sending...' : 'Request Call');
+            ? (_acceptingCallRequest ? 'Accepting...' : 'Accept call request')
+            : (_requestingCall ? 'Sending...' : 'Request a call');
 
     final startButtonDisabledReason = _startButtonDisabledReason(
       exists: exists,
@@ -3450,7 +3442,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         color: _hasBlockingCallState || acceptedSpeaker
                             ? AppPalette.blue
                             : AppPalette.textPrimary,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         fontSize: 15,
                       ),
                     ),
@@ -3461,7 +3453,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         color: _hasBlockingCallState
                             ? AppPalette.blue
                             : AppPalette.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                         height: 1.3,
                       ),
                     ),
@@ -3600,7 +3592,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         first,
         style: const TextStyle(
           color: AppPalette.blue,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -3661,8 +3653,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     style: TextStyle(
                       color:
                           blocked ? const Color(0xFFDC2626) : AppPalette.blue,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
                   )
                 else
@@ -3716,7 +3708,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 name,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                   fontSize: 16,
                   color: AppPalette.textPrimary,
                 ),
@@ -3727,8 +3719,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: subtitleColor,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
                 ),
               ),
             ],
@@ -3805,7 +3797,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -3819,7 +3811,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.45,
                   ),
                 ),
@@ -3876,7 +3868,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       ),
       labelStyle: const TextStyle(
         color: AppPalette.blue,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         fontSize: 12,
       ),
       onPressed: () => _useStarterMessage(message),
@@ -3923,11 +3915,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                 ),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppPalette.feedBg,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppPalette.border,
-                    ),
+                    color: AppPalette.card,
+                    borderRadius: BorderRadius.circular(26),
+                    boxShadow: AppPalette.cardShadow,
                   ),
                   child: TextField(
                     controller: _messageController,
@@ -3938,7 +3928,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     cursorColor: AppPalette.blue,
                     style: const TextStyle(
                       color: AppPalette.textPrimary,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
                     ),
                     minLines: 1,
                     maxLines: 5,
@@ -3951,30 +3942,25 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       disabledReason: disabledReason,
                     ),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        color: AppPalette.textMuted,
-                        size: 20,
-                      ),
-                      prefixIconConstraints: const BoxConstraints(
-                        minWidth: 42,
-                        minHeight: 42,
-                      ),
                       hintText: blocked
                           ? 'Chat unavailable'
                           : _hasBootstrapError
                               ? 'Chat failed to load'
                               : disabledReason == 'bootstrapping'
                                   ? 'Preparing chat...'
-                                  : 'Type your message...',
+                                  : 'Type a message',
                       hintStyle: const TextStyle(
                         color: AppPalette.textMuted,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                       ),
+                      filled: false,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 13,
+                        horizontal: 20,
+                        vertical: 14,
                       ),
                     ),
                   ),
@@ -3987,8 +3973,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               height: 52,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: sendReady ? AppPalette.blue : AppPalette.feedBg,
-                  borderRadius: BorderRadius.circular(16),
+                  color: sendReady ? AppPalette.blue : AppPalette.blueTint,
+                  borderRadius: BorderRadius.circular(26),
                   boxShadow: sendReady
                       ? [
                           BoxShadow(
@@ -4015,8 +4001,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                         )
                       : Icon(
                           Icons.send_rounded,
-                          color:
-                              sendReady ? Colors.white : AppPalette.textMuted,
+                          color: sendReady ? Colors.white : AppPalette.blue,
                         ),
                 ),
               ),
@@ -4209,8 +4194,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -4220,7 +4205,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.45,
                   ),
                 ),
@@ -4241,7 +4226,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppPalette.textSecondary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w400,
                         height: 1.35,
                       ),
                     ),
@@ -4437,7 +4422,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                           'Report user',
                                           style: TextStyle(
                                             color: AppPalette.textPrimary,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),
@@ -4448,7 +4433,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                           'Block user',
                                           style: TextStyle(
                                             color: AppPalette.textPrimary,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),
@@ -4458,7 +4443,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                           'Help / Crisis resources',
                                           style: TextStyle(
                                             color: AppPalette.textPrimary,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),

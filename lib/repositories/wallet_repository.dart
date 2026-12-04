@@ -9,9 +9,15 @@ import '../shared/models/call_model.dart';
 class WalletRepository {
   WalletRepository._();
 
-  static final WalletRepository instance = WalletRepository._();
+  /// For preview and test doubles only: lets a subclass stand in for the
+  /// real repository without touching Firebase.
+  WalletRepository.forTesting() : this._();
 
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  /// The shared instance. Preview and test code may replace it with a
+  /// stand-in; production code never does.
+  static WalletRepository instance = WalletRepository._();
+
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
   final CallSessionManager _callSession = CallSessionManager.instance;
 
   CollectionReference<Map<String, dynamic>> get _users =>

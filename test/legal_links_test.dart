@@ -95,14 +95,14 @@ void main() {
     expect(
       LegalLinks.privacyPolicyMessage,
       anyOf(
-        equals('Privacy Policy is not configured for this build.'),
+        equals('Privacy Policy is not available right now.'),
         startsWith('Review the latest Privacy Policy at:'),
       ),
     );
     expect(
       LegalLinks.supportMessage,
       anyOf(
-        equals('Support is not configured for this build.'),
+        equals('Support details are not available right now.'),
         startsWith('Support is available'),
       ),
     );

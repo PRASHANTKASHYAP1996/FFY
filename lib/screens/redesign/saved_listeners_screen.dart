@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import '../../repositories/user_repository.dart';
 import '../../shared/models/app_user_model.dart';
+import '../../widgets/ui/app_ui.dart';
 import '../listener_profile_screen.dart';
 
 /// The people you've saved (favourited). Open one to message or call, or
@@ -84,24 +85,15 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
               .where((id) => id.trim().isNotEmpty)
               .toList(growable: false);
           if (saved.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(28),
-                child: Text(
-                  "You haven't saved anyone yet.\n"
-                  'Tap the heart on a listener in Explore to save them here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
-                    height: 1.5,
-                  ),
-                ),
-              ),
+            return const AppEmptyState(
+              icon: Icons.favorite_border_rounded,
+              title: 'No saved listeners yet',
+              body: 'Tap the heart on a listener in Explore to keep '
+                  'them here.',
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             itemCount: saved.length,
             itemBuilder: (context, i) => _savedRow(saved[i]),
           );
@@ -176,7 +168,7 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
       child: Text(
         _initials(name),
         style: const TextStyle(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: AppPalette.blue,
         ),
       ),

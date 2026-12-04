@@ -1006,7 +1006,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                 text,
                 style: const TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: AppPalette.textPrimary,
                 ),
               ),
@@ -1016,7 +1016,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                   subtitle,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -1053,8 +1053,8 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
             text,
             style: TextStyle(
               color: safeColor,
-              fontWeight: FontWeight.w800,
-              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
             ),
           ),
         ],
@@ -1075,8 +1075,8 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w800,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
           color: fg ?? AppPalette.textSecondary,
         ),
       ),
@@ -1111,7 +1111,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               'Find your best listener',
               style: TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: AppPalette.textPrimary,
               ),
             ),
@@ -1120,7 +1120,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               'Search by topic, language, gender, location, rating, or price and connect faster.',
               style: TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 height: 1.35,
               ),
             ),
@@ -1149,7 +1149,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                   icon: Icons.account_balance_wallet_rounded,
                   text: _hasBlockingCallState
                       ? 'Call in progress'
-                      : 'Rs $usableCredit credit',
+                      : '₹$usableCredit credit',
                   color: AppPalette.blue,
                 ),
               ],
@@ -1160,7 +1160,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                 '$total total listeners in directory. Current filters hide ${total - matching}.',
                 style: const TextStyle(
                   color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   height: 1.3,
                 ),
               ),
@@ -1195,7 +1195,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
           child: Text(
             label,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
               color: selected ? AppPalette.blue : AppPalette.textSecondary,
             ),
           ),
@@ -1253,7 +1253,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               controller: _searchController,
               style: const TextStyle(
                 color: AppPalette.textPrimary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
               decoration: fieldDecoration.copyWith(
                 hintText: 'Search name, bio, topic, language...',
@@ -1317,7 +1317,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                   icon: Icons.account_balance_wallet_outlined,
                   text: _hasBlockingCallState
                       ? 'Call in progress'
-                      : 'Rs $myAvailable usable',
+                      : '₹$myAvailable usable',
                   color: AppPalette.blue,
                 ),
               ],
@@ -1504,7 +1504,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                 child: Text(
                                   name.isNotEmpty ? name[0].toUpperCase() : 'L',
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w900,
+                                    fontWeight: FontWeight.w600,
                                     color: AppPalette.blue,
                                   ),
                                 ),
@@ -1525,7 +1525,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w600,
                               color: AppPalette.textPrimary,
                             ),
                           ),
@@ -1536,8 +1536,8 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppPalette.textSecondary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -1546,7 +1546,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                             runSpacing: 6,
                             children: [
                               _tinyTag(
-                                'Rs ${user.listenerRate}/min',
+                                '₹${user.listenerRate}/min',
                                 bg: AppPalette.blueTint,
                                 fg: AppPalette.blue,
                               ),
@@ -1555,7 +1555,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                     ? 'Your call active'
                                     : availability.label,
                                 bg: _hasBlockingCallState
-                                    ? const Color(0xFFEEF2FF)
+                                    ? const Color(0xFFE2F1EB)
                                     : isOnAnotherCall
                                         ? const Color(0xFFFEECEC)
                                         : availability.kind ==
@@ -1564,9 +1564,9 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                             ? const Color(0xFFECFDF3)
                                             : isChecking
                                                 ? const Color(0xFFFFFBEB)
-                                                : const Color(0xFFF3F4F6),
+                                                : const Color(0xFFF4EFE9),
                                 fg: _hasBlockingCallState
-                                    ? const Color(0xFF4F46E5)
+                                    ? const Color(0xFF16715F)
                                     : isOnAnotherCall
                                         ? const Color(0xFFDC2626)
                                         : availability.kind ==
@@ -1575,7 +1575,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                             ? const Color(0xFF15803D)
                                             : isChecking
                                                 ? const Color(0xFFB45309)
-                                                : const Color(0xFF6B7280),
+                                                : const Color(0xFF5F6C74),
                               ),
                             ],
                           ),
@@ -1707,7 +1707,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 color: AppPalette.textPrimary,
               ),
             ),
@@ -1723,7 +1723,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 height: 1.35,
               ),
             ),
@@ -1788,23 +1788,23 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
     final statusText =
         _hasBlockingCallState ? 'Call in progress' : availability.label;
     final statusBg = _hasBlockingCallState
-        ? const Color(0xFFEEF2FF)
+        ? const Color(0xFFE2F1EB)
         : isOnAnotherCall
             ? const Color(0xFFFEECEC)
             : availability.kind == ListenerAvailabilityKind.available
                 ? const Color(0xFFECFDF3)
                 : isChecking
                     ? const Color(0xFFFFFBEB)
-                    : const Color(0xFFF3F4F6);
+                    : const Color(0xFFF4EFE9);
     final statusFg = _hasBlockingCallState
-        ? const Color(0xFF4F46E5)
+        ? const Color(0xFF16715F)
         : isOnAnotherCall
             ? const Color(0xFFDC2626)
             : availability.kind == ListenerAvailabilityKind.available
                 ? const Color(0xFF16A34A)
                 : isChecking
                     ? const Color(0xFFB45309)
-                    : const Color(0xFF6B7280);
+                    : const Color(0xFF5F6C74);
 
     return Material(
       color: Colors.transparent,
@@ -1826,7 +1826,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                     child: Text(
                       name.isNotEmpty ? name[0].toUpperCase() : 'L',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         color: AppPalette.blue,
                       ),
                     ),
@@ -1845,7 +1845,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w600,
                                   color: AppPalette.textPrimary,
                                 ),
                               ),
@@ -1879,8 +1879,8 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                 statusText,
                                 style: TextStyle(
                                   color: statusFg,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
                                 ),
                               ),
                             ),
@@ -1918,7 +1918,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                   bio,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.35,
                     fontSize: 13,
                   ),
@@ -1938,10 +1938,10 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               Text(
                 _hasBlockingCallState
                     ? 'Current call in progress'
-                    : 'Rs $visibleRate/min | You have Rs $myAvailable | Listener earns Rs $listenerEarn',
+                    : '₹$visibleRate/min | You have ₹$myAvailable | Listener earns ₹$listenerEarn',
                 style: const TextStyle(
                   color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 12,
                   height: 1.25,
                 ),
@@ -2251,14 +2251,14 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                           const SizedBox(height: 16),
                           if (_hasBlockingCallState) ...[
                             Container(
-                              decoration: AppPalette.cardDecoration(radius: 18),
+                              decoration: AppPalette.cardDecoration(radius: 20),
                               child: const Padding(
                                 padding: EdgeInsets.all(14),
                                 child: Text(
                                   'Finish your current call before starting another one.',
                                   style: TextStyle(
                                     color: AppPalette.blue,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -2292,7 +2292,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                           else if (regularListeners.isEmpty &&
                               topListeners.isNotEmpty)
                             Container(
-                              decoration: AppPalette.cardDecoration(radius: 18),
+                              decoration: AppPalette.cardDecoration(radius: 20),
                               child: const Padding(
                                 padding: EdgeInsets.all(18),
                                 child: Column(
@@ -2307,7 +2307,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                       'Only top listeners match these filters.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w600,
                                         fontSize: 16,
                                         color: AppPalette.textPrimary,
                                       ),
@@ -2318,7 +2318,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: AppPalette.textSecondary,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w400,
                                       ),
                                     ),
                                   ],

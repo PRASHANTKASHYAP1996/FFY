@@ -191,7 +191,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
                   child: Container(
-                    decoration: AppPalette.cardDecoration(radius: 18),
+                    decoration: AppPalette.cardDecoration(radius: 20),
                     padding: const EdgeInsets.all(18),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -201,7 +201,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                           height: 64,
                           decoration: BoxDecoration(
                             color: AppPalette.blue,
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
                                 blurRadius: 22,
@@ -220,7 +220,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 22,
-                              fontWeight: FontWeight.w900,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -230,7 +230,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                           style: const TextStyle(
                             color: AppPalette.textPrimary,
                             fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -239,7 +239,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                           'Call duration: $durationLabel',
                           style: const TextStyle(
                             color: AppPalette.textSecondary,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -249,7 +249,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                             'This call was not fully answered, so rating is unavailable.',
                             style: TextStyle(
                               color: AppPalette.textSecondary,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                             textAlign: TextAlign.center,
                           )
@@ -271,7 +271,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                             maxLength: 240,
                             enabled: !_saving,
                             decoration: const InputDecoration(
-                              labelText: 'Optional review',
+                              labelText: 'Add a review (optional)',
                               hintText:
                                   'Share what felt helpful, respectful, or needs improvement.',
                             ),
@@ -282,7 +282,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                           onPressed: (!wasAnswered || _saving)
                               ? null
                               : () => _submit(call),
-                          child: Text(_saving ? 'Saving...' : 'Submit'),
+                          child: Text(_saving ? 'Saving...' : 'Submit rating'),
                         ),
                         const SizedBox(height: 6),
                         TextButton(

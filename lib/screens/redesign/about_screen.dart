@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
+import '../../widgets/friendify_mark.dart';
 import '../legal_policy_screen.dart';
 import '../help_support_screen.dart';
 
@@ -34,7 +35,7 @@ class AboutScreen extends StatelessWidget {
       body: DecoratedBox(
         decoration: const BoxDecoration(color: AppPalette.pageBg),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             _identityCard(),
             const SizedBox(height: 16),
@@ -51,9 +52,9 @@ class AboutScreen extends StatelessWidget {
               child: Text(
                 'LEGAL',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   letterSpacing: 0.6,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppPalette.textMuted,
                 ),
               ),
@@ -93,22 +94,13 @@ class AboutScreen extends StatelessWidget {
       decoration: AppPalette.cardDecoration(radius: 20),
       child: Column(
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: AppPalette.blueTint,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Icon(Icons.favorite_rounded,
-                color: AppPalette.blue, size: 36),
-          ),
+          const FriendifyMark(size: 72, semanticLabel: 'Friendify'),
           const SizedBox(height: 14),
           const Text(
             'Friendify',
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -116,8 +108,8 @@ class AboutScreen extends StatelessWidget {
           const Text(
             'by PowerX',
             style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
               color: AppPalette.textSecondary,
             ),
           ),
@@ -133,7 +125,7 @@ class AboutScreen extends StatelessWidget {
               'Version $appVersion ($buildNumber)',
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
                 color: AppPalette.textSecondary,
               ),
             ),
@@ -147,14 +139,14 @@ class AboutScreen extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               fontSize: 16,
               color: AppPalette.textPrimary,
             ),
@@ -164,7 +156,7 @@ class AboutScreen extends StatelessWidget {
             body,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
               height: 1.45,
             ),
           ),
@@ -194,7 +186,7 @@ class AboutScreen extends StatelessWidget {
       ),
     ];
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: Column(
         children: [
@@ -240,7 +232,7 @@ class AboutScreen extends StatelessWidget {
     );
     if (standalone) {
       return Container(
-        decoration: AppPalette.cardDecoration(radius: 18),
+        decoration: AppPalette.cardDecoration(radius: 20),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: InkWell(
           onTap: onTap,

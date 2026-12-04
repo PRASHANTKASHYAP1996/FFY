@@ -311,7 +311,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             foregroundColor: AppPalette.textPrimary,
             title: const Text(
               'Post',
-              style: TextStyle(fontWeight: FontWeight.w900),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
             actions: [
               if (_deleting)
@@ -394,7 +394,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       children: [
                         TextSpan(
                           text: '${post.ownerName} ',
-                          style: const TextStyle(fontWeight: FontWeight.w900),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         TextSpan(text: post.caption),
                       ],
@@ -421,7 +421,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         foregroundColor: AppPalette.textPrimary,
         title: const Text(
           'Post',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       body: DecoratedBox(
@@ -455,7 +455,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   style: TextStyle(
                     color: AppPalette.textPrimary,
                     fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -465,7 +465,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   style: TextStyle(
                     color: AppPalette.textSecondary,
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -504,7 +504,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         first,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     )
@@ -520,7 +520,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           first,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -539,7 +539,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               style: const TextStyle(
                 color: AppPalette.textPrimary,
                 fontSize: 16,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -605,7 +605,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   '${shareCount > 0 ? '  -  $shareCount shares' : ''}',
                   style: const TextStyle(
                     color: AppPalette.textPrimary,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -647,7 +647,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   'No comments yet.',
                   style: TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 );
               }
@@ -724,7 +724,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       first,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   )
@@ -750,7 +750,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               children: [
                 TextSpan(
                   text: '$name ',
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 TextSpan(text: comment.text),
               ],

@@ -623,7 +623,7 @@ class FirebaseInitErrorApp extends StatelessWidget {
                       'Friendify failed to start',
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                       ),
                       textAlign: TextAlign.center,
                     ),

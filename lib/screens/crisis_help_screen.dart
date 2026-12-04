@@ -46,7 +46,7 @@ class CrisisHelpScreen extends StatelessWidget {
                     title,
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       color: AppPalette.textPrimary,
                     ),
                   ),
@@ -55,7 +55,7 @@ class CrisisHelpScreen extends StatelessWidget {
                     body,
                     style: const TextStyle(
                       color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w400,
                       height: 1.45,
                     ),
                   ),
@@ -78,7 +78,7 @@ class CrisisHelpScreen extends StatelessWidget {
 
   Widget _heroCard() {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.all(18),
       child: const Column(
         children: [
@@ -97,7 +97,7 @@ class CrisisHelpScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 22,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: AppPalette.textPrimary,
             ),
           ),
@@ -107,7 +107,7 @@ class CrisisHelpScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
               height: 1.4,
             ),
           ),
@@ -130,7 +130,7 @@ class CrisisHelpScreen extends StatelessWidget {
         text,
         style: const TextStyle(
           color: Color(0xFFB45309),
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -146,7 +146,7 @@ class CrisisHelpScreen extends StatelessWidget {
     required Color iconColor,
   }) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.all(16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,7 +165,7 @@ class CrisisHelpScreen extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -174,7 +174,7 @@ class CrisisHelpScreen extends StatelessWidget {
                   number,
                   style: const TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -183,7 +183,7 @@ class CrisisHelpScreen extends StatelessWidget {
                   body,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.4,
                   ),
                 ),
@@ -215,14 +215,14 @@ class CrisisHelpScreen extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w600,
               fontSize: 16,
               color: AppPalette.textPrimary,
             ),
@@ -232,7 +232,7 @@ class CrisisHelpScreen extends StatelessWidget {
             body,
             style: const TextStyle(
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
               height: 1.45,
             ),
           ),
@@ -249,7 +249,7 @@ class CrisisHelpScreen extends StatelessWidget {
     required Color iconColor,
   }) {
     return Container(
-      decoration: AppPalette.cardDecoration(radius: 18),
+      decoration: AppPalette.cardDecoration(radius: 20),
       padding: const EdgeInsets.all(16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +268,7 @@ class CrisisHelpScreen extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w600,
                     color: AppPalette.textPrimary,
                   ),
                 ),
@@ -277,7 +277,7 @@ class CrisisHelpScreen extends StatelessWidget {
                   body,
                   style: const TextStyle(
                     color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                     height: 1.4,
                   ),
                 ),
@@ -303,7 +303,7 @@ class CrisisHelpScreen extends StatelessWidget {
       title: Text(
         label,
         style: const TextStyle(
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w600,
           color: AppPalette.textPrimary,
         ),
       ),
@@ -311,7 +311,7 @@ class CrisisHelpScreen extends StatelessWidget {
         value,
         style: const TextStyle(
           color: AppPalette.textSecondary,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
         ),
       ),
       trailing: const Icon(
@@ -337,7 +337,7 @@ class CrisisHelpScreen extends StatelessWidget {
       body: DecoratedBox(
         decoration: const BoxDecoration(color: AppPalette.pageBg),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             _heroCard(),
             const SizedBox(height: 12),
@@ -429,14 +429,14 @@ class CrisisHelpScreen extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              decoration: AppPalette.cardDecoration(radius: 18),
+              decoration: AppPalette.cardDecoration(radius: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Quick copy list',
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       fontSize: 16,
                       color: AppPalette.textPrimary,
                     ),

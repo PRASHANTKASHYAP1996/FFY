@@ -2,9 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'core/theme/app_palette.dart';
+import 'core/theme/app_type.dart';
 import 'repositories/user_repository.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell_screen.dart';
@@ -31,15 +31,16 @@ class FriendifyApp extends StatelessWidget {
       onSurface: AppPalette.textPrimary,
     );
 
+    // Poppins ships inside the app (assets/fonts), so text renders in the
+    // brand typeface from the first frame, with or without a network.
+    const fontFamily = AppType.family;
+
     final baseTheme = ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppPalette.pageBg,
       splashFactory: InkRipple.splashFactory,
-      // Poppins via google_fonts: fetched on first launch and cached on device
-      // (the app needs network anyway). Drop the .ttf files into assets and
-      // declare them in pubspec to make this fully offline / no first-load flash.
-      fontFamily: GoogleFonts.poppins().fontFamily,
+      fontFamily: fontFamily,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
@@ -85,8 +86,9 @@ class FriendifyApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           systemOverlayStyle: SystemUiOverlayStyle.dark,
           titleTextStyle: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontFamily: fontFamily,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
             color: AppPalette.textPrimary,
           ),
         ),
@@ -110,16 +112,15 @@ class FriendifyApp extends StatelessWidget {
             elevation: 0,
             backgroundColor: AppPalette.blue,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
+            minimumSize: const Size(64, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
             textStyle: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontFamily: fontFamily,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ),
@@ -129,16 +130,15 @@ class FriendifyApp extends StatelessWidget {
             foregroundColor: AppPalette.blue,
             side: const BorderSide(color: AppPalette.border),
             backgroundColor: Colors.transparent,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
+            minimumSize: const Size(64, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
             textStyle: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontFamily: fontFamily,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ),
@@ -149,22 +149,26 @@ class FriendifyApp extends StatelessWidget {
             foregroundColor: Colors.white,
             disabledBackgroundColor: AppPalette.border,
             disabledForegroundColor: AppPalette.textMuted,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            minimumSize: const Size(64, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
             textStyle: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontFamily: fontFamily,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
             foregroundColor: AppPalette.blue,
+            minimumSize: const Size(48, 44),
             textStyle: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontFamily: fontFamily,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
             ),
           ),
         ),
@@ -201,14 +205,17 @@ class FriendifyApp extends StatelessWidget {
         ),
         listTileTheme: const ListTileThemeData(
           dense: true,
-          contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          contentPadding:
+              EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           iconColor: AppPalette.textSecondary,
           titleTextStyle: TextStyle(
-            fontSize: 15.5,
-            fontWeight: FontWeight.w700,
+            fontFamily: fontFamily,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
             color: AppPalette.textPrimary,
           ),
           subtitleTextStyle: TextStyle(
+            fontFamily: fontFamily,
             fontSize: 13,
             height: 1.35,
             color: AppPalette.textSecondary,
@@ -221,7 +228,7 @@ class FriendifyApp extends StatelessWidget {
             if (states.contains(WidgetState.selected)) {
               return AppPalette.blue;
             }
-            return const Color(0xFFD7DBE7);
+            return const Color(0xFFEBE5DD);
           }),
         ),
         dropdownMenuTheme: const DropdownMenuThemeData(),
@@ -560,7 +567,7 @@ class _ProfileRecoveryView extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: AppPalette.textPrimary,
-                            fontSize: 21,
+                            fontSize: 22,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -708,7 +715,7 @@ class _FullScreenLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: const Color(0xFFFCF9F6),
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -720,12 +727,12 @@ class _FullScreenLoader extends StatelessWidget {
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEDE9FE),
+                    color: const Color(0xFFE6DFF5),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: const Icon(
                     Icons.favorite_rounded,
-                    color: Color(0xFF5B5BD6),
+                    color: Color(0xFF16715F),
                     size: 34,
                   ),
                 ),
@@ -735,7 +742,7 @@ class _FullScreenLoader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    color: Color(0xFF243440),
                     letterSpacing: -0.6,
                   ),
                 ),
@@ -744,7 +751,7 @@ class _FullScreenLoader extends StatelessWidget {
                   message,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF6B7280),
+                    color: Color(0xFF5F6C74),
                     fontWeight: FontWeight.w700,
                     height: 1.4,
                   ),

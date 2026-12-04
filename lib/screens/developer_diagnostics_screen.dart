@@ -385,7 +385,7 @@ class _DeveloperDiagnosticsScreenState
             Text(
               result.statusLabel,
               style: TextStyle(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w600,
                 color: colors.foreground,
               ),
             ),
@@ -394,7 +394,7 @@ class _DeveloperDiagnosticsScreenState
               result.message,
               style: TextStyle(
                 color: colors.foreground,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: 1.35,
               ),
             ),
@@ -404,7 +404,7 @@ class _DeveloperDiagnosticsScreenState
               SelectableText(
                 result.details!,
                 style: const TextStyle(
-                  color: Color(0xFF374151),
+                  color: Color(0xFF243440),
                   fontFamily: 'monospace',
                   height: 1.35,
                 ),
@@ -427,8 +427,8 @@ class _DeveloperDiagnosticsScreenState
               title,
               style: const TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF243440),
               ),
             ),
             const SizedBox(height: 12),
@@ -445,14 +445,14 @@ class _DeveloperDiagnosticsScreenState
       child: RichText(
         text: TextSpan(
           style: const TextStyle(
-            color: Color(0xFF374151),
+            color: Color(0xFF243440),
             fontSize: 14,
             height: 1.4,
           ),
           children: [
             TextSpan(
               text: '$label: ',
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             TextSpan(text: value),
           ],
@@ -464,7 +464,7 @@ class _DeveloperDiagnosticsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFFCF9F6),
       appBar: AppBar(
         title: const Text('Developer Diagnostics'),
         actions: [

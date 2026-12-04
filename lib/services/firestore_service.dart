@@ -107,7 +107,13 @@ class FirestoreService {
     return current.uid;
   }
 
+  /// Preview and test use only: a stand-in signed-in uid, so screens can be
+  /// rendered with sample data without Firebase. Always null in the app.
+  static String? debugUidOverride;
+
   static String? safeUidOrNull() {
+    final override = debugUidOverride;
+    if (override != null) return override;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return null;
 

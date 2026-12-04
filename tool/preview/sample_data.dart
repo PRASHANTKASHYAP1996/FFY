@@ -1,0 +1,557 @@
+// Sample data for screen previews. Swaps the app's repositories for stand-ins
+// that return fixed, invented people and balances, so logged-in screens can be
+// rendered without Firebase. Used only by tool/preview; never by the app.
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:friendify/core/constants/firestore_paths.dart';
+import 'package:friendify/repositories/admin_repository.dart';
+import 'package:friendify/repositories/call_repository.dart';
+import 'package:friendify/repositories/history_repository.dart';
+import 'package:friendify/repositories/social_repository.dart';
+import 'package:friendify/repositories/user_repository.dart';
+import 'package:friendify/repositories/wallet_repository.dart';
+import 'package:friendify/services/call_session_manager.dart';
+import 'package:friendify/services/firestore_service.dart';
+import 'package:friendify/shared/models/app_user_model.dart';
+import 'package:friendify/shared/models/call_model.dart';
+import 'package:friendify/shared/models/social_post_model.dart';
+
+const String sampleMyUid = 'preview-me';
+
+final DateTime _now = DateTime.now();
+
+AppUserModel sampleUser({
+  required String uid,
+  required String name,
+  String bio = '',
+  List<String> topics = const <String>[],
+  List<String> languages = const <String>['English', 'Hindi'],
+  bool isListener = true,
+  bool isAvailable = true,
+  int followers = 0,
+  int level = 1,
+  int rate = 5,
+  double ratingAvg = 0,
+  int ratingCount = 0,
+  int credits = 0,
+  int earnings = 0,
+  List<String> following = const <String>[],
+  List<String> favorites = const <String>[],
+  String city = '',
+}) {
+  return AppUserModel(
+    uid: uid,
+    email: '$uid@example.com',
+    displayName: name,
+    credits: credits,
+    reservedCredits: 0,
+    earningsCredits: earnings,
+    platformRevenueCredits: 0,
+    photoURL: '',
+    bio: bio,
+    gender: '',
+    city: city,
+    state: '',
+    country: 'India',
+    topics: topics,
+    languages: languages,
+    isListener: isListener,
+    isAvailable: isAvailable,
+    followersCount: followers,
+    level: level,
+    listenerRate: rate,
+    following: following,
+    blocked: const <String>[],
+    fcmTokens: const <String>[],
+    favoriteListeners: favorites,
+    activeCallId: '',
+    ratingAvg: ratingAvg,
+    ratingCount: ratingCount,
+    ratingSum: (ratingAvg * ratingCount).round(),
+    createdAt: _now.subtract(const Duration(days: 90)),
+    lastSeen: _now,
+  );
+}
+
+final AppUserModel sampleMe = sampleUser(
+  uid: sampleMyUid,
+  name: 'Prashant',
+  bio: 'Here to talk things through.',
+  topics: const ['Work & career', 'Stress & anxiety'],
+  isListener: false,
+  credits: 450,
+  earnings: 120,
+  following: const ['l-meera'],
+  favorites: const ['l-meera'],
+  city: 'Delhi',
+);
+
+final List<AppUserModel> sampleListeners = <AppUserModel>[
+  sampleUser(
+    uid: 'l-meera',
+    name: 'Meera',
+    bio: 'I listen without judging. Happy to talk about work stress, '
+        'relationships, or a day that just went wrong.',
+    topics: const ['Stress & anxiety', 'Relationships', 'Just listening'],
+    followers: 1280,
+    level: 4,
+    rate: 10,
+    ratingAvg: 4.8,
+    ratingCount: 214,
+    city: 'Mumbai',
+  ),
+  sampleUser(
+    uid: 'l-arjun',
+    name: 'Arjun',
+    bio: 'Career switches, exam pressure, family expectations.',
+    topics: const ['Work & career', 'Study & exams', 'Family'],
+    languages: const ['English', 'Hindi', 'Punjabi'],
+    followers: 640,
+    level: 3,
+    rate: 5,
+    ratingAvg: 4.6,
+    ratingCount: 97,
+    city: 'Chandigarh',
+  ),
+  sampleUser(
+    uid: 'l-kavya',
+    name: 'Kavya',
+    bio: 'Going through a breakup or feeling alone? Let us talk.',
+    topics: const ['Breakup', 'Loneliness'],
+    languages: const ['English', 'Tamil'],
+    followers: 312,
+    level: 2,
+    rate: 5,
+    ratingAvg: 4.9,
+    ratingCount: 41,
+    city: 'Chennai',
+  ),
+  sampleUser(
+    uid: 'l-rohan',
+    name: 'Rohan',
+    bio: 'New here. Good at listening.',
+    topics: const ['Just listening'],
+    isAvailable: false,
+    followers: 18,
+    level: 1,
+    rate: 5,
+  ),
+];
+
+class _PreviewUserRepository extends UserRepository {
+  _PreviewUserRepository() : super.forTesting();
+
+  @override
+  String? get myUidOrNull => sampleMyUid;
+
+  AppUserModel? _find(String uid) {
+    if (uid == sampleMyUid) return sampleMe;
+    for (final user in sampleListeners) {
+      if (user.uid == uid) return user;
+    }
+    return null;
+  }
+
+  @override
+  Stream<AppUserModel?> watchMe() => Stream<AppUserModel?>.value(sampleMe);
+
+  @override
+  Future<AppUserModel?> getMe() async => sampleMe;
+
+  @override
+  Stream<AppUserModel?> watchUser(String uid) =>
+      Stream<AppUserModel?>.value(_find(uid));
+
+  @override
+  Future<AppUserModel?> getUser(String uid) async => _find(uid);
+
+  @override
+  Stream<List<AppUserModel>> watchAvailableListeners({int limit = 200}) =>
+      Stream<List<AppUserModel>>.value(sampleListeners);
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchListenerReviews(
+    String listenerId, {
+    int limit = 20,
+  }) {
+    return Stream<List<Map<String, dynamic>>>.value(const [
+      {
+        'stars': 5,
+        'comment': 'Really patient. I felt lighter after the call.',
+      },
+      {
+        'stars': 4,
+        'comment': 'Good listener, gave me space to think out loud.',
+      },
+    ]);
+  }
+}
+
+class _PreviewCallRepository extends CallRepository {
+  _PreviewCallRepository() : super.forTesting();
+
+  @override
+  Stream<Map<String, dynamic>> watchChatSessionForListener(String listenerId) =>
+      Stream<Map<String, dynamic>>.value(const <String, dynamic>{});
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchCurrentUserChatSessions({
+    int limit = 100,
+  }) =>
+      Stream<List<Map<String, dynamic>>>.value(<Map<String, dynamic>>[
+        {
+          'speakerId': sampleMyUid,
+          'listenerId': 'l-meera',
+          'lastMessageText': 'Yes, I have a few minutes. Call when ready.',
+          'lastMessageAtMs':
+              _now.subtract(const Duration(minutes: 12)).millisecondsSinceEpoch,
+          FirestorePaths.fieldSpeakerUnreadCount: 2,
+        },
+        {
+          'speakerId': sampleMyUid,
+          'listenerId': 'l-arjun',
+          'lastMessageText': 'Good luck with the interview tomorrow!',
+          'lastMessageAtMs': _now
+              .subtract(const Duration(minutes: 300))
+              .millisecondsSinceEpoch,
+        },
+        {
+          'speakerId': sampleMyUid,
+          'listenerId': 'l-kavya',
+          'lastMessageText': 'Take care. Message me any time.',
+          'lastMessageAtMs': _now
+              .subtract(const Duration(minutes: 3000))
+              .millisecondsSinceEpoch,
+        },
+      ]);
+
+  @override
+  Future<String> ensureChatSessionByPair({
+    required String speakerId,
+    required String listenerId,
+  }) async =>
+      chatSessionIdForPair(speakerId: speakerId, listenerId: listenerId);
+
+  @override
+  Future<Map<String, dynamic>> getChatSessionByPair({
+    required String speakerId,
+    required String listenerId,
+  }) async =>
+      sampleChatSession(speakerId: speakerId, listenerId: listenerId);
+
+  @override
+  Stream<Map<String, dynamic>> watchChatSessionByPair({
+    required String speakerId,
+    required String listenerId,
+  }) =>
+      Stream<Map<String, dynamic>>.value(
+        sampleChatSession(speakerId: speakerId, listenerId: listenerId),
+      );
+
+  @override
+  Future<List<CallModel>> fetchRecentCalls({int limit = 50}) async =>
+      const <CallModel>[];
+}
+
+class _PreviewSocialRepository extends SocialRepository {
+  _PreviewSocialRepository() : super.forTesting();
+
+  SocialPostModel _post(String id, AppUserModel owner, String caption,
+      int likes, int comments, int hoursAgo) {
+    return SocialPostModel(
+      postId: id,
+      ownerId: owner.uid,
+      ownerName: owner.displayName,
+      ownerPhotoURL: '',
+      caption: caption,
+      imageURL: 'https://preview.invalid/photo.png',
+      imagePath: '',
+      isStory: false,
+      likeCount: likes,
+      commentCount: comments,
+      shareCount: 0,
+      createdAtMs:
+          _now.subtract(Duration(hours: hoursAgo)).millisecondsSinceEpoch,
+      expiresAtMs: 0,
+    );
+  }
+
+  @override
+  Stream<List<SocialPostModel>> watchFeedPosts({int limit = 60}) {
+    return Stream<List<SocialPostModel>>.value([
+      _post('p1', sampleListeners[0],
+          'Small reminder: you do not have to fix everything today.', 48, 6, 2),
+      _post('p2', sampleListeners[1],
+          'Exam week? Ten slow breaths before you open the paper.', 23, 3, 7),
+      _post(
+          'p3',
+          sampleListeners[2],
+          'Feeling lonely in a full room is more common than you think.',
+          31,
+          9,
+          20),
+    ]);
+  }
+
+  @override
+  Stream<List<SocialPostModel>> watchUserPosts(String ownerId,
+          {int limit = 60}) =>
+      Stream<List<SocialPostModel>>.value(const []);
+
+  SocialNotificationModel _note(
+      String id, String type, AppUserModel actor, String text, int hoursAgo,
+      {bool read = true}) {
+    return SocialNotificationModel(
+      notificationId: id,
+      type: type,
+      actorId: actor.uid,
+      actorName: actor.displayName,
+      actorPhotoURL: '',
+      postId: '',
+      postImageURL: '',
+      text: text,
+      read: read,
+      createdAtMs:
+          _now.subtract(Duration(hours: hoursAgo)).millisecondsSinceEpoch,
+    );
+  }
+
+  @override
+  Stream<List<SocialNotificationModel>> watchNotifications({int limit = 60}) {
+    return Stream<List<SocialNotificationModel>>.value([
+      _note('n1', 'follow', sampleListeners[0], 'started following you', 1,
+          read: false),
+      _note('n2', 'like', sampleListeners[1], 'liked your post', 4,
+          read: false),
+      _note('n3', 'follow', sampleListeners[2], 'started following you', 30),
+    ]);
+  }
+
+  @override
+  Stream<int> watchUnreadNotificationCount({int limit = 99}) =>
+      Stream<int>.value(2);
+
+  @override
+  Stream<bool> watchPostLikedByMe(String postId) =>
+      Stream<bool>.value(postId == 'p1');
+
+  @override
+  Stream<bool> watchPostSavedByMe(String postId) => Stream<bool>.value(false);
+}
+
+class _PreviewHistoryRepository extends HistoryRepository {
+  _PreviewHistoryRepository() : super.forTesting();
+
+  CallHistoryItem _item(
+      String id, String name, int seconds, int amount, int hoursAgo,
+      {bool incoming = false, bool answered = true}) {
+    return CallHistoryItem(
+      callId: id,
+      isIncoming: incoming,
+      name: name,
+      seconds: seconds,
+      amount: amount,
+      endedAtMs:
+          _now.subtract(Duration(hours: hoursAgo)).millisecondsSinceEpoch,
+      listenerCredited: false,
+      status: FirestorePaths.statusEnded,
+      endedReason: '',
+      rejectedReason: '',
+      wasAnswered: answered,
+    );
+  }
+
+  @override
+  Stream<List<CallHistoryItem>> watchMyCallHistory({int limit = 200}) {
+    return Stream<List<CallHistoryItem>>.value([
+      _item('c1', 'Meera', 742, 130, 3),
+      _item('c2', 'Arjun', 305, 30, 26),
+      _item('c3', 'Kavya', 0, 0, 50, answered: false),
+    ]);
+  }
+}
+
+class _PreviewWalletRepository extends WalletRepository {
+  _PreviewWalletRepository() : super.forTesting();
+
+  @override
+  String? get myUidOrNull => sampleMyUid;
+
+  @override
+  Stream<AppUserModel?> watchMyWallet() =>
+      Stream<AppUserModel?>.value(sampleMe);
+
+  Map<String, dynamic> _tx(
+      String type, String direction, int amount, int hoursAgo) {
+    return <String, dynamic>{
+      FirestorePaths.fieldTransactionType: type,
+      FirestorePaths.fieldTransactionDirection: direction,
+      FirestorePaths.fieldTransactionAmount: amount,
+      FirestorePaths.fieldTransactionCurrency: 'INR',
+      FirestorePaths.fieldTransactionStatus: 'completed',
+      FirestorePaths.fieldTransactionCreatedAt:
+          Timestamp.fromDate(_now.subtract(Duration(hours: hoursAgo))),
+    };
+  }
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchMyTransactions({int limit = 100}) {
+    return Stream<List<Map<String, dynamic>>>.value([
+      _tx(FirestorePaths.txTypeCallCharge, FirestorePaths.txDirectionDebit, 130,
+          3),
+      _tx(FirestorePaths.txTypeTopup, FirestorePaths.txDirectionCredit, 500, 5),
+      _tx(FirestorePaths.txTypeCallCharge, FirestorePaths.txDirectionDebit, 30,
+          26),
+      _tx(FirestorePaths.txTypeCallEarning, FirestorePaths.txDirectionCredit,
+          120, 49),
+    ]);
+  }
+
+  @override
+  Stream<List<CallModel>> watchMyListenerCalls({int limit = 200}) =>
+      Stream<List<CallModel>>.value(const <CallModel>[]);
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchMyWithdrawals({int limit = 50}) =>
+      Stream<List<Map<String, dynamic>>>.value(const []);
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchMyPaymentOrders({int limit = 50}) =>
+      Stream<List<Map<String, dynamic>>>.value(const []);
+}
+
+class _PreviewAdminRepository extends AdminRepository {
+  _PreviewAdminRepository() : super.forTesting();
+
+  @override
+  Future<bool> isCurrentUserAdmin() async => false;
+}
+
+/// Points every repository at the sample data. Call once before pumping.
+void installSampleData() {
+  FirestoreService.debugUidOverride = sampleMyUid;
+  UserRepository.instance = _PreviewUserRepository();
+  CallRepository.instance = _PreviewCallRepository();
+  SocialRepository.instance = _PreviewSocialRepository();
+  HistoryRepository.instance = _PreviewHistoryRepository();
+  WalletRepository.instance = _PreviewWalletRepository();
+  AdminRepository.instance = _PreviewAdminRepository();
+}
+
+/// A connected call with Meera, two minutes in. Presents fixed state only; it
+/// never joins a channel or bills anything.
+class PreviewCallSession extends CallSessionManager {
+  PreviewCallSession() : super.forTesting();
+
+  @override
+  bool get active => true;
+  @override
+  bool get iAmCaller => true;
+  @override
+  bool get joined => true;
+  @override
+  bool get remoteConnected => true;
+  @override
+  bool get ending => false;
+  @override
+  int get remoteUid => 2;
+  @override
+  int get seconds => 138;
+  @override
+  int get reconnectRemaining => 0;
+  @override
+  String get status => FirestorePaths.statusAccepted;
+  @override
+  CallState get state => CallState.connected;
+  @override
+  Map<String, dynamic> get call => <String, dynamic>{
+        FirestorePaths.fieldCallerId: sampleMyUid,
+        FirestorePaths.fieldCallerName: 'Prashant',
+        FirestorePaths.fieldCalleeId: 'l-meera',
+        FirestorePaths.fieldCalleeName: 'Meera',
+        FirestorePaths.fieldStatus: FirestorePaths.statusAccepted,
+        FirestorePaths.fieldSpeakerRate: 10,
+        FirestorePaths.fieldListenerPayoutRate: 8,
+        FirestorePaths.fieldStartedAt: Timestamp.fromDate(
+          _now.subtract(const Duration(seconds: 138)),
+        ),
+      };
+}
+
+/// A complete, active conversation between the sample user and a listener.
+Map<String, dynamic> sampleChatSession({
+  required String speakerId,
+  required String listenerId,
+}) {
+  final docId = CallRepository.instance
+      .chatSessionIdForPair(speakerId: speakerId, listenerId: listenerId);
+  final ids = <String>[speakerId, listenerId]..sort();
+  return <String, dynamic>{
+    'exists': true,
+    'docId': docId,
+    'canonicalDocId': docId,
+    FirestorePaths.fieldChatSessionId: docId,
+    'participantIds': ids,
+    'pairUserA': ids[0],
+    'pairUserB': ids[1],
+    FirestorePaths.fieldSpeakerId: speakerId,
+    FirestorePaths.fieldListenerId: listenerId,
+    'actualListenerId': listenerId,
+    'requesterId': speakerId,
+    'responderId': listenerId,
+    FirestorePaths.fieldChatStatus: FirestorePaths.chatStatusActive,
+    FirestorePaths.fieldLastMessageText: 'Yes, please!',
+    '_contractComplete': true,
+    '_directionComplete': true,
+  };
+}
+
+Map<String, dynamic> _msg(String from, String to, String text, int minsAgo) {
+  final at = _now.subtract(Duration(minutes: minsAgo));
+  return <String, dynamic>{
+    FirestorePaths.fieldMessageText: text,
+    FirestorePaths.fieldMessageType: FirestorePaths.messageTypeText,
+    FirestorePaths.fieldMessageSenderId: from,
+    FirestorePaths.fieldMessageReceiverId: to,
+    FirestorePaths.fieldMessageCreatedAt: Timestamp.fromDate(at),
+    FirestorePaths.fieldMessageCreatedAtMs: at.millisecondsSinceEpoch,
+    FirestorePaths.fieldMessageSeen: true,
+  };
+}
+
+/// Sample messages for the chat preview, oldest first.
+final List<Map<String, dynamic>> sampleMessages = <Map<String, dynamic>>[
+  _msg(sampleMyUid, 'l-meera', 'Hi Meera, are you free to talk?', 14),
+  _msg('l-meera', sampleMyUid, 'Yes, I have a few minutes.', 13),
+  _msg(sampleMyUid, 'l-meera',
+      'Work has been heavy this week and I cannot switch off.', 12),
+  _msg('l-meera', sampleMyUid,
+      'That sounds exhausting. Do you want to talk it through on a call?', 11),
+  _msg(sampleMyUid, 'l-meera', 'Yes, please!', 10),
+];
+
+/// An outgoing call to Meera that has been ringing for a few seconds.
+final Map<String, dynamic> sampleRingingCall = <String, dynamic>{
+  FirestorePaths.fieldCallerId: sampleMyUid,
+  FirestorePaths.fieldCallerName: 'Prashant',
+  FirestorePaths.fieldCalleeId: 'l-meera',
+  FirestorePaths.fieldCalleeName: 'Meera',
+  FirestorePaths.fieldStatus: FirestorePaths.statusRinging,
+  FirestorePaths.fieldSpeakerRate: 10,
+  FirestorePaths.fieldListenerPayoutRate: 8,
+  FirestorePaths.fieldCreatedAt:
+      Timestamp.fromDate(_now.subtract(const Duration(seconds: 8))),
+};
+
+/// A finished twelve-minute call with Meera, ready to be rated.
+final Map<String, dynamic> sampleEndedCall = <String, dynamic>{
+  FirestorePaths.fieldCallerId: sampleMyUid,
+  FirestorePaths.fieldCallerName: 'Prashant',
+  FirestorePaths.fieldCalleeId: 'l-meera',
+  FirestorePaths.fieldCalleeName: 'Meera',
+  FirestorePaths.fieldStatus: FirestorePaths.statusEnded,
+  FirestorePaths.fieldSpeakerRate: 10,
+  FirestorePaths.fieldListenerPayoutRate: 8,
+  FirestorePaths.fieldEndedSeconds: 742,
+  FirestorePaths.fieldSpeakerCharge: 120,
+  FirestorePaths.fieldListenerPayout: 96,
+};

@@ -13,12 +13,19 @@ import '../../shared/people_match.dart';
 import '../../shared/relative_time.dart';
 import '../../shared/models/app_user_model.dart';
 import '../../shared/models/social_post_model.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_type.dart';
+import '../../widgets/friendify_mark.dart';
+import '../call_history_screen.dart';
 import '../chat_conversation_screen.dart';
+import '../help_support_screen.dart';
 import '../listener_profile_screen.dart';
 import '../notifications_center_screen.dart';
 import '../post_detail_screen.dart';
 import '../profile_screen.dart';
+import '../wallet_details_screen.dart';
 import 'call_setup_screen.dart';
+import 'saved_listeners_screen.dart';
 import 'settings_screen.dart';
 
 /// The app's main shell: a 5-tab IndexedStack (Discover, Chats, Call center,
@@ -144,8 +151,8 @@ class _BottomNav extends StatelessWidget {
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
                         style: const TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
@@ -158,7 +165,7 @@ class _BottomNav extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 color: color,
               ),
             ),
@@ -364,7 +371,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
             style: TextStyle(
               fontSize: 14,
               color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w400,
             ),
           ),
           const SizedBox(height: 14),
@@ -383,14 +390,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Your people',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppPalette.textPrimary,
-          ),
-        ),
+        const Text('YOUR PEOPLE', style: AppType.overline),
         const SizedBox(height: 10),
         SizedBox(
           height: 90,
@@ -520,7 +520,8 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                       statusText = '${listeners.length} suggested for you';
                     }
                     return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+                      padding: const EdgeInsets.fromLTRB(
+                          AppSpace.gutter, 12, AppSpace.gutter, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -535,10 +536,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                               Expanded(
                                 child: Text(
                                   statusText,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppPalette.textSecondary,
-                                  ),
+                                  style: AppType.label,
                                 ),
                               ),
                               if (_filtersActive && listeners.isNotEmpty)
@@ -577,7 +575,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                                         theirLanguages: u.languages,
                                       );
                                 return Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.only(bottom: 12),
                                   child: _ListenerCard(
                                     user: u,
                                     onTap: () => _openProfile(u),
@@ -609,68 +607,67 @@ class _DiscoverPageState extends State<_DiscoverPage> {
   }
 
   Widget _header() {
-    return Container(
-      color: AppPalette.card,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppSpace.gutter, 14, AppSpace.gutter, AppSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text('Explore', style: AppType.h1),
+          const SizedBox(height: 2),
           const Text(
-            'Explore',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: AppPalette.textPrimary,
+            'Find someone who gets what you are going through.',
+            style: AppType.bodySmall,
+          ),
+          const SizedBox(height: AppSpace.lg),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              boxShadow: AppPalette.cardShadow,
+            ),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _query = v),
+              textInputAction: TextInputAction.search,
+              style:
+                  const TextStyle(fontSize: 14, color: AppPalette.textPrimary),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppPalette.card,
+                hintText: 'Search name, topic or language',
+                hintStyle:
+                    const TextStyle(fontSize: 14, color: AppPalette.textMuted),
+                prefixIcon: const Icon(Icons.search_rounded,
+                    size: 20, color: AppPalette.textMuted),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded,
+                            size: 18, color: AppPalette.textMuted),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  borderSide:
+                      const BorderSide(color: AppPalette.blue, width: 1.4),
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 3),
-          const Text(
-            'Find your people · follow, then message or call',
-            style: TextStyle(fontSize: 13, color: AppPalette.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _searchController,
-            onChanged: (v) => setState(() => _query = v),
-            textInputAction: TextInputAction.search,
-            style: const TextStyle(fontSize: 14, color: AppPalette.textPrimary),
-            decoration: InputDecoration(
-              isDense: true,
-              filled: true,
-              fillColor: AppPalette.feedBg,
-              hintText: 'Search name, topic, language',
-              hintStyle:
-                  const TextStyle(fontSize: 14, color: AppPalette.textMuted),
-              prefixIcon: const Icon(Icons.search_rounded,
-                  size: 20, color: AppPalette.textMuted),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.close_rounded,
-                          size: 18, color: AppPalette.textMuted),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _query = '');
-                      },
-                    ),
-              contentPadding:
-                  const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide:
-                    const BorderSide(color: AppPalette.blue, width: 1.4),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -681,9 +678,9 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                 onTap: () => setState(() => _exFilter = f),
                 child: Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   decoration: BoxDecoration(
-                    color: selected ? AppPalette.blue : AppPalette.feedBg,
+                    color: selected ? AppPalette.blue : AppPalette.card,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: selected ? AppPalette.blue : AppPalette.border,
@@ -693,7 +690,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                     _exploreFilterLabels[f]!,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected ? Colors.white : AppPalette.textSecondary,
                     ),
                   ),
@@ -735,33 +732,70 @@ class _ListenerCard extends StatelessWidget {
   bool get _online => user.isAvailable && !user.isOnCall;
 
   Widget _followButton() {
+    const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+    const size = Size(96, AppSize.buttonSmall);
     if (isFollowing) {
       return OutlinedButton(
         onPressed: followBusy ? null : onToggleFollow,
         style: OutlinedButton.styleFrom(
           foregroundColor: AppPalette.textSecondary,
           side: const BorderSide(color: AppPalette.border),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          minimumSize: const Size(0, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: const StadiumBorder(),
+          minimumSize: size,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        child: const Text('Following',
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+        child: const Text('Following', style: label),
       );
     }
     return FilledButton(
       onPressed: followBusy ? null : onToggleFollow,
       style: FilledButton.styleFrom(
         backgroundColor: AppPalette.blue,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        minimumSize: const Size(0, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        shape: const StadiumBorder(),
+        minimumSize: size,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      child: const Text('Follow',
-          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+      child: const Text('Follow', style: label),
+    );
+  }
+
+  Widget _tag(String text, Color background, Color foreground) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: foreground,
+        ),
+      ),
+    );
+  }
+
+  Widget _metaChip(IconData icon, String text, {Color? iconColor}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: iconColor ?? AppPalette.textSecondary),
+        const SizedBox(width: 3),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppPalette.textPrimary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -770,117 +804,202 @@ class _ListenerCard extends StatelessWidget {
     final topic = user.topics.isNotEmpty
         ? user.topics.first
         : (user.languages.isNotEmpty ? user.languages.first : '');
+    final hasRating = user.ratingCount > 0;
+    final footer = <String>[
+      if (topic.isNotEmpty) topic,
+      '${_compactCount(user.followersCount)} followers',
+    ].join(' · ');
+
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: AppPalette.cardDecoration(radius: 16),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
+        decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+        child: Column(
           children: [
-            Stack(
-              clipBehavior: Clip.none,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Avatar(
-                  initials: _initialsFromName(user.safeDisplayName),
-                  photoUrl: user.photoURL,
-                  size: 52,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Avatar(
+                      initials: _initialsFromName(user.safeDisplayName),
+                      photoUrl: user.photoURL,
+                      size: 56,
+                    ),
+                    if (_online)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 15,
+                          height: 15,
+                          decoration: BoxDecoration(
+                            color: AppPalette.online,
+                            shape: BoxShape.circle,
+                            border:
+                                Border.all(color: AppPalette.card, width: 2.5),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                if (_online)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: AppPalette.online,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppPalette.card, width: 2),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.safeDisplayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.title,
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _metaChip(
+                            Icons.star_rounded,
+                            hasRating
+                                ? user.ratingAvg.toStringAsFixed(1)
+                                : 'New',
+                            iconColor: AppPalette.star,
+                          ),
+                          if (user.isListener && user.listenerRate > 0)
+                            _metaChip(
+                              Icons.call_outlined,
+                              '₹${user.listenerRate}/min',
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _tag(
+                            LevelUtils.levelTag(user.followersCount),
+                            AppPalette.blueTint,
+                            AppPalette.blue,
+                          ),
+                          if (matchPercent > 0)
+                            _tag(
+                              '$matchPercent% match',
+                              AppPalette.lavender,
+                              const Color(0xFF6650B0),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (onToggleFavorite != null)
+                  MergeSemantics(
+                    child: Semantics(
+                      button: true,
+                      label: isFavorite ? 'Remove from saved' : 'Save',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onToggleFavorite,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 22,
+                            color: isFavorite
+                                ? AppPalette.rose
+                                : AppPalette.textMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user.safeDisplayName,
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: AppPalette.divider),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    footer,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppPalette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    LevelUtils.levelTag(user.followersCount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppPalette.blue,
-                    ),
-                  ),
-                  if (topic.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      topic,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: AppPalette.textSecondary,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 3),
-                  Text(
-                    matchPercent > 0
-                        ? '${_compactCount(user.followersCount)} followers · '
-                            '$matchPercent% match'
-                        : '${_compactCount(user.followersCount)} followers',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppPalette.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (onToggleFavorite != null)
-              MergeSemantics(
-                child: Semantics(
-                  button: true,
-                  label: isFavorite ? 'Remove from saved' : 'Save',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onToggleFavorite,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 20,
-                        color:
-                            isFavorite ? AppPalette.rose : AppPalette.textMuted,
-                      ),
-                    ),
+                    style: AppType.bodySmall,
                   ),
                 ),
+                const SizedBox(width: 10),
+                if (onToggleFollow != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _followButton(),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: AppPalette.blueTint,
+                shape: BoxShape.circle,
               ),
-            const SizedBox(width: 4),
-            if (onToggleFollow != null) _followButton(),
+              child: Icon(icon, size: 30, color: AppPalette.blue),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppPalette.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+                color: AppPalette.textSecondary,
+                height: 1.45,
+              ),
+            ),
           ],
         ),
       ),
@@ -946,125 +1065,195 @@ class _MePageState extends State<_MePage> {
           final name = me?.safeDisplayName ?? '...';
           final followers = me?.followersCount ?? 0;
           final following = me?.following.length ?? 0;
+          final bio = (me?.bio ?? '').trim();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(
+                AppSpace.gutter, 14, AppSpace.gutter, 28),
             children: [
               Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'You',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppPalette.textPrimary,
-                      ),
-                    ),
-                  ),
+                  const Expanded(child: Text('You', style: AppType.h1)),
                   IconButton(
                     tooltip: 'Settings',
                     onPressed: () => showSettingsSheet(context),
                     icon: const Icon(Icons.settings_outlined,
-                        color: AppPalette.textSecondary, size: 24),
+                        color: AppPalette.textPrimary, size: 24),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  _Avatar(
-                    initials: _initialsFromName(name),
-                    photoUrl: me?.photoURL,
-                    size: 64,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppPalette.textPrimary,
+              const SizedBox(height: AppSpace.md),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                decoration:
+                    AppPalette.elevatedCardDecoration(radius: AppRadius.hero),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppPalette.blue.withValues(alpha: 0.35),
+                          width: 2,
+                        ),
+                      ),
+                      child: _Avatar(
+                        initials: _initialsFromName(name),
+                        photoUrl: me?.photoURL,
+                        size: 84,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.h2,
+                    ),
+                    if (bio.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        bio,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppType.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    _LevelBadge(followers),
+                    const SizedBox(height: 18),
+                    const Divider(height: 1, color: AppPalette.divider),
+                    const SizedBox(height: 16),
+                    StreamBuilder<List<SocialPostModel>>(
+                      stream: _myPosts,
+                      builder: (context, postsSnap) {
+                        final postCount =
+                            (postsSnap.data ?? const <SocialPostModel>[])
+                                .length;
+                        return Row(
+                          children: [
+                            _stat('Posts', '$postCount'),
+                            _statDivider(),
+                            _stat('Followers', _compactCount(followers)),
+                            _statDivider(),
+                            _stat('Following', _compactCount(following)),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _open(const ProfileScreen()),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, AppSize.button),
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.control),
                           ),
                         ),
-                        if ((me?.bio ?? '').trim().isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            me!.bio.trim(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              height: 1.35,
-                              color: AppPalette.textSecondary,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 5),
-                        _LevelBadge(followers),
-                      ],
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit profile'),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              StreamBuilder<List<SocialPostModel>>(
-                stream: _myPosts,
-                builder: (context, postsSnap) {
-                  final postCount =
-                      (postsSnap.data ?? const <SocialPostModel>[]).length;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: AppPalette.cardDecoration(radius: 16),
-                    child: Row(
-                      children: [
-                        _stat('Posts', '$postCount'),
-                        _statDivider(),
-                        _stat('Followers', _compactCount(followers)),
-                        _statDivider(),
-                        _stat('Following', _compactCount(following)),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => _open(const ProfileScreen()),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppPalette.textPrimary,
-                    side: const BorderSide(color: AppPalette.border),
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text('Edit profile',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  ],
                 ),
               ),
-              const SizedBox(height: 22),
-              const Text(
-                'My posts',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppPalette.textPrimary,
+              const SizedBox(height: AppSpace.xl),
+              Container(
+                decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _shortcut(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Wallet',
+                      trailing: me == null ? null : '₹${me.credits}',
+                      onTap: () => _open(const WalletDetailsScreen()),
+                    ),
+                    _shortcutDivider(),
+                    _shortcut(
+                      icon: Icons.history_rounded,
+                      title: 'Call history',
+                      onTap: () => _open(const CallHistoryScreen()),
+                    ),
+                    _shortcutDivider(),
+                    _shortcut(
+                      icon: Icons.favorite_border_rounded,
+                      title: 'Saved listeners',
+                      background: const Color(0xFFFDE8EE),
+                      foreground: AppPalette.rose,
+                      onTap: () => _open(const SavedListenersScreen()),
+                    ),
+                    _shortcutDivider(),
+                    _shortcut(
+                      icon: Icons.help_outline_rounded,
+                      title: 'Help and support',
+                      background: AppPalette.lavender,
+                      foreground: const Color(0xFF6650B0),
+                      onTap: () => _open(const HelpSupportScreen()),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.xxl),
+              const Text('My posts', style: AppType.h2),
+              const SizedBox(height: AppSpace.md),
               _myPostsGrid(),
             ],
           );
         },
       ),
+    );
+  }
+
+  Widget _shortcut({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    String? trailing,
+    Color background = AppPalette.blueTint,
+    Color foreground = AppPalette.blue,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Container(
+              width: AppSize.iconTile,
+              height: AppSize.iconTile,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+              ),
+              child: Icon(icon, size: 20, color: foreground),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Text(title, style: AppType.title)),
+            if (trailing != null)
+              Text(
+                trailing,
+                style: AppType.title.copyWith(color: AppPalette.blue),
+              ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppPalette.textMuted, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _shortcutDivider() {
+    return const Divider(
+      height: 1,
+      indent: 70,
+      endIndent: 16,
+      color: AppPalette.divider,
     );
   }
 
@@ -1074,20 +1263,10 @@ class _MePageState extends State<_MePage> {
         children: [
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppPalette.textPrimary,
-            ),
+            style: AppType.numeral.copyWith(fontSize: 20),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppPalette.textSecondary,
-            ),
-          ),
+          Text(label, style: AppType.caption),
         ],
       ),
     );
@@ -1095,7 +1274,7 @@ class _MePageState extends State<_MePage> {
 
   Widget _statDivider() {
     return Container(
-      width: 0.5,
+      width: 1,
       height: 30,
       color: AppPalette.divider,
     );
@@ -1122,18 +1301,43 @@ class _MePageState extends State<_MePage> {
         if (posts.isEmpty) {
           return Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(22),
-            decoration: AppPalette.cardDecoration(radius: 16),
-            child: const Text(
-              "You haven't posted yet.\n"
-              'Share something from Home to see it here.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+            child: Column(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: const BoxDecoration(
+                    color: AppPalette.blueTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: AppPalette.blue,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text('No posts yet', style: AppType.title),
+                const SizedBox(height: 4),
+                const Text(
+                  'Share a thought or a photo so people can get to know you.',
+                  textAlign: TextAlign.center,
+                  style: AppType.bodySmall,
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      _open(const ProfileScreen(openComposer: true)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, AppSize.buttonSmall),
+                    shape: const StadiumBorder(),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Create a post'),
+                ),
+              ],
             ),
           );
         }
@@ -1215,16 +1419,19 @@ class _ChatsPageState extends State<_ChatsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            color: AppPalette.card,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: const Text(
-              'Chats',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: AppPalette.textPrimary,
-              ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+                AppSpace.gutter, 14, AppSpace.gutter, AppSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Chats', style: AppType.h1),
+                SizedBox(height: 2),
+                Text(
+                  'Your conversations with listeners.',
+                  style: AppType.bodySmall,
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -1251,15 +1458,37 @@ class _ChatsPageState extends State<_ChatsPage> {
                             _str(s['listenerId']).isNotEmpty)
                         .toList();
                 if (sessions.isEmpty) {
-                  return const _DiscoverMessage(
-                    "No chats yet 🌙\n"
-                    "Start one from a listener's profile.",
+                  return const _EmptyState(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: 'No chats yet',
+                    body: "Open a listener's profile and tap Chat to "
+                        'start your first conversation.',
                   );
                 }
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  itemCount: sessions.length,
-                  itemBuilder: (context, i) => _chatRow(sessions[i]),
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpace.gutter, 4, AppSpace.gutter, 24),
+                  children: [
+                    Container(
+                      decoration:
+                          AppPalette.cardDecoration(radius: AppRadius.card),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final (i, session) in sessions.indexed) ...[
+                            if (i > 0)
+                              const Divider(
+                                height: 1,
+                                indent: 82,
+                                endIndent: 16,
+                                color: AppPalette.divider,
+                              ),
+                            _chatRow(session),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -1284,44 +1513,63 @@ class _ChatsPageState extends State<_ChatsPage> {
       builder: (context, snap) {
         final other = snap.data;
         final name = other?.safeDisplayName ?? 'Someone';
+        final hasUnread = unread > 0;
+        final online = other?.isAvailable == true && other?.isOnCall == false;
+        final rawAt = s['lastMessageAtMs'] ?? s['updatedAtMs'];
+        final when = rawAt is num ? RelativeTime.format(rawAt.toInt()) : '';
         return InkWell(
           onTap: () => _openChat(s, other),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppPalette.divider, width: 0.5),
-              ),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Row(
               children: [
-                _Avatar(
-                  initials: _initialsFromName(name),
-                  photoUrl: other?.photoURL,
-                  size: 46,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Avatar(
+                      initials: _initialsFromName(name),
+                      photoUrl: other?.photoURL,
+                      size: 52,
+                    ),
+                    if (online)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: AppPalette.online,
+                            shape: BoxShape.circle,
+                            border:
+                                Border.all(color: AppPalette.card, width: 2.5),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Expanded(
+                          Flexible(
                             child: Text(
                               name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppPalette.textPrimary,
+                              style: AppType.title.copyWith(
+                                fontWeight: hasUnread
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
                               ),
                             ),
                           ),
                           if (wantsCall)
                             Container(
-                              margin: const EdgeInsets.only(left: 6),
+                              margin: const EdgeInsets.only(left: 8),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
@@ -1329,9 +1577,9 @@ class _ChatsPageState extends State<_ChatsPage> {
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: const Text(
-                                'wants to call',
+                                'Wants to call',
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: AppPalette.blue,
                                 ),
@@ -1339,38 +1587,58 @@ class _ChatsPageState extends State<_ChatsPage> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
-                        lastMessage.isEmpty ? 'Say hi 👋' : lastMessage,
+                        lastMessage.isEmpty ? 'Say hello' : lastMessage,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppPalette.textSecondary,
+                        style: AppType.bodySmall.copyWith(
+                          color: hasUnread
+                              ? AppPalette.textPrimary
+                              : AppPalette.textSecondary,
+                          fontWeight:
+                              hasUnread ? FontWeight.w500 : FontWeight.w400,
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (unread > 0)
-                  Container(
-                    margin: const EdgeInsets.only(left: 8),
-                    width: 20,
-                    height: 20,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppPalette.blue,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '$unread',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (when.isNotEmpty)
+                      Text(
+                        when,
+                        style: AppType.caption.copyWith(
+                          color: hasUnread
+                              ? AppPalette.blue
+                              : AppPalette.textMuted,
+                        ),
                       ),
-                    ),
-                  ),
+                    if (hasUnread) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 22),
+                        height: 22,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppPalette.blue,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          unread > 99 ? '99+' : '$unread',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),
@@ -1436,27 +1704,20 @@ class _CallPageState extends State<_CallPage> {
                 builder: (context, histSnap) {
                   final history = histSnap.data ?? const <CallHistoryItem>[];
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpace.gutter, 14, AppSpace.gutter, 28),
                     children: [
-                      const Text(
-                        'Talk',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppPalette.textPrimary,
-                        ),
-                      ),
+                      const Text('Talk', style: AppType.h1),
                       const SizedBox(height: 2),
                       const Text(
-                        'Your call hub — track paid & earned minutes.',
-                        style: TextStyle(
-                            fontSize: 13, color: AppPalette.textSecondary),
+                        'Call people you follow and see your past calls.',
+                        style: AppType.bodySmall,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.lg),
                       _weekCards(history),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: AppSpace.xxl),
                       _onlineSection(me, listeners),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.xxl),
                       _historySection(history),
                     ],
                   );
@@ -1488,78 +1749,102 @@ class _CallPageState extends State<_CallPage> {
       }
     }
     final paidMinutes = paidSeconds ~/ 60;
-    return Row(
-      children: [
-        Expanded(
-          child: _summaryCard(
-            'Paid this week',
-            '₹$paid',
-            '$paidMinutes ${paidMinutes == 1 ? 'minute' : 'minutes'}',
-            Icons.call_made_rounded,
-            AppPalette.blue,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _summaryCard(
-            'Earned this week',
-            '₹$earned',
-            '$earnedCalls listener ${earnedCalls == 1 ? 'call' : 'calls'}',
-            Icons.call_received_rounded,
-            AppPalette.online,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _summaryCard(
-      String label, String value, String sub, IconData icon, Color color) {
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: AppPalette.cardDecoration(radius: 16),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E8A70), AppPalette.blue, Color(0xFF0A3A31)],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.blue.withValues(alpha: 0.24),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
           Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: color,
+            'THIS WEEK',
+            style: AppType.overline.copyWith(
+              color: Colors.white.withValues(alpha: 0.72),
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            sub,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: AppPalette.textMuted,
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _summaryStat(
+                    'Paid',
+                    '₹$paid',
+                    '$paidMinutes ${paidMinutes == 1 ? 'minute' : 'minutes'}',
+                    Icons.call_made_rounded,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+                Expanded(
+                  child: _summaryStat(
+                    'Earned',
+                    '₹$earned',
+                    '$earnedCalls ${earnedCalls == 1 ? 'call' : 'calls'} '
+                        'as listener',
+                    Icons.call_received_rounded,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _summaryStat(String label, String value, String sub, IconData icon) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.82)),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Colors.white.withValues(alpha: 0.82),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.numeral.copyWith(fontSize: 28, color: Colors.white),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          sub,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.white.withValues(alpha: 0.72),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1576,18 +1861,11 @@ class _CallPageState extends State<_CallPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Online now',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppPalette.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 3),
+        const Text('Online now', style: AppType.h2),
+        const SizedBox(height: 2),
         const Text(
           'People you follow who can talk right now.',
-          style: TextStyle(fontSize: 13, color: AppPalette.textSecondary),
+          style: AppType.bodySmall,
         ),
         const SizedBox(height: 12),
         if (me == null)
@@ -1625,8 +1903,8 @@ class _CallPageState extends State<_CallPage> {
   Widget _onlineTile(AppUserModel me, AppUserModel u) {
     final rate = u.listenerRate > 0 ? u.listenerRate : 5;
     return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: AppPalette.cardDecoration(radius: 16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
       child: Row(
         children: [
           GestureDetector(
@@ -1637,7 +1915,7 @@ class _CallPageState extends State<_CallPage> {
                 _Avatar(
                   initials: _initialsFromName(u.safeDisplayName),
                   photoUrl: u.photoURL,
-                  size: 44,
+                  size: 48,
                 ),
                 Positioned(
                   right: 0,
@@ -1655,7 +1933,7 @@ class _CallPageState extends State<_CallPage> {
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1664,22 +1942,22 @@ class _CallPageState extends State<_CallPage> {
                   u.safeDisplayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.textPrimary,
-                  ),
+                  style: AppType.title,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  u.topics.isNotEmpty
-                      ? '₹$rate/min · ${u.topics.first}'
-                      : '₹$rate/min',
+                  u.topics.isNotEmpty ? u.topics.first : 'Available to talk',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: AppType.bodySmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '₹$rate/min',
                   style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppPalette.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppPalette.blue,
                   ),
                 ),
               ],
@@ -1691,16 +1969,14 @@ class _CallPageState extends State<_CallPage> {
             style: FilledButton.styleFrom(
               backgroundColor: AppPalette.blue,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              minimumSize: const Size(0, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              shape: const StadiumBorder(),
+              minimumSize: const Size(0, AppSize.buttonSmall),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            icon: const Icon(Icons.call_rounded, size: 16),
+            icon: const Icon(Icons.call_rounded, size: 18),
             label: const Text('Call',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
         ],
       ),
@@ -1728,15 +2004,8 @@ class _CallPageState extends State<_CallPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Call history',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppPalette.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 10),
+        const Text('Call history', style: AppType.h2),
+        const SizedBox(height: AppSpace.md),
         Row(
           children: [
             _filterTab('All', _CallHistoryFilter.all),
@@ -1751,7 +2020,7 @@ class _CallPageState extends State<_CallPage> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
-            decoration: AppPalette.cardDecoration(radius: 16),
+            decoration: AppPalette.cardDecoration(radius: AppRadius.card),
             child: const Text(
               'No calls to show here yet.',
               textAlign: TextAlign.center,
@@ -1763,10 +2032,24 @@ class _CallPageState extends State<_CallPage> {
             ),
           )
         else
-          ...filtered.take(40).map((it) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _historyTile(it),
-              )),
+          Container(
+            decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                for (final (i, it) in filtered.take(40).indexed) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      indent: 74,
+                      endIndent: 16,
+                      color: AppPalette.divider,
+                    ),
+                  _historyTile(it),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -1776,16 +2059,19 @@ class _CallPageState extends State<_CallPage> {
     return GestureDetector(
       onTap: () => setState(() => _filter = value),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? AppPalette.blue : AppPalette.feedBg,
+          color: selected ? AppPalette.blue : AppPalette.card,
           borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppPalette.blue : AppPalette.border,
+          ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? Colors.white : AppPalette.textSecondary,
           ),
         ),
@@ -1803,13 +2089,12 @@ class _CallPageState extends State<_CallPage> {
         ? AppPalette.textMuted
         : (earned ? AppPalette.online : AppPalette.blue);
     final name = it.name.trim().isEmpty ? 'Someone' : it.name.trim();
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: AppPalette.cardDecoration(radius: 16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
-          _Avatar(initials: _initialsFromName(name), size: 42),
-          const SizedBox(width: 10),
+          _Avatar(initials: _initialsFromName(name), size: 44),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1818,19 +2103,15 @@ class _CallPageState extends State<_CallPage> {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppPalette.textPrimary,
-                  ),
+                  style: AppType.title,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${RelativeTime.format(it.endedAtMs)} · ${_dur(it.seconds)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppPalette.textSecondary,
-                  ),
+                  it.wasAnswered
+                      ? '${RelativeTime.format(it.endedAtMs)} · '
+                          '${_dur(it.seconds)}'
+                      : '${RelativeTime.format(it.endedAtMs)} · No answer',
+                  style: AppType.bodySmall,
                 ),
               ],
             ),
@@ -1842,9 +2123,10 @@ class _CallPageState extends State<_CallPage> {
               Text(
                 hasAmount ? '₹${it.amount}' : '—',
                 style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: hasAmount ? tagColor : AppPalette.textMuted,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color:
+                      hasAmount ? AppPalette.textPrimary : AppPalette.textMuted,
                 ),
               ),
               const SizedBox(height: 3),
@@ -1857,8 +2139,8 @@ class _CallPageState extends State<_CallPage> {
                 child: Text(
                   tagLabel,
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                     color: tagColor,
                   ),
                 ),
@@ -1940,8 +2222,8 @@ class _FeedPageState extends State<_FeedPage> {
               'Your Home is quiet 🌙',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
                 color: AppPalette.textPrimary,
               ),
             ),
@@ -2018,12 +2300,15 @@ class _FeedPageState extends State<_FeedPage> {
                     final visible = all
                         .where((p) => following.contains(p.ownerId))
                         .toList(growable: false);
-                    final stories = me == null
-                        ? const SizedBox.shrink()
-                        : _storyCircles(me);
+                    final stories =
+                        me == null ? const SizedBox.shrink() : _topSection(me);
                     if (visible.isEmpty) {
-                      return Column(
-                        children: [stories, Expanded(child: _emptyFeed())],
+                      return ListView(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        children: [
+                          stories,
+                          SizedBox(height: 340, child: _emptyFeed()),
+                        ],
                       );
                     }
                     return ListView.builder(
@@ -2052,66 +2337,187 @@ class _FeedPageState extends State<_FeedPage> {
   }
 
   Widget _header(AppUserModel? me) {
-    final name = me?.safeDisplayName ?? '';
-    return Container(
-      color: AppPalette.card,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.gutter, 10, 12, 6),
+      child: Row(
         children: [
-          Row(
+          const FriendifyMark(size: 30),
+          const SizedBox(width: 9),
+          const Expanded(
+            child: Text(
+              'Friendify',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+                color: AppPalette.textPrimary,
+              ),
+            ),
+          ),
+          _NotificationsBell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const NotificationsCenterScreen(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Everything above the posts: greeting, the "find a listener" card, the
+  /// composer and the people row. Scrolls with the feed.
+  Widget _topSection(AppUserModel me) {
+    final name = me.safeDisplayName;
+    final firstName = name.trim().split(RegExp(r'\s+')).first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpace.gutter, 10, AppSpace.gutter, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(
-                child: Text(
-                  'friendify',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                    color: AppPalette.blue,
-                  ),
-                ),
+              Text(
+                firstName.isEmpty ? 'Welcome' : 'Hi, $firstName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.h1,
               ),
-              _NotificationsBell(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const NotificationsCenterScreen(),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 2),
+              const Text('How are you feeling today?', style: AppType.body),
+              const SizedBox(height: AppSpace.lg),
+              _talkCard(),
+              const SizedBox(height: AppSpace.lg),
+              _composerRow(me),
             ],
           ),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: _openComposer,
-            borderRadius: BorderRadius.circular(999),
-            child: Row(
+        ),
+        const SizedBox(height: AppSpace.xl),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppSpace.gutter),
+          child: Text('YOUR PEOPLE', style: AppType.overline),
+        ),
+        _storyCircles(me),
+      ],
+    );
+  }
+
+  Widget _talkCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E8A70), AppPalette.blue, Color(0xFF0A3A31)],
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.blue.withValues(alpha: 0.24),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Avatar(
-                  initials: _initialsFromName(name.isEmpty ? 'U' : name),
-                  photoUrl: me?.photoURL,
-                  size: 38,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppPalette.feedBg,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      "Share what's on your mind…",
-                      style:
-                          TextStyle(fontSize: 13, color: AppPalette.textMuted),
-                    ),
+                const Text(
+                  'Need someone to talk to?',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Find a listener who understands.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: Colors.white.withValues(alpha: 0.82),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: widget.onGoToExplore,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppPalette.blue,
+                    minimumSize: const Size(0, AppSize.buttonSmall),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text('Find a listener'),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 12),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.graphic_eq_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _composerRow(AppUserModel me) {
+    final name = me.safeDisplayName;
+    return InkWell(
+      onTap: _openComposer,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+        decoration: BoxDecoration(
+          color: AppPalette.card,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          boxShadow: AppPalette.cardShadow,
+        ),
+        child: Row(
+          children: [
+            _Avatar(
+              initials: _initialsFromName(name.isEmpty ? 'U' : name),
+              photoUrl: me.photoURL,
+              size: 36,
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                "Share what's on your mind…",
+                style: TextStyle(fontSize: 14, color: AppPalette.textMuted),
+              ),
+            ),
+            const Icon(
+              Icons.add_photo_alternate_outlined,
+              size: 20,
+              color: AppPalette.blue,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2123,14 +2529,13 @@ class _FeedPageState extends State<_FeedPage> {
     final following =
         me.following.where((u) => u.trim().isNotEmpty).toList(growable: false);
     return Container(
-      color: AppPalette.card,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
       child: SizedBox(
         height: 86,
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           children: [
             _storyBubble(
               name: 'You',
@@ -2242,7 +2647,7 @@ class _FeedPageState extends State<_FeedPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: AppPalette.textSecondary,
                 ),
               ),
@@ -2273,8 +2678,8 @@ class _LevelBadge extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
           color: AppPalette.blue,
         ),
       ),
@@ -2346,8 +2751,9 @@ class _FeedPostCardState extends State<_FeedPostCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      decoration: AppPalette.cardDecoration(radius: 16),
+      margin: const EdgeInsets.fromLTRB(
+          AppSpace.gutter, 0, AppSpace.gutter, AppSpace.lg),
+      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2493,8 +2899,8 @@ class _FeedPostCardState extends State<_FeedPostCard> {
                           Text(
                             '${_post.likeCount}',
                             style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
                               color: AppPalette.textSecondary,
                             ),
                           ),
@@ -2549,7 +2955,7 @@ class _Avatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: const BoxDecoration(
-        color: Color(0xFFDCE7FA),
+        color: Color(0xFFE2F1EB),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -2620,8 +3026,8 @@ class _NotificationsBellState extends State<_NotificationsBell> {
                           child: Text(
                             unread > 99 ? '99+' : '$unread',
                             style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
                           ),

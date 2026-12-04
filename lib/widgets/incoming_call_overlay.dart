@@ -493,7 +493,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
       child: Text(
         text,
         style: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: chipFg,
         ),
       ),
@@ -611,7 +611,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                               : 'S',
                           style: const TextStyle(
                             fontSize: 32,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
                         ),
@@ -621,7 +621,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                         'Incoming call',
                         style: TextStyle(
                           fontSize: 24,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
                       ),
@@ -629,8 +629,8 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                       Text(
                         safeCallerName,
                         style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                           color: AppPalette.callAccent,
                         ),
                         textAlign: TextAlign.center,
@@ -659,7 +659,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.18),
                           ),
@@ -669,7 +669,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                             Text(
                               'Quick decision needed',
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w600,
                                 fontSize: 16,
                                 color: Colors.white,
                               ),
@@ -741,7 +741,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppPalette.callAccent,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 6),
