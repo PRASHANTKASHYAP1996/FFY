@@ -97,6 +97,20 @@ ThemeData previewTheme() {
         borderSide: const BorderSide(color: AppPalette.blue, width: 1.4),
       ),
     ),
+    appBarTheme: const AppBarTheme(
+      centerTitle: true,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: AppPalette.card,
+      foregroundColor: AppPalette.textPrimary,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+        fontFamily: previewFontFamily,
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: AppPalette.textPrimary,
+      ),
+    ),
     listTileTheme: const ListTileThemeData(
       dense: true,
       contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 2),

@@ -19,6 +19,7 @@ import 'caller_waiting_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'crisis_help_screen.dart';
 import 'voice_call_screen.dart';
+import 'wallet_details_screen.dart';
 
 String _listenerProfileSafeName(AppUserModel user) {
   final name = user.displayName.trim();
@@ -362,6 +363,14 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     }
 
     return '';
+  }
+
+  Future<void> _openWallet() async {
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const WalletDetailsScreen()),
+    );
   }
 
   Future<void> _openHelp() async {
@@ -1402,6 +1411,17 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                     : callReadiness.label;
     final canUseProfileActions =
         !isMyOwnProfile && !_hasAnyActionRunning() && !_hasBlockingCallState;
+    // When a call is not possible yet, the button leads to the next step
+    // instead of sitting there disabled.
+    final askInChat = !canCall &&
+        !callWorking &&
+        !safetyBlocked &&
+        canRequestAccess &&
+        callReadiness.reason == 'call_access_not_accepted';
+    final needsMoney = !canCall &&
+        !callWorking &&
+        callReadiness.reason == 'insufficient_credits';
+    final firstName = user.displayName.trim().split(' ').first;
 
     return Stack(
       children: [
@@ -1596,7 +1616,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       ],
                     ),
                   ],
-                  if (!isMyOwnProfile) ...[
+                  if (!isMyOwnProfile && !askInChat) ...[
                     const SizedBox(height: 4),
                     Center(
                       child: TextButton.icon(
@@ -1636,7 +1656,42 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (!canCall && callReadiness.message.isNotEmpty) ...[
+                      if (askInChat) ...[
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              '${firstName.isEmpty ? 'This listener' : firstName}'
+                              ' accepts calls in chat first.',
+                              style: const TextStyle(
+                                color: AppPalette.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            TextButton(
+                              key: const ValueKey('profile_how_calling_works'),
+                              onPressed: _showHowCallingWorks,
+                              style: TextButton.styleFrom(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 6),
+                                minimumSize: const Size(0, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'How it works',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                      ] else if (!canCall &&
+                          callReadiness.message.isNotEmpty) ...[
                         Text(
                           callReadiness.message,
                           textAlign: TextAlign.center,
@@ -1682,11 +1737,19 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                                     visibleRate: visibleRate,
                                     session: effectiveSession,
                                   )
-                              : null,
+                              : askInChat
+                                  ? () => _openChat(me: me, user: user)
+                                  : needsMoney
+                                      ? _openWallet
+                                      : null,
                           child: Text(
                             canCall && !callWorking
                                 ? 'Start Session · ₹$visibleRate/min'
-                                : '$callCtaLabel · ₹$visibleRate/min',
+                                : askInChat
+                                    ? 'Ask for a call in chat · ₹$visibleRate/min'
+                                    : needsMoney
+                                        ? 'Add money to call · ₹$visibleRate/min'
+                                        : '$callCtaLabel · ₹$visibleRate/min',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,

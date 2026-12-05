@@ -95,7 +95,8 @@ void main() {
     'how_calling_works',
     () => const ListenerProfileScreen(listenerId: 'l-meera'),
     size: const Size(390, 1300),
-    after: (tester) async => tester.tap(find.text('How calling works')),
+    after: (tester) async =>
+        tester.tap(find.byKey(const ValueKey('profile_how_calling_works'))),
   );
   screen(
     'logout_confirm',
@@ -154,6 +155,8 @@ void main() {
   screen('blocked_users', () => const BlockedUsersScreen());
   screen('notifications', () => const NotificationsCenterScreen());
   screen('earnings', () => const EarningsScreen());
+  screen('earnings_full', () => const EarningsScreen(),
+      size: const Size(390, 1300));
   screen('chat', () {
     ChatConversationScreen.debugFirestore =
         FakeFirestore(messages: sampleMessages.reversed.toList());

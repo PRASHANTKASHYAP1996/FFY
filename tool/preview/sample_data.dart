@@ -152,8 +152,8 @@ class _PreviewUserRepository extends UserRepository {
   }
 
   @override
-  Stream<AppUserModel?> watchMe() => Stream<AppUserModel?>.value(
-      previewMeReceivesCalls
+  Stream<AppUserModel?> watchMe() =>
+      Stream<AppUserModel?>.value(previewMeReceivesCalls
           ? sampleMe.copyWith(isListener: true, isAvailable: true)
           : sampleMe);
 
@@ -193,8 +193,26 @@ class _PreviewCallRepository extends CallRepository {
   _PreviewCallRepository() : super.forTesting();
 
   @override
-  Stream<Map<String, dynamic>> watchChatSessionForListener(String listenerId) =>
-      Stream<Map<String, dynamic>>.value(const <String, dynamic>{});
+  Stream<Map<String, dynamic>> watchChatSessionForListener(String listenerId) {
+    // Same shape the real repository emits when no chat exists yet.
+    final ids = <String>[sampleMyUid, listenerId]..sort();
+    final id =
+        chatSessionIdForPair(speakerId: sampleMyUid, listenerId: listenerId);
+    return Stream<Map<String, dynamic>>.value(<String, dynamic>{
+      FirestorePaths.fieldChatSessionId: id,
+      FirestorePaths.fieldSpeakerId: ids[0],
+      FirestorePaths.fieldListenerId: ids[1],
+      FirestorePaths.fieldPairUserA: ids[0],
+      FirestorePaths.fieldPairUserB: ids[1],
+      FirestorePaths.fieldParticipantIds: ids,
+      FirestorePaths.fieldPairKey: id,
+      FirestorePaths.fieldActualListenerId: listenerId,
+      FirestorePaths.fieldChatStatus: FirestorePaths.chatStatusNone,
+      FirestorePaths.fieldCallAllowed: false,
+      FirestorePaths.fieldSpeakerBlocked: false,
+      FirestorePaths.fieldListenerBlocked: false,
+    });
+  }
 
   @override
   Stream<List<Map<String, dynamic>>> watchCurrentUserChatSessions({
@@ -330,11 +348,11 @@ class _PreviewSocialRepository extends SocialRepository {
   @override
   Stream<List<SocialNotificationModel>> watchNotifications({int limit = 60}) {
     return Stream<List<SocialNotificationModel>>.value([
-      _note('n1', 'follow', sampleListeners[0], 'started following you', 1,
+      _note('n1', 'post_comment', sampleListeners[0],
+          'This really helped me today.', 1,
           read: false),
-      _note('n2', 'like', sampleListeners[1], 'liked your post', 4,
-          read: false),
-      _note('n3', 'follow', sampleListeners[2], 'started following you', 30),
+      _note('n2', 'post_like', sampleListeners[1], '', 4, read: false),
+      _note('n3', 'post_share', sampleListeners[2], '', 30),
     ]);
   }
 

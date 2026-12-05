@@ -740,15 +740,14 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     }
   }
 
-  String _walletDisplayAmount(int amount, {bool decimals = false}) {
+  String _walletDisplayAmount(int amount) {
     final raw = amount.abs().toString();
     final grouped = raw.replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
       (_) => ',',
     );
     final prefix = amount < 0 ? '-' : '';
-    final suffix = decimals ? '.00' : '';
-    return '$prefix\u20B9 $grouped$suffix';
+    return '$prefix\u20B9$grouped';
   }
 
   Widget _walletBalanceCard({
@@ -806,7 +805,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              _walletDisplayAmount(totalCredits, decimals: true),
+              _walletDisplayAmount(totalCredits),
               style: AppType.numeral.copyWith(
                 fontSize: 36,
                 color: Colors.white,

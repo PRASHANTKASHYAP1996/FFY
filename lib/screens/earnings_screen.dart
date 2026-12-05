@@ -275,51 +275,6 @@ class EarningsScreen extends StatelessWidget {
     );
   }
 
-  Widget _summaryChip(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: AppPalette.blueTint,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: AppPalette.blue.withValues(alpha: 0.22),
-        ),
-      ),
-      child: Text(
-        '$label: $value',
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          color: AppPalette.blue,
-        ),
-      ),
-    );
-  }
-
-  Widget _noticeChip(
-    String text, {
-    Color? bg,
-    Color? fg,
-  }) {
-    final chipBg = bg ?? AppPalette.feedBg;
-    final chipFg = fg ?? AppPalette.textSecondary;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: chipBg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: chipFg.withValues(alpha: 0.24)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: chipFg,
-        ),
-      ),
-    );
-  }
-
   Widget _callCard(CallModel call) {
     final callerName =
         call.callerName.trim().isEmpty ? 'Unknown' : call.callerName.trim();
@@ -481,16 +436,16 @@ class EarningsScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              _summaryChip(
-                                  'Ended calls', '${endedCalls.length}'),
-                              _summaryChip('Paid calls', '$paidCalls'),
-                              _summaryChip('Free calls', '$freeCalls'),
-                              _summaryChip('Settled', '$settledCalls'),
-                            ],
+                          Text(
+                            endedCalls.isEmpty
+                                ? 'No calls yet. Turn on Receive calls to earn.'
+                                : '${endedCalls.length} calls · $paidCalls paid'
+                                    ' · $freeCalls free · $settledCalls settled',
+                            style: const TextStyle(
+                              color: AppPalette.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
@@ -499,25 +454,6 @@ class EarningsScreen extends StatelessWidget {
                         title: 'Withdrawals',
                         subtitle: 'How to take your earnings out.',
                         children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              _noticeChip(
-                                'Withdrawal requests',
-                                bg: const Color(0xFFF59E0B)
-                                    .withValues(alpha: 0.14),
-                                fg: const Color(0xFFB45309),
-                              ),
-                              _noticeChip(
-                                'Processing may vary',
-                                bg: const Color(0xFFDC2626)
-                                    .withValues(alpha: 0.12),
-                                fg: const Color(0xFFDC2626),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
                           const Text(
                             'Withdrawal requests are handled by Friendify '
                             'support. Processing times can vary.',
