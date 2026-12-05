@@ -811,6 +811,23 @@ class UserRepository {
     return FirestoreService.setListenerRate(value);
   }
 
+  /// Whether [me] can get calls right now. Everyone can talk and listen;
+  /// this is the one on/off switch people use when they are busy.
+  static bool receivesCalls(AppUserModel me) =>
+      me.isListener && me.isAvailable && !me.onlyChatMode;
+
+  /// On: listen and earn. Off: no incoming calls; calling out and chatting
+  /// keep working.
+  Future<void> setReceiveCalls(bool value, AppUserModel me) async {
+    if (!value) {
+      await setAvailability(false);
+      return;
+    }
+    await setListenerMode(true);
+    if (me.onlyChatMode) await setOnlyChatMode(false);
+    if (me.listenerRate <= 0) await setListenerRate(5);
+  }
+
   Future<void> followUser(String userId) {
     final safeUserId = userId.trim();
     if (safeUserId.isEmpty || safeUserId == myUidOrNull) {

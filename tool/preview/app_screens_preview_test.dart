@@ -191,6 +191,11 @@ void main() {
     return const RedesignShell();
   });
   screen('home_feed', () => const RedesignShell());
+  screen('home_calls_on', () {
+    previewMeReceivesCalls = true;
+    addTearDown(() => previewMeReceivesCalls = false);
+    return const RedesignShell();
+  });
   screen('home_feed_full', () => const RedesignShell(),
       size: const Size(390, 1500));
   for (final tab in const ['Explore', 'Talk', 'You']) {

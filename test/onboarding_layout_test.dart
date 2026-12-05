@@ -9,7 +9,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  testWidgets('OnboardingScreen stays scroll-safe on compact screens', (
+  testWidgets('Welcome screen fits compact screens without overflow', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 568);
@@ -23,13 +23,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('I already have an account'), findsOneWidget);
   });
 }

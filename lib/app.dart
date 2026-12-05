@@ -8,6 +8,7 @@ import 'repositories/user_repository.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/quick_setup_screen.dart';
 import 'services/app_log.dart';
 import 'widgets/offline_banner.dart';
 import 'shared/models/app_user_model.dart';
@@ -433,6 +434,8 @@ class _SignedInGate extends StatefulWidget {
 }
 
 class _SignedInGateState extends State<_SignedInGate> {
+  /// Null while loading; true right after sign up until Quick setup is done.
+  bool? _setupPending;
   bool _repairAttempted = false;
   bool _repairingProfile = false;
   Object? _repairError;
@@ -477,6 +480,16 @@ class _SignedInGateState extends State<_SignedInGate> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    QuickSetupScreen.isPending().then((pending) {
+      if (mounted) setState(() => _setupPending = pending);
+    }).catchError((_) {
+      if (mounted) setState(() => _setupPending = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return StreamBuilder<AppUserModel?>(
       stream: UserRepository.instance.watchMe(),
@@ -501,6 +514,16 @@ class _SignedInGateState extends State<_SignedInGate> {
 
           _queueProfileRepair();
           return const _FullScreenLoader(message: 'Finishing your profile...');
+        }
+
+        if (_setupPending == null) {
+          return const _FullScreenLoader(message: 'Loading your account...');
+        }
+        if (_setupPending == true) {
+          return QuickSetupScreen(
+            me: me,
+            onDone: () => setState(() => _setupPending = false),
+          );
         }
 
         return const MainShellScreen();

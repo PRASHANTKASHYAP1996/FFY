@@ -69,22 +69,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     if (mounted && nav.canPop()) nav.pop();
   }
 
-  Future<void> _setAvailability(bool value) =>
-      _applySwitch(() => UserRepository.instance.setAvailability(value));
-
-  /// Anyone can switch listener mode on or off at any time. Turning it on
-  /// gives a default rate if none was ever set, so the profile is callable.
-  Future<void> _setListenerMode(bool value, AppUserModel me) {
-    return _applySwitch(() async {
-      await UserRepository.instance.setListenerMode(value);
-      if (value && me.listenerRate <= 0) {
-        await UserRepository.instance.setListenerRate(5);
-      }
-    });
-  }
-
-  Future<void> _setVoiceCalls(bool enabled) =>
-      _applySwitch(() => UserRepository.instance.setOnlyChatMode(!enabled));
+  /// Everyone can talk and listen. This one switch decides whether calls
+  /// can come in: on to listen and earn, off when busy. Making calls and
+  /// chatting work either way.
+  Future<void> _setReceiveCalls(bool value, AppUserModel me) =>
+      _applySwitch(() => UserRepository.instance.setReceiveCalls(value, me));
 
   Future<void> _applySwitch(Future<void> Function() action) async {
     if (_availabilityBusy) return;
@@ -249,37 +238,16 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       builder: (context, snap) {
         final me = snap.data;
         if (me == null) return const SizedBox.shrink();
-        return Column(
-          children: [
-            _switchRow(
-              icon: Icons.hearing_rounded,
-              title: 'Listener mode',
-              sub: me.isListener
-                  ? 'People can find you and ask to call you'
-                  : 'Turn on to listen to others and earn',
-              value: me.isListener,
-              onChanged: (v) => _setListenerMode(v, me),
-            ),
-            if (me.isListener)
-              _switchRow(
-                icon: Icons.podcasts_rounded,
-                title: 'Available for calls',
-                sub: me.isAvailable
-                    ? 'You are shown as available now'
-                    : 'You are shown as away',
-                value: me.isAvailable,
-                onChanged: _setAvailability,
-              ),
-            _switchRow(
-              icon: Icons.call_outlined,
-              title: 'Voice calls',
-              sub: me.onlyChatMode
-                  ? 'Off. You are in chat-only mode'
-                  : 'On. Turn off to use chat only',
-              value: !me.onlyChatMode,
-              onChanged: _setVoiceCalls,
-            ),
-          ],
+        final receiving = UserRepository.receivesCalls(me);
+        final rate = me.listenerRate > 0 ? me.listenerRate : 5;
+        return _switchRow(
+          icon: Icons.phone_in_talk_rounded,
+          title: 'Receive calls',
+          sub: receiving
+              ? 'On. People can call you, you earn ₹$rate/min'
+              : 'Off. No incoming calls. You can still call and chat',
+          value: receiving,
+          onChanged: (v) => _setReceiveCalls(v, me),
         );
       },
     );

@@ -152,7 +152,10 @@ class _PreviewUserRepository extends UserRepository {
   }
 
   @override
-  Stream<AppUserModel?> watchMe() => Stream<AppUserModel?>.value(sampleMe);
+  Stream<AppUserModel?> watchMe() => Stream<AppUserModel?>.value(
+      previewMeReceivesCalls
+          ? sampleMe.copyWith(isListener: true, isAvailable: true)
+          : sampleMe);
 
   @override
   Future<AppUserModel?> getMe() async => sampleMe;
@@ -251,6 +254,9 @@ class _PreviewCallRepository extends CallRepository {
   Future<List<CallModel>> fetchRecentCalls({int limit = 50}) async =>
       const <CallModel>[];
 }
+
+/// When true the signed-in sample user has Receive calls switched on.
+bool previewMeReceivesCalls = false;
 
 /// When true the Home feed preview shows no posts (empty state).
 bool previewEmptyFeed = false;

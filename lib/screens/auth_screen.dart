@@ -1,10 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/constants/legal_links.dart';
 import '../core/theme/app_palette.dart';
 import '../repositories/user_repository.dart';
 import '../core/theme/app_spacing.dart';
@@ -13,6 +11,7 @@ import '../widgets/friendify_mark.dart';
 import '../widgets/ui/app_ui.dart';
 import 'crisis_help_screen.dart';
 import 'legal_policy_screen.dart';
+import 'quick_setup_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -21,6 +20,13 @@ class AuthScreen extends StatefulWidget {
 
   static void clearNextFormOnOpen() {
     _clearFormOnNextBuild = true;
+  }
+
+  static bool _openInSignUp = false;
+
+  /// Welcome screen choice: open on Sign up or on Log in.
+  static void openNextIn({required bool signUp}) {
+    _openInSignUp = signUp;
   }
 
   @override
@@ -58,6 +64,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool isLogin = true;
   bool loading = false;
   bool _obscurePassword = true;
+
+  /// Short phone: drop secondary text so the screen fits without scrolling.
+  bool _compact = false;
   String? error;
 
   /// Neutral confirmation shown after a password reset was requested.
@@ -75,6 +84,10 @@ class _AuthScreenState extends State<AuthScreen> {
     if (AuthScreen._clearFormOnNextBuild) {
       AuthScreen._clearFormOnNextBuild = false;
       _clearFormAfterSignOut();
+    }
+    if (AuthScreen._openInSignUp) {
+      AuthScreen._openInSignUp = false;
+      isLogin = false;
     }
     _dismissAnyFocusAfterBuild();
   }
@@ -209,6 +222,8 @@ class _AuthScreenState extends State<AuthScreen> {
         );
         await _userRepository.ensureProfile(email: email);
       } else {
+        // Ask topics and languages once the account exists.
+        await QuickSetupScreen.markPending();
         await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: email,
           password: pass,
@@ -219,6 +234,9 @@ class _AuthScreenState extends State<AuthScreen> {
         );
       }
     } catch (e) {
+      if (!isLogin && FirebaseAuth.instance.currentUser == null) {
+        await QuickSetupScreen.clearPending();
+      }
       if (!mounted) return;
       setState(() => error = _friendlyAuthError(e));
     }
@@ -296,77 +314,24 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  void _showInfoSheet({
-    required String title,
-    required String body,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: AppPalette.card,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              MediaQuery.of(sheetContext).viewInsets.bottom + 20,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: AppPalette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    body,
-                    style: const TextStyle(
-                      color: AppPalette.textSecondary,
-                      fontWeight: FontWeight.w600,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: const Text('Close'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   // ---------------------------------------------------------------- brand
 
-  Widget _brandLockup() {
-    return const Column(
+  /// [compact] is for short phones, so the whole screen fits without
+  /// scrolling.
+  Widget _brandLockup({required bool compact}) {
+    return Column(
       children: [
-        FriendifyMark(size: 84, semanticLabel: 'Friendify'),
-        SizedBox(height: 14),
-        Text('Friendify', style: AppType.display),
-        SizedBox(height: 6),
-        Text(
-          'Someone to talk to, whenever you need it.',
-          textAlign: TextAlign.center,
-          style: AppType.body,
-        ),
+        FriendifyMark(size: compact ? 48 : 64, semanticLabel: 'Friendify'),
+        SizedBox(height: compact ? 6 : 10),
+        const Text('Friendify', style: AppType.h1),
+        if (!compact) ...[
+          const SizedBox(height: 4),
+          const Text(
+            'Someone to talk to, whenever you need it.',
+            textAlign: TextAlign.center,
+            style: AppType.body,
+          ),
+        ],
       ],
     );
   }
@@ -576,7 +541,7 @@ class _AuthScreenState extends State<AuthScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _modeSwitch(),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               Text(
                 isLogin ? 'Welcome back' : 'Create your account',
                 style: const TextStyle(
@@ -587,19 +552,21 @@ class _AuthScreenState extends State<AuthScreen> {
                   color: AppPalette.textPrimary,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                isLogin
-                    ? 'Log in to pick up where you left off.'
-                    : 'It takes less than a minute to get started.',
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  fontWeight: FontWeight.w400,
-                  color: AppPalette.textSecondary,
+              if (!_compact) ...[
+                const SizedBox(height: 6),
+                Text(
+                  isLogin
+                      ? 'Log in to pick up where you left off.'
+                      : 'It takes less than a minute to get started.',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.4,
+                    fontWeight: FontWeight.w400,
+                    color: AppPalette.textSecondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
+              ],
+              const SizedBox(height: 16),
               if (!isLogin) ...[
                 TextField(
                   key: const ValueKey('auth_name_field'),
@@ -714,165 +681,29 @@ class _AuthScreenState extends State<AuthScreen> {
 
   // ---------------------------------------------------------------- extras
 
-  Widget _trustStrip() {
-    return const Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _TrustItem(
-            icon: Icons.lock_outline_rounded,
-            label: 'Private\nvoice calls',
-          ),
-        ),
-        Expanded(
-          child: _TrustItem(
-            icon: Icons.people_outline_rounded,
-            label: 'Real people,\nreal listening',
-          ),
-        ),
-        Expanded(
-          child: _TrustItem(
-            icon: Icons.verified_user_outlined,
-            label: 'Secure\naccount',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _crisisHelpTile() {
+  /// Crisis help stays one tap away on the sign-in screen.
+  Widget _bottomLinks() {
     const amber = Color(0xFFB54708);
-    return Material(
-      color: const Color(0xFFFFFAEB),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFFEDF89)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CrisisHelpScreen()),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFEF0C7),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.health_and_safety_outlined,
-                  size: 19,
-                  color: amber,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Crisis help',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppPalette.textPrimary,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Immediate support if you feel unsafe.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.35,
-                        fontWeight: FontWeight.w400,
-                        color: AppPalette.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: amber, size: 22),
-            ],
+    return Column(
+      children: [
+        TextButton.icon(
+          key: const ValueKey('auth_crisis_help_button'),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CrisisHelpScreen()),
+          ),
+          style: TextButton.styleFrom(
+            foregroundColor: amber,
+            minimumSize: const Size(0, 40),
+          ),
+          icon: const Icon(Icons.health_and_safety_outlined, size: 18),
+          label: const Text(
+            'Feeling unsafe? Get crisis help',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _launchLinkTile({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, size: 20, color: AppPalette.textSecondary),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: AppPalette.textPrimary,
-        ),
-      ),
-      trailing: const Icon(
-        Icons.chevron_right_rounded,
-        color: AppPalette.textMuted,
-      ),
-      onTap: onTap,
-    );
-  }
-
-  /// Debug-only shortcut to the in-app policy copy.
-  Widget _launchInfoCard() {
-    return Container(
-      decoration: AppPalette.cardDecoration(radius: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Column(
-        children: [
-          _launchLinkTile(
-            icon: Icons.privacy_tip_outlined,
-            title: 'Privacy Policy',
-            onTap: () => _showInfoSheet(
-              title: 'Privacy Policy',
-              body: LegalLinks.privacyPolicyMessage,
-            ),
-          ),
-          const Divider(height: 1, color: AppPalette.divider),
-          _launchLinkTile(
-            icon: Icons.description_outlined,
-            title: 'Terms of Service',
-            onTap: () => _showInfoSheet(
-              title: 'Terms of Service',
-              body: LegalLinks.termsOfServiceMessage,
-            ),
-          ),
-          const Divider(height: 1, color: AppPalette.divider),
-          _launchLinkTile(
-            icon: Icons.receipt_long_outlined,
-            title: 'Refund / Cancellation Policy',
-            onTap: () => _showInfoSheet(
-              title: 'Refund / Cancellation Policy',
-              body: LegalLinks.refundCancellationPolicyMessage,
-            ),
-          ),
-          const Divider(height: 1, color: AppPalette.divider),
-          _launchLinkTile(
-            icon: Icons.support_agent_rounded,
-            title: 'Support',
-            onTap: () => _showInfoSheet(
-              title: 'Support',
-              body: LegalLinks.supportMessage,
-            ),
-          ),
-        ],
-      ),
+        const Text('Friendify by PowerX', style: AppType.caption),
+      ],
     );
   }
 
@@ -893,81 +724,60 @@ class _AuthScreenState extends State<AuthScreen> {
                 right: 0,
                 child: AppBackdrop(),
               ),
+              // One fixed screen: brand, form, crisis link. It only scrolls
+              // when the keyboard leaves too little room.
               SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: ListView(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = _compact = constraints.maxHeight < 700;
+                    return SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpace.gutter,
-                        36,
-                        AppSpace.gutter,
-                        AppSpace.xxl,
-                      ),
-                      children: [
-                        _brandLockup(),
-                        const SizedBox(height: 28),
-                        _formCard(),
-                        const SizedBox(height: 22),
-                        _trustStrip(),
-                        const SizedBox(height: 22),
-                        _crisisHelpTile(),
-                        if (kDebugMode) ...[
-                          const SizedBox(height: 12),
-                          _launchInfoCard(),
-                        ],
-                        const SizedBox(height: 22),
-                        const Text(
-                          'Friendify — by PowerX',
-                          textAlign: TextAlign.center,
-                          style: AppType.caption,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
                         ),
-                      ],
-                    ),
-                  ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: 460,
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpace.gutter,
+                                AppSpace.md,
+                                AppSpace.gutter,
+                                AppSpace.sm,
+                              ),
+                              child: IntrinsicHeight(
+                                child: Column(
+                                  children: [
+                                    const Spacer(),
+                                    _brandLockup(compact: compact),
+                                    SizedBox(
+                                      height:
+                                          compact ? AppSpace.md : AppSpace.xl,
+                                    ),
+                                    _formCard(),
+                                    const Spacer(flex: 2),
+                                    _bottomLinks(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _TrustItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _TrustItem({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: const BoxDecoration(
-            color: AppPalette.blueTint,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 19, color: AppPalette.blue),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 12,
-            height: 1.35,
-            fontWeight: FontWeight.w500,
-            color: AppPalette.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

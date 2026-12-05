@@ -2411,11 +2411,19 @@ class _FeedPageState extends State<_FeedPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                firstName.isEmpty ? 'Welcome' : 'Hi, $firstName',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.h1,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      firstName.isEmpty ? 'Welcome' : 'Hi, $firstName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.h1,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  _ReceiveCallsPill(me: me),
+                ],
               ),
               const SizedBox(height: 2),
               const Text('How are you feeling today?', style: AppType.body),
@@ -3085,6 +3093,100 @@ class _OnlineDot extends StatelessWidget {
       decoration: const BoxDecoration(
         color: AppPalette.online,
         shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+/// One-tap "receive calls" switch on Home. On: people can call you and you
+/// earn. Off: no incoming calls while you are busy.
+class _ReceiveCallsPill extends StatefulWidget {
+  const _ReceiveCallsPill({required this.me});
+
+  final AppUserModel me;
+
+  @override
+  State<_ReceiveCallsPill> createState() => _ReceiveCallsPillState();
+}
+
+class _ReceiveCallsPillState extends State<_ReceiveCallsPill> {
+  bool _busy = false;
+
+  Future<void> _toggle(bool on) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await UserRepository.instance.setReceiveCalls(!on, widget.me);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            on
+                ? 'Calls off. You can still call and chat.'
+                : 'You are receiving calls now.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not update. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = UserRepository.receivesCalls(widget.me);
+    final color = on ? AppPalette.blue : AppPalette.textSecondary;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label:
+          on ? 'Receiving calls. Tap to turn off' : 'Calls off. Tap to turn on',
+      child: InkWell(
+        key: const ValueKey('home_receive_calls_pill'),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        onTap: _busy ? null : () => _toggle(on),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+          decoration: BoxDecoration(
+            color: on ? AppPalette.blueTint : AppPalette.card,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(
+              color: on
+                  ? AppPalette.blue.withValues(alpha: 0.35)
+                  : AppPalette.border,
+            ),
+          ),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: on ? const Color(0xFF22C55E) : AppPalette.textMuted,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  on ? 'Receiving calls' : 'Calls off',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
