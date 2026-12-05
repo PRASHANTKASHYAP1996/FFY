@@ -37,6 +37,7 @@ const {
   backfillPublicUsers_v1,
   notifyIncomingCall,
   notifyMissedCall_v2,
+  notifySavedListenerOnline_v1,
   aggregateReviewToUser_v2,
   onChatMessageCreated,
   onChatMessageSeenUpdated,
@@ -122,6 +123,7 @@ exports.syncPublicUserProjection_v1 = syncPublicUserProjection_v1;
 exports.backfillPublicUsers_v1 = backfillPublicUsers_v1;
 exports.notifyIncomingCall = notifyIncomingCall;
 exports.notifyMissedCall_v2 = notifyMissedCall_v2;
+exports.notifySavedListenerOnline_v1 = notifySavedListenerOnline_v1;
 exports.aggregateReviewToUser_v2 = aggregateReviewToUser_v2;
 exports.onChatMessageCreated = onChatMessageCreated;
 exports.onChatMessageSeenUpdated = onChatMessageSeenUpdated;

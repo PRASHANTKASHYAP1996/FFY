@@ -14,6 +14,7 @@ import '../core/constants/firestore_paths.dart';
 import '../repositories/call_repository.dart';
 import '../repositories/user_repository.dart';
 import '../screens/chat_conversation_screen.dart';
+import '../screens/listener_profile_screen.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/chat_navigation_guards.dart';
 import '../shared/models/app_user_model.dart';
@@ -1065,7 +1066,9 @@ class NotificationsService {
         ? callId
         : messageId.isNotEmpty
             ? messageId
-            : chatSessionId;
+            : chatSessionId.isNotEmpty
+                ? chatSessionId
+                : _asString(message.data['listenerId']);
 
     final dedupeKey = 'opened::$type::$anchor';
     if (_isDuplicateRecentEvent(dedupeKey)) {
@@ -1102,6 +1105,26 @@ class NotificationsService {
       await _openChatFromPush(message);
       return;
     }
+
+    if (type == 'listener_online') {
+      await _openListenerFromPush(_asString(message.data['listenerId']));
+      return;
+    }
+  }
+
+  Future<void> _openListenerFromPush(String listenerId) async {
+    final navigator = rootNavigatorKey.currentState;
+    final myUid = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+    if (navigator == null || myUid.isEmpty) return;
+    if (listenerId.isEmpty || listenerId == myUid) return;
+
+    final settled = await _waitForNavigatorToSettle(navigator);
+    if (!settled || !navigator.mounted) return;
+    await navigator.push(
+      MaterialPageRoute(
+        builder: (_) => ListenerProfileScreen(listenerId: listenerId),
+      ),
+    );
   }
 
   void _clearTokenSyncCache() {

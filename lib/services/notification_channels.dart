@@ -63,6 +63,18 @@ final AndroidNotificationChannel friendifyMissedCallsChannel =
   vibrationPattern: Int64List.fromList(<int>[0, 220, 160, 220]),
 );
 
+const String friendifyListenerAlertsChannelId = 'listener_alerts';
+
+/// "A listener you saved is online" alerts. Separate channel so people can
+/// mute these without muting calls or chats.
+const AndroidNotificationChannel friendifyListenerAlertsChannel =
+    AndroidNotificationChannel(
+  friendifyListenerAlertsChannelId,
+  'Saved listeners online',
+  description: 'Tells you when a listener you saved is available to talk.',
+  importance: Importance.defaultImportance,
+);
+
 const AndroidNotificationChannel friendifyOngoingCallsChannel =
     AndroidNotificationChannel(
   friendifyOngoingCallsChannelId,
@@ -93,6 +105,7 @@ Future<void> ensureFriendifyNotificationChannelsInitialized() async {
     await android?.createNotificationChannel(friendifyMissedCallsChannel);
     await android?.createNotificationChannel(friendifyOngoingCallsChannel);
     await android?.createNotificationChannel(friendifyChatMessagesChannel);
+    await android?.createNotificationChannel(friendifyListenerAlertsChannel);
     _notificationChannelsInitialized = true;
     debugPrint('notification_channels.ensure_success');
   } catch (e) {

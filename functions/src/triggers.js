@@ -1447,6 +1447,136 @@ exports.notifyMissedCall_v2 = functions
     return null;
   });
 
+/**
+ * SAVED-LISTENER ONLINE ALERTS
+ * When a listener switches "Available for calls" on, tell the people who
+ * saved them. At most one alert per listener every few hours, so toggling
+ * the switch cannot spam anyone.
+ */
+
+const LISTENER_ONLINE_ALERT_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+const LISTENER_ONLINE_ALERT_MAX_RECIPIENTS = 500;
+
+function listenerCanTakeCalls(data) {
+  const d = data || {};
+  const callAvailability =
+    d.callAvailability && typeof d.callAvailability === "object"
+      ? d.callAvailability
+      : {};
+  return (
+    boolOr(d.isListener, false) &&
+    boolOr(d.isAvailable, false) &&
+    !boolOr(callAvailability.onlyChatMode, boolOr(d.onlyChatMode, false)) &&
+    shouldProjectUserPublicly(d)
+  );
+}
+
+function shouldSendListenerOnlineAlert(before, after) {
+  if (!after) return false;
+  return listenerCanTakeCalls(after) && !listenerCanTakeCalls(before);
+}
+
+function listenerOnlineAlertRecipient(listenerId, listener, candidate) {
+  const c = candidate || {};
+  const uid = strOr(c.uid).trim();
+  if (!uid || uid === listenerId) return false;
+  if (!shouldProjectUserPublicly(c)) return false;
+  if (stringArray(c.blocked).includes(listenerId)) return false;
+  if (stringArray((listener || {}).blocked).includes(uid)) return false;
+  return validTokens(c.fcmTokens).length > 0;
+}
+
+exports._shouldSendListenerOnlineAlert = shouldSendListenerOnlineAlert;
+exports._listenerOnlineAlertRecipient = listenerOnlineAlertRecipient;
+
+exports.notifySavedListenerOnline_v1 = functions
+  .region(REGION)
+  .firestore.document("users/{userId}")
+  .onUpdate(async (change, context) => {
+    const listenerId = strOr(context.params.userId).trim();
+    if (!listenerId) return null;
+
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    if (!shouldSendListenerOnlineAlert(before, after)) return null;
+
+    // Claim the cooldown slot atomically so quick on/off/on toggles or a
+    // retried trigger cannot send twice.
+    const alertRef = admin
+      .firestore()
+      .collection("listener_online_alerts")
+      .doc(listenerId);
+    const nowMs = Date.now();
+    const claimed = await admin.firestore().runTransaction(async (tx) => {
+      const snap = await tx.get(alertRef);
+      const lastMs = intOr((snap.data() || {}).lastSentAtMs, 0);
+      if (nowMs - lastMs < LISTENER_ONLINE_ALERT_COOLDOWN_MS) return false;
+      tx.set(alertRef, { lastSentAtMs: nowMs }, { merge: true });
+      return true;
+    });
+    if (!claimed) return null;
+
+    const savers = await admin
+      .firestore()
+      .collection("users")
+      .where("favoriteListeners", "array-contains", listenerId)
+      .limit(LISTENER_ONLINE_ALERT_MAX_RECIPIENTS)
+      .get();
+
+    const name = strOr(after.displayName).trim() || "A listener you saved";
+    let sent = 0;
+
+    for (const doc of savers.docs) {
+      const user = { uid: doc.id, ...(doc.data() || {}) };
+      if (!listenerOnlineAlertRecipient(listenerId, after, user)) continue;
+      const tokens = validTokens(user.fcmTokens);
+
+      try {
+        const res = await admin.messaging().sendEachForMulticast({
+          tokens,
+          notification: {
+            title: `${name} is online`,
+            body: "Available to talk now. Tap to call.",
+          },
+          data: {
+            type: "listener_online",
+            listenerId,
+            click_action: "FLUTTER_NOTIFICATION_CLICK",
+          },
+          android: {
+            ttl: 30 * 60 * 1000,
+            collapseKey: `listener_online_${listenerId}`,
+            notification: {
+              channelId: "listener_alerts",
+              tag: `listener_online_${listenerId}`,
+            },
+          },
+        });
+        sent += 1;
+
+        const invalid = invalidFcmTokensFromResponse(tokens, res);
+        if (invalid.length > 0) {
+          await doc.ref.update({
+            fcmTokens: tokens.filter((t) => !invalid.includes(t)),
+          });
+        }
+      } catch (e) {
+        logEvent("LISTENER_ONLINE_ALERT_SEND_FAILED", {
+          listenerId: shortLogId(listenerId),
+          userId: shortLogId(doc.id),
+          code: strOr(e && e.code),
+        });
+      }
+    }
+
+    logEvent("LISTENER_ONLINE_ALERT_SENT", {
+      listenerId: shortLogId(listenerId),
+      savers: savers.size,
+      sent,
+    });
+    return null;
+  });
+
 exports.cleanupCallRateLimits_v1 = functions
   .region(REGION)
   .pubsub.schedule("every 24 hours")
