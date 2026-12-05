@@ -252,6 +252,9 @@ class _PreviewCallRepository extends CallRepository {
       const <CallModel>[];
 }
 
+/// When true the Home feed preview shows no posts (empty state).
+bool previewEmptyFeed = false;
+
 class _PreviewSocialRepository extends SocialRepository {
   _PreviewSocialRepository() : super.forTesting();
 
@@ -277,6 +280,9 @@ class _PreviewSocialRepository extends SocialRepository {
 
   @override
   Stream<List<SocialPostModel>> watchFeedPosts({int limit = 60}) {
+    if (previewEmptyFeed) {
+      return Stream<List<SocialPostModel>>.value(const []);
+    }
     return Stream<List<SocialPostModel>>.value([
       _post('p1', sampleListeners[0],
           'Small reminder: you do not have to fix everything today.', 48, 6, 2),

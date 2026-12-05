@@ -185,6 +185,11 @@ void main() {
   screen('profile', () => const ProfileScreen());
   screen('profile_full', () => const ProfileScreen(),
       size: const Size(390, 2600));
+  screen('home_empty', () {
+    previewEmptyFeed = true;
+    addTearDown(() => previewEmptyFeed = false);
+    return const RedesignShell();
+  });
   screen('home_feed', () => const RedesignShell());
   screen('home_feed_full', () => const RedesignShell(),
       size: const Size(390, 1500));

@@ -487,7 +487,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                 final all = snapshot.data ?? const <AppUserModel>[];
                 if (all.isEmpty) {
                   return const _DiscoverMessage(
-                    "No one's around right now 🌙\n"
+                    "No one's around right now.\n"
                     'Check back in a little while.',
                   );
                 }
@@ -2215,24 +2215,16 @@ class _FeedPageState extends State<_FeedPage> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Your Home is quiet 🌙',
+              'Nothing here yet',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppPalette.textPrimary,
-              ),
+              style: AppType.h2,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             const Text(
-              'Posts from people you follow show up here.\n'
+              'Posts from people you follow show up here. '
               'Find people to follow in Explore.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.45,
-                color: AppPalette.textSecondary,
-              ),
+              style: AppType.body,
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
