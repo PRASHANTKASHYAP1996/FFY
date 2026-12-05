@@ -3258,7 +3258,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         me.usableCredits < requiredUsableCredit;
 
     final title = switch (uiState) {
-      _CallRequestUiState.none => 'Request a call',
+      _CallRequestUiState.none => "Calls need $otherName's OK",
       _CallRequestUiState.pendingByMe => 'Request sent',
       _CallRequestUiState.pendingForMe =>
         _acceptingCallRequest ? 'Accepting...' : 'Accept call request',
@@ -3276,8 +3276,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     };
 
     final subtitle = switch (uiState) {
-      _CallRequestUiState.none =>
-        'Ask $otherName to open voice calling for this chat.',
+      _CallRequestUiState.none => 'Ask once, then call any time.',
       _CallRequestUiState.pendingByMe => 'Waiting for $otherName to accept.',
       _CallRequestUiState.pendingForMe =>
         '$otherName wants to open a voice call with you.',
@@ -3320,8 +3319,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     final buttonLabel = acceptedSpeaker
         ? startButtonLabel
         : pendingForMe
-            ? (_acceptingCallRequest ? 'Accepting...' : 'Accept call request')
-            : (_requestingCall ? 'Sending...' : 'Request a call');
+            ? (_acceptingCallRequest ? 'Accepting...' : 'Accept')
+            : (_requestingCall ? 'Sending...' : 'Request');
 
     final startButtonDisabledReason = _startButtonDisabledReason(
       exists: exists,
@@ -3370,8 +3369,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     );
 
     final tile = Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: acceptedSpeaker && !_hasBlockingCallState
             ? AppPalette.blueTint
@@ -3385,14 +3384,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final stackVertically = constraints.maxWidth < 360;
+          final stackVertically = constraints.maxWidth < 260;
 
           final info = Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: (pendingByMe ||
                           pendingForMe ||
@@ -3401,9 +3400,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                           acceptedListenerPaused)
                       ? AppPalette.online.withValues(alpha: 0.14)
                       : AppPalette.blue.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
+                  size: 20,
                   acceptedSpeaker
                       ? Icons.call_rounded
                       : acceptedListener ||
@@ -3431,25 +3431,30 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       : AppPalette.blue,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: _hasBlockingCallState || acceptedSpeaker
                             ? AppPalette.blue
                             : AppPalette.textPrimary,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
+                        fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       effectiveStartSubtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
+                        fontSize: 12,
                         color: _hasBlockingCallState
                             ? AppPalette.blue
                             : AppPalette.textSecondary,
@@ -3485,13 +3490,12 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       disabledBackgroundColor: AppPalette.border,
                       disabledForegroundColor: AppPalette.textMuted,
                       elevation: 0,
+                      minimumSize: const Size(0, 38),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 12,
+                        vertical: 8,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(
                       buttonLabel,
@@ -3546,7 +3550,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             children: [
               Expanded(child: info),
               const SizedBox(width: 10),
-              Flexible(child: button),
+              button,
             ],
           );
         },

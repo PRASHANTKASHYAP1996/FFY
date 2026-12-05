@@ -380,79 +380,6 @@ class _DiscoverPageState extends State<_DiscoverPage> {
     );
   }
 
-  /// Horizontal strip of the speaker's favourited listeners who are available
-  /// right now — one tap back to someone they already trust.
-  Widget _yourPeopleRow(List<AppUserModel> favorites) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('YOUR PEOPLE', style: AppType.overline),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 90,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: favorites.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 14),
-            itemBuilder: (context, i) {
-              final u = favorites[i];
-              final online = u.isAvailable && !u.isOnCall;
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _openProfile(u),
-                child: SizedBox(
-                  width: 62,
-                  child: Column(
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          _Avatar(
-                            initials: _initialsFromName(u.safeDisplayName),
-                            photoUrl: u.photoURL,
-                            size: 56,
-                          ),
-                          if (online)
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 15,
-                                height: 15,
-                                decoration: BoxDecoration(
-                                  color: AppPalette.online,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppPalette.card,
-                                    width: 2.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        u.safeDisplayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppPalette.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -500,11 +427,6 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                         me?.favoriteListeners.toSet() ?? const <String>{};
                     final followUids =
                         me?.following.toSet() ?? const <String>{};
-                    final favorites = favUids.isEmpty
-                        ? const <AppUserModel>[]
-                        : all
-                            .where((u) => favUids.contains(u.uid))
-                            .toList(growable: false);
                     final listeners = _applyExploreFilter(base, me);
                     final String statusText;
                     if (_filtersActive) {
@@ -521,10 +443,6 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (favorites.isNotEmpty) ...[
-                            _yourPeopleRow(favorites),
-                            const SizedBox(height: 18),
-                          ],
                           Row(
                             children: [
                               const _OnlineDot(),
