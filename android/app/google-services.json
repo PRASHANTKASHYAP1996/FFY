@@ -12,7 +12,20 @@
           "package_name": "com.friendify.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "481804518660-9k86t7k0eehvu73vaip58r2a6n5mtlma.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.friendify.app",
+            "certificate_hash": "9c1b75d9de020c316105a819b84b3b21c8b1899f"
+          }
+        },
+        {
+          "client_id": "481804518660-hevjktqlm9u234fjad9ahi5igv3vqnjj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB3V8hhSI9lNNraAX_SvUkQF-cLaRRZFuc"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "481804518660-hevjktqlm9u234fjad9ahi5igv3vqnjj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "481804518660-omgutc20bfd0r0gh862fbgv3dlh47hl7.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.friendify"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +56,28 @@
           "package_name": "com.powerx.friendify"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "481804518660-18bggimvl1vicp7a4viqgbef2t2lfpi3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.powerx.friendify",
+            "certificate_hash": "9c1b75d9de020c316105a819b84b3b21c8b1899f"
+          }
+        },
+        {
+          "client_id": "481804518660-41bmcbu4jtfse5j53p0eiasp5s3qomp4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.powerx.friendify",
+            "certificate_hash": "8765fbd7f27c9011942d9d2af25c2655d544988d"
+          }
+        },
+        {
+          "client_id": "481804518660-hevjktqlm9u234fjad9ahi5igv3vqnjj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB3V8hhSI9lNNraAX_SvUkQF-cLaRRZFuc"
@@ -39,7 +85,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "481804518660-hevjktqlm9u234fjad9ahi5igv3vqnjj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "481804518660-omgutc20bfd0r0gh862fbgv3dlh47hl7.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.friendify"
+              }
+            }
+          ]
         }
       }
     }
