@@ -601,7 +601,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '$likeCount likes  -  $commentCount comments'
+                  '$likeCount likes  ·  $commentCount comments'
                   '${shareCount > 0 ? '  -  $shareCount shares' : ''}',
                   style: const TextStyle(
                     color: AppPalette.textPrimary,

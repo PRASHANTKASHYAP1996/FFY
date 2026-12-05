@@ -2247,93 +2247,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showHighlightSheet(String label) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppPalette.card,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: AppPalette.textPrimary,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  label == 'Calls'
-                      ? 'Your call highlights will collect here as real sessions complete.'
-                      : 'Profile highlights are ready for your future posts and moments.',
-                  style: const TextStyle(
-                    color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w500,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _highlightBubble({
-    required IconData icon,
-    required String label,
-    AppUserModel? me,
-  }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: () => label == 'New' && me != null
-          ? _showCreatePostSheet(me)
-          : _showHighlightSheet(label),
-      child: SizedBox(
-        width: 86,
-        child: Column(
-          children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppPalette.blue.withValues(alpha: 0.45),
-                  width: 1.4,
-                ),
-              ),
-              child: Icon(
-                icon,
-                color: AppPalette.blue,
-                size: 30,
-              ),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _profileContentTabs() {
     const items = [
       Icons.grid_on_rounded,
@@ -2544,11 +2457,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final country = me.country.trim();
         final completeness = me.profileCompletenessPercent;
         final missingProfileItems = me.profileCompletionMissingItems;
-        final handle = currentName
-            .toLowerCase()
-            .replaceAll(RegExp(r'[^a-z0-9]+'), '.')
-            .replaceAll(RegExp(r'^\.+|\.+$'), '');
-        final displayHandle = handle.isEmpty ? 'friendify.user' : handle;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppPalette.overlayLight,
           child: Scaffold(
@@ -2569,13 +2477,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppPalette.textPrimary,
                         ),
                         const SizedBox(width: 8),
-                        Expanded(
+                        const Expanded(
                           child: Center(
                             child: Text(
-                              displayHandle,
+                              'My profile',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppPalette.textPrimary,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
@@ -2712,29 +2620,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 14),
                     _deleteAccountStatusPanel(me),
                   ],
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    height: 96,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _highlightBubble(
-                          icon: Icons.add_rounded,
-                          label: 'New',
-                          me: me,
-                        ),
-                        _highlightBubble(
-                          icon: Icons.favorite_border_rounded,
-                          label: 'Highlights',
-                        ),
-                        _highlightBubble(
-                          icon: Icons.headphones_rounded,
-                          label: 'Calls',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 18),
                   _profileContentTabs(),
                   const SizedBox(height: 2),
                   _postGrid(me),

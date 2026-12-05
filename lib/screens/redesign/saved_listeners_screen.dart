@@ -94,8 +94,20 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
           }
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            itemCount: saved.length,
-            itemBuilder: (context, i) => _savedRow(saved[i]),
+            itemCount: saved.length + 1,
+            itemBuilder: (context, i) => i < saved.length
+                ? _savedRow(saved[i])
+                : const Padding(
+                    padding: EdgeInsets.only(top: 10),
+                    child: Text(
+                      'Tap the heart to remove someone',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppPalette.textSecondary,
+                      ),
+                    ),
+                  ),
           );
         },
       ),
@@ -110,26 +122,55 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
         final user = snap.data;
         final name = user?.safeDisplayName ?? 'Friendify user';
         final photo = (user?.photoURL ?? '').trim();
+        final availability = user == null
+            ? null
+            : UserRepository.instance.listenerAvailabilityForUser(user);
+        final online = (availability?.canCallNow ?? false) &&
+            !(user?.onlyChatMode ?? false);
+        final statusText = user == null
+            ? ''
+            : '${online ? 'Available now' : availability!.label}'
+                ' · ₹${user.listenerRate}/min';
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
           decoration: AppPalette.cardDecoration(radius: 16),
           child: Row(
             children: [
               GestureDetector(
                 onTap: user == null ? null : () => _openProfile(user),
-                child: ClipOval(
-                  child: SizedBox(
-                    width: 42,
-                    height: 42,
-                    child: photo.isEmpty
-                        ? _initialsCircle(name)
-                        : Image.network(
-                            photo,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _initialsCircle(name),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ClipOval(
+                      child: SizedBox(
+                        width: 42,
+                        height: 42,
+                        child: photo.isEmpty
+                            ? _initialsCircle(name)
+                            : Image.network(
+                                photo,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    _initialsCircle(name),
+                              ),
+                      ),
+                    ),
+                    if (online)
+                      Positioned(
+                        right: -1,
+                        bottom: -1,
+                        child: Container(
+                          width: 13,
+                          height: 13,
+                          decoration: BoxDecoration(
+                            color: AppPalette.online,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
                           ),
-                  ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
@@ -137,22 +178,86 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
                 child: GestureDetector(
                   onTap: user == null ? null : () => _openProfile(user),
                   behavior: HitTestBehavior.opaque,
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppPalette.textPrimary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppPalette.textPrimary,
+                        ),
+                      ),
+                      if (statusText.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            if (online) ...[
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: AppPalette.online,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                            Flexible(
+                              child: Text(
+                                statusText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: online
+                                      ? AppPalette.online
+                                      : AppPalette.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              OutlinedButton(
+              // Calling and chat both start from the profile, which knows
+              // whether the call needs approval or money first.
+              FilledButton(
+                key: ValueKey('saved_listener_action_$uid'),
+                onPressed: user == null ? null : () => _openProfile(user),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: const StadiumBorder(),
+                  backgroundColor: online ? AppPalette.blue : AppPalette.feedBg,
+                  foregroundColor:
+                      online ? Colors.white : AppPalette.textPrimary,
+                ),
+                child: Text(online ? 'Call' : 'Chat'),
+              ),
+              IconButton(
+                key: ValueKey('saved_listener_remove_$uid'),
+                tooltip: 'Remove from saved',
                 onPressed: working ? null : () => _remove(uid),
-                child: Text(working ? 'Wait...' : 'Remove'),
+                icon: working
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.favorite_rounded,
+                        color: Color(0xFFE84868),
+                      ),
               ),
             ],
           ),
