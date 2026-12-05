@@ -479,11 +479,22 @@ class _SignedInGateState extends State<_SignedInGate> {
     }
   }
 
+  static bool _isFreshAccount(User? user) {
+    final created = user?.metadata.creationTime;
+    final lastSignIn = user?.metadata.lastSignInTime;
+    if (created == null || lastSignIn == null) return false;
+    return lastSignIn.difference(created).inSeconds.abs() < 30 &&
+        DateTime.now().difference(created).inMinutes < 10;
+  }
+
   @override
   void initState() {
     super.initState();
-    QuickSetupScreen.isPending().then((pending) {
-      if (mounted) setState(() => _setupPending = pending);
+    QuickSetupScreen.isPending().then((pending) async {
+      // A brand-new account (any sign-in method) also gets Quick setup.
+      final fresh = _isFreshAccount(FirebaseAuth.instance.currentUser);
+      if (fresh && !pending) await QuickSetupScreen.markPending();
+      if (mounted) setState(() => _setupPending = pending || fresh);
     }).catchError((_) {
       if (mounted) setState(() => _setupPending = false);
     });

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../core/constants/firestore_paths.dart';
 import '../services/firestore_service.dart';
+import '../services/google_auth_service.dart';
 import '../shared/listener_availability.dart';
 import '../shared/models/app_user_model.dart';
 
@@ -450,7 +451,10 @@ class UserRepository {
     );
   }
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await GoogleAuthService.signOut();
+    await _auth.signOut();
+  }
 
   Stream<AppUserModel?> watchMe() {
     final uid = myUidOrNull;

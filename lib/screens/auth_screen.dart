@@ -12,6 +12,8 @@ import '../widgets/ui/app_ui.dart';
 import 'crisis_help_screen.dart';
 import 'legal_policy_screen.dart';
 import 'quick_setup_screen.dart';
+import '../services/google_auth_service.dart';
+import '../widgets/google_g_mark.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -319,19 +321,27 @@ class _AuthScreenState extends State<AuthScreen> {
   /// [compact] is for short phones, so the whole screen fits without
   /// scrolling.
   Widget _brandLockup({required bool compact}) {
-    return Column(
-      children: [
-        FriendifyMark(size: compact ? 48 : 64, semanticLabel: 'Friendify'),
-        SizedBox(height: compact ? 6 : 10),
-        const Text('Friendify', style: AppType.h1),
-        if (!compact) ...[
-          const SizedBox(height: 4),
-          const Text(
-            'Someone to talk to, whenever you need it.',
-            textAlign: TextAlign.center,
-            style: AppType.body,
-          ),
+    if (compact) {
+      return const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          FriendifyMark(size: 36, semanticLabel: 'Friendify'),
+          SizedBox(width: 10),
+          Text('Friendify', style: AppType.h1),
         ],
+      );
+    }
+    return const Column(
+      children: [
+        FriendifyMark(size: 64, semanticLabel: 'Friendify'),
+        SizedBox(height: 10),
+        Text('Friendify', style: AppType.h1),
+        SizedBox(height: 4),
+        Text(
+          'Someone to talk to, whenever you need it.',
+          textAlign: TextAlign.center,
+          style: AppType.body,
+        ),
       ],
     );
   }
@@ -494,6 +504,74 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
+  Future<void> _googleSignIn() async {
+    if (loading) return;
+    _dismissAnyFocus();
+    setState(() {
+      loading = true;
+      error = null;
+      info = null;
+    });
+    try {
+      await GoogleAuthService.signIn();
+    } catch (e) {
+      if (mounted) setState(() => error = _friendlyAuthError(e));
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Widget _googleButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: _compact ? 46 : 50,
+      child: OutlinedButton(
+        key: const ValueKey('auth_google_button'),
+        onPressed: loading ? null : _googleSignIn,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppPalette.card,
+          foregroundColor: AppPalette.textPrimary,
+          side: const BorderSide(color: AppPalette.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.control),
+          ),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GoogleGMark(size: 20),
+            SizedBox(width: 12),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Continue with Google',
+                  maxLines: 1,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _orDivider() {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: _compact ? 8 : 12),
+      child: const Row(
+        children: [
+          Expanded(child: Divider(color: AppPalette.divider)),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Text('or with email', style: AppType.caption),
+          ),
+          Expanded(child: Divider(color: AppPalette.divider)),
+        ],
+      ),
+    );
+  }
+
   Widget _submitButton() {
     return AppPrimaryButton(
       label: isLogin ? 'Log in' : 'Create account',
@@ -533,7 +611,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Container(
       key: ValueKey('auth_form_card_$isLogin'),
       decoration: AppPalette.elevatedCardDecoration(radius: 24),
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(_compact ? 16 : 20),
       child: FocusScope(
         key: ValueKey('auth_form_scope_$isLogin'),
         child: AutofillGroup(
@@ -566,7 +644,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              SizedBox(height: _compact ? 12 : 16),
+              _googleButton(),
+              _orDivider(),
               if (!isLogin) ...[
                 TextField(
                   key: const ValueKey('auth_name_field'),
@@ -702,7 +782,8 @@ class _AuthScreenState extends State<AuthScreen> {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
-        const Text('Friendify by PowerX', style: AppType.caption),
+        if (!_compact)
+          const Text('Friendify by PowerX', style: AppType.caption),
       ],
     );
   }
