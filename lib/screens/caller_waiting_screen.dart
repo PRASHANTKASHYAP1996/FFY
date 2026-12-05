@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 
 import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
@@ -945,7 +944,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
             centerTitle: true,
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
-            systemOverlayStyle: SystemUiOverlayStyle.light,
+            systemOverlayStyle: AppPalette.overlayCall,
           ),
           body: DecoratedBox(
             decoration: const BoxDecoration(gradient: AppPalette.callGradient),

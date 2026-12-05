@@ -782,11 +782,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final isLast = _page == _formPage;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
+      value: AppPalette.overlayLight,
       child: Scaffold(
         backgroundColor: AppPalette.pageBg,
         body: Stack(

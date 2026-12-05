@@ -539,11 +539,7 @@ class CallHistoryScreen extends StatelessWidget {
     final session = CallSessionManager.instance;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
+      value: AppPalette.overlayLight,
       child: Scaffold(
         backgroundColor: AppPalette.pageBg,
         appBar: AppBar(

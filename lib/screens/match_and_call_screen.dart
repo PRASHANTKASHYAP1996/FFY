@@ -2122,11 +2122,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
       animation: _callSession,
       builder: (_, __) {
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-          ),
+          value: AppPalette.overlayLight,
           child: Scaffold(
             backgroundColor: AppPalette.pageBg,
             appBar: AppBar(

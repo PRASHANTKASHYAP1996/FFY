@@ -881,11 +881,7 @@ class _AuthScreenState extends State<AuthScreen> {
     return Focus(
       focusNode: _screenFocusNode,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
+        value: AppPalette.overlayLight,
         child: Scaffold(
           backgroundColor: AppPalette.pageBg,
           body: Stack(

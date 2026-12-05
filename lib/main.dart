@@ -12,6 +12,7 @@ import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
+import 'core/theme/app_palette.dart';
 import 'app.dart';
 import 'core/constants/agora_client_config.dart';
 import 'core/constants/legal_links.dart';
@@ -455,6 +456,8 @@ Future<void> _configureAppStartup() async {
 
   await _registerBackgroundMessageHandlerOnce();
 
+  // Light system bars from the first frame, before any screen sets its own.
+  SystemChrome.setSystemUIOverlayStyle(AppPalette.overlayLight);
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);

@@ -61,11 +61,7 @@ class _RedesignShellState extends State<RedesignShell> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark, // Android: dark icons
-        statusBarBrightness: Brightness.light, // iOS: dark icons
-      ),
+      value: AppPalette.overlayLight,
       child: Scaffold(
         backgroundColor: AppPalette.pageBg,
         body: IndexedStack(index: _index, children: _pages),

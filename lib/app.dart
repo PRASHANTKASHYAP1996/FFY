@@ -1,6 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import 'core/theme/app_palette.dart';
@@ -85,7 +84,7 @@ class FriendifyApp extends StatelessWidget {
           backgroundColor: AppPalette.card,
           foregroundColor: AppPalette.textPrimary,
           surfaceTintColor: Colors.transparent,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
+          systemOverlayStyle: AppPalette.overlayLight,
           titleTextStyle: TextStyle(
             fontFamily: fontFamily,
             fontSize: 20,

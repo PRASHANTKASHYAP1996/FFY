@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/theme/app_palette.dart';
 import '../repositories/analytics_repository.dart';
@@ -1411,7 +1410,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle: AppPalette.overlayLight,
       ),
       body: FutureBuilder<List<Object>>(
         future: Future.wait<Object>([

@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/theme/app_palette.dart';
 import '../services/firestore_service.dart';
@@ -181,7 +180,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
             backgroundColor: Colors.transparent,
             foregroundColor: AppPalette.textPrimary,
             surfaceTintColor: Colors.transparent,
-            systemOverlayStyle: SystemUiOverlayStyle.dark,
+            systemOverlayStyle: AppPalette.overlayLight,
             title: const Text('Rate your call'),
           ),
           body: DecoratedBox(

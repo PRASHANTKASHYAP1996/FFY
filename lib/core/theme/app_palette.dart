@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Brand palette: warm porcelain surfaces, deep ink text and a jade accent,
 /// with pale jade, lavender and sand as quiet supporting tints.
@@ -77,6 +78,31 @@ class AppPalette {
       boxShadow: softShadow,
     );
   }
+
+  /// System bars on light screens: transparent status bar with dark icons,
+  /// and a navigation bar that blends into the page with dark buttons.
+  /// Contrast enforcement is off so Android does not paint a grey scrim
+  /// behind the 3-button navigation bar.
+  static const SystemUiOverlayStyle overlayLight = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: pageBg,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  );
+
+  /// System bars on the dark call screens: light icons over the gradient.
+  static const SystemUiOverlayStyle overlayCall = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Color(0xFF16715F),
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarContrastEnforced: false,
+  );
 
   // Immersive call screens: a calm deep-jade gradient with light content on top.
   // Purpose-built for the ringing + live-call screens (not the light surfaces).

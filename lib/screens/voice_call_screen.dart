@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 
 import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
@@ -794,7 +793,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
               backgroundColor: Colors.transparent,
               elevation: 0,
               foregroundColor: Colors.white,
-              systemOverlayStyle: SystemUiOverlayStyle.light,
+              systemOverlayStyle: AppPalette.overlayCall,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: _closeUiKeepCallRunning,

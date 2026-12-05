@@ -4385,7 +4385,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 backgroundColor: AppPalette.card,
                                 foregroundColor: AppPalette.textPrimary,
                                 surfaceTintColor: Colors.transparent,
-                                systemOverlayStyle: SystemUiOverlayStyle.dark,
+                                systemOverlayStyle: AppPalette.overlayLight,
                                 titleSpacing: 8,
                                 title: _buildAppBarTitle(
                                   otherUser,

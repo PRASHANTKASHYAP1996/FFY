@@ -2550,11 +2550,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             .replaceAll(RegExp(r'^\.+|\.+$'), '');
         final displayHandle = handle.isEmpty ? 'friendify.user' : handle;
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-          ),
+          value: AppPalette.overlayLight,
           child: Scaffold(
             backgroundColor: AppPalette.pageBg,
             body: DecoratedBox(
