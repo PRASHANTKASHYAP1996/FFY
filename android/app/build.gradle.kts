@@ -226,6 +226,17 @@ android {
                     "lib/armeabi-v7a/**"
                 )
             }
+            // Opt-in, for sideloaded link APKs only: keep one CPU type so the
+            // download is smaller. Play bundles never set this. Set with
+            // the ORG_GRADLE_PROJECT_FRIENDIFY_SIDELOAD_ABI environment
+            // variable, e.g. arm64-v8a.
+            val sideloadAbi = providers.gradleProperty("FRIENDIFY_SIDELOAD_ABI")
+                .orNull?.trim().orEmpty()
+            if (isReleaseBuildRequested && sideloadAbi.isNotEmpty()) {
+                excludes += listOf("x86", "x86_64", "armeabi", "armeabi-v7a", "arm64-v8a")
+                    .filter { it != sideloadAbi }
+                    .map { "lib/$it/**" }
+            }
             if (isReleaseBuildRequested) {
                 keepDebugSymbols += setOf(
                     "**/libagora*.so",
