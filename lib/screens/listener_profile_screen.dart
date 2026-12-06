@@ -845,7 +845,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
       (
         Icons.call_outlined,
         'Request a call',
-        'In the chat, tap Request a call. The listener sees your request.',
+        'In the chat, tap Request. The listener sees your request.',
       ),
       (
         Icons.check_circle_outline_rounded,

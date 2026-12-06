@@ -203,35 +203,50 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                   style: AppType.bodySmall,
                 ),
                 const SizedBox(height: AppSpace.lg),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+                // All four amounts share one row.
+                Row(
                   children: [
-                    for (final option in const [100, 200, 500, 1000])
-                      ChoiceChip(
-                        label: Text(_walletDisplayAmount(option)),
-                        selected: amount == option,
-                        showCheckmark: false,
-                        selectedColor: AppPalette.blue,
-                        backgroundColor: AppPalette.card,
-                        side: BorderSide(
+                    for (final option in const [100, 200, 500, 1000]) ...[
+                      if (option != 100) const SizedBox(width: 8),
+                      Expanded(
+                        child: Material(
                           color: amount == option
                               ? AppPalette.blue
-                              : AppPalette.border,
+                              : AppPalette.card,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: amount == option
+                                  ? AppPalette.blue
+                                  : AppPalette.border,
+                            ),
+                          ),
+                          child: InkWell(
+                            key: ValueKey('add_money_amount_$option'),
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => setSheetState(() => amount = option),
+                            child: SizedBox(
+                              height: 46,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _walletDisplayAmount(option),
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: amount == option
+                                          ? Colors.white
+                                          : AppPalette.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        labelStyle: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: amount == option
-                              ? Colors.white
-                              : AppPalette.textPrimary,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        onSelected: (_) => setSheetState(() => amount = option),
                       ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: AppSpace.xl),

@@ -150,12 +150,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _suggestionChips(TextEditingController c, List<String> options) {
+    // Values saved earlier that are not in the list still show, so they can
+    // be removed now that there is no free-text box.
+    final known = options.map((o) => o.toLowerCase()).toSet();
+    final all = <String>[
+      ...options,
+      ..._splitCsv(c.text).where((v) => !known.contains(v.toLowerCase())),
+    ];
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(
         spacing: 7,
         runSpacing: 7,
-        children: options.map((option) {
+        children: all.map((option) {
           final selected = _csvContains(c, option);
           return InkWell(
             borderRadius: BorderRadius.circular(999),
@@ -1810,24 +1817,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 10),
                         _label('Topics'),
                         const SizedBox(height: 8),
-                        TextField(
-                          controller: _topics,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Topics, separated by commas',
-                          ),
-                        ),
                         _suggestionChips(_topics, _suggestedTopics),
                         const SizedBox(height: 10),
                         _label('Languages'),
                         const SizedBox(height: 8),
-                        TextField(
-                          controller: _languages,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Languages, separated by commas',
-                          ),
-                        ),
                         _suggestionChips(_languages, _suggestedLanguages),
                       ],
                       if (accountOnly) ...[
