@@ -147,7 +147,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '₹$_rate / min',
+                          '₹$_rate/min',
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppPalette.textSecondary,

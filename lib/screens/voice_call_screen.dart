@@ -790,6 +790,12 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             appBar: AppBar(
               title: const Text('Voice call'),
               centerTitle: true,
+              // The app theme's title style is dark ink; this bar sits on
+              // the dark call background.
+              titleTextStyle: Theme.of(context)
+                  .appBarTheme
+                  .titleTextStyle
+                  ?.copyWith(color: Colors.white),
               backgroundColor: Colors.transparent,
               elevation: 0,
               foregroundColor: Colors.white,
@@ -1024,15 +1030,28 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                       ),
                                     ],
                                   ),
-                                  TextButton(
-                                    style: TextButton.styleFrom(
-                                      foregroundColor:
-                                          Colors.white.withValues(alpha: 0.80),
+                                  const SizedBox(height: 6),
+                                  OutlinedButton(
+                                    key: const ValueKey('voice_fix_sound'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(
+                                        color: Colors.white,
+                                        width: 1.4,
+                                      ),
+                                      shape: const StadiumBorder(),
+                                      minimumSize: const Size(0, 36),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 22,
+                                      ),
                                     ),
                                     onPressed: () => _session
                                         .recoverAudioFlow('voice_screen_sync'),
                                     child: const Text(
-                                      'Sound problem? Tap to fix audio',
+                                      'Fix sound',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ],

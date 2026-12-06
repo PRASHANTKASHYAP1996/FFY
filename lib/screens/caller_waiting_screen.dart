@@ -942,6 +942,12 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
           appBar: AppBar(
             title: const Text('Calling'),
             centerTitle: true,
+            // The app theme's title style is dark ink; this bar sits on
+            // the dark call background.
+            titleTextStyle: Theme.of(context)
+                .appBarTheme
+                .titleTextStyle
+                ?.copyWith(color: Colors.white),
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
             systemOverlayStyle: AppPalette.overlayCall,
