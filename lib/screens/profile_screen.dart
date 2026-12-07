@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/constants/storage_paths.dart';
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_type.dart';
 import '../repositories/social_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/auth_scoped_subscriptions.dart';
@@ -1991,14 +1992,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: icon == null
-              ? Text(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 20),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600),
-                )
-              : Icon(icon, size: 20),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2233,39 +2243,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _profileContentTabs() {
-    const items = [
-      Icons.grid_on_rounded,
-      Icons.play_arrow_outlined,
-      Icons.repeat_rounded,
-      Icons.assignment_ind_outlined,
-    ];
-
-    return Row(
-      children: items.map((icon) {
-        final selected = icon == Icons.grid_on_rounded;
-        return Expanded(
-          child: Container(
-            height: 48,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: selected ? AppPalette.blue : Colors.transparent,
-                  width: 2,
-                ),
-              ),
-            ),
-            child: Icon(
-              icon,
-              color: selected ? AppPalette.blue : AppPalette.textMuted,
-              size: 27,
-            ),
-          ),
-        );
-      }).toList(growable: false),
     );
   }
 
@@ -2592,7 +2569,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(width: 8),
                       _profileActionButton(
-                        label: 'Add',
+                        label: 'Find people',
                         icon: Icons.person_add_alt_1_rounded,
                         onTap: _showProfileSuggestionsSheet,
                       ),
@@ -2610,7 +2587,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _deleteAccountStatusPanel(me),
                   ],
                   const SizedBox(height: 18),
-                  _profileContentTabs(),
+                  const Text('My posts', style: AppType.h2),
                   const SizedBox(height: 2),
                   _postGrid(me),
                 ],
