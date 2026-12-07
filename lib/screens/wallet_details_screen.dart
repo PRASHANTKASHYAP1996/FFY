@@ -859,25 +859,35 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       borderRadius: BorderRadius.circular(AppRadius.control + 2),
     );
     const size = Size(0, AppSize.buttonLarge);
+    const maxSize = Size(double.infinity, AppSize.buttonLarge);
     const labelStyle = TextStyle(fontWeight: FontWeight.w600, fontSize: 15);
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1, style: labelStyle),
+    );
     return Expanded(
       child: primary
           ? FilledButton.icon(
               onPressed: onPressed,
-              style: FilledButton.styleFrom(minimumSize: size, shape: shape),
+              style: FilledButton.styleFrom(
+                minimumSize: size,
+                maximumSize: maxSize,
+                shape: shape,
+              ),
               icon: Icon(icon, size: 20),
-              label: Text(label, style: labelStyle),
+              label: text,
             )
           : OutlinedButton.icon(
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
                 minimumSize: size,
+                maximumSize: maxSize,
                 shape: shape,
                 backgroundColor: AppPalette.card,
                 foregroundColor: AppPalette.textPrimary,
               ),
               icon: Icon(icon, size: 20),
-              label: Text(label, style: labelStyle),
+              label: text,
             ),
     );
   }

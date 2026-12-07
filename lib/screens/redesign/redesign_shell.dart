@@ -2198,7 +2198,10 @@ class _FeedPageState extends State<_FeedPage> {
                         padding: const EdgeInsets.only(bottom: 24),
                         children: [
                           stories,
-                          SizedBox(height: 340, child: _emptyFeed()),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 340),
+                            child: _emptyFeed(),
+                          ),
                         ],
                       );
                     }
@@ -2372,16 +2375,18 @@ class _FeedPageState extends State<_FeedPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Need someone to talk to?',
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.fade,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.25,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Need someone to talk to?',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

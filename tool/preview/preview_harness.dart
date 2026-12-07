@@ -128,6 +128,17 @@ Future<void> capture(
   double pixelRatio = 2.0,
   Future<void> Function(WidgetTester tester)? afterPump,
 }) async {
+  // Stress mode: PREVIEW_SMALL=1 renders on a 360x640 phone and
+  // PREVIEW_TEXT_SCALE (e.g. 1.3) mimics a large system font.
+  if (Platform.environment['PREVIEW_SMALL'] == '1') {
+    logicalSize = Size(360, logicalSize.height * 640 / 844);
+  }
+  final textScale =
+      double.tryParse(Platform.environment['PREVIEW_TEXT_SCALE'] ?? '');
+  if (textScale != null) {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
   tester.view.physicalSize = logicalSize * pixelRatio;
   tester.view.devicePixelRatio = pixelRatio;
   addTearDown(tester.view.reset);
