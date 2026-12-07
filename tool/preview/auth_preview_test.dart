@@ -38,9 +38,14 @@ void main() {
       child: const AuthScreen(),
       outPath: '$outDir/auth_forgot_$tag.png',
       afterPump: (tester) async {
+        await tester.enterText(
+            find.byKey(const ValueKey('auth_email_field_true')),
+            'prashant@example.com');
         await tester
             .tap(find.byKey(const ValueKey('auth_forgot_password_button')));
-        await tester.pump(const Duration(milliseconds: 400));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       },
     );
   });
@@ -70,7 +75,9 @@ void main() {
         await tester.enterText(
             find.byKey(const ValueKey('auth_email_field_true')), 'prashant@');
         await tester.tap(find.text('Log in').last);
-        await tester.pump(const Duration(milliseconds: 400));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       },
     );
   });
@@ -91,6 +98,22 @@ void main() {
         await tester.enterText(
             find.byKey(const ValueKey('auth_password_field_false')), 'secret1');
         await tester.pump(const Duration(milliseconds: 300));
+      },
+    );
+  });
+
+  testWidgets('auth signup error', (tester) async {
+    await capture(
+      tester,
+      child: const AuthScreen(),
+      outPath: '$outDir/auth_signup_error_$tag.png',
+      afterPump: (tester) async {
+        await tester.tap(find.byKey(const ValueKey('auth_mode_signup_button')));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('Create account').last);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       },
     );
   });

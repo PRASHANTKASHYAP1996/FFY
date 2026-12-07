@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -69,10 +71,15 @@ class _AuthScreenState extends State<AuthScreen> {
 
   /// Short phone: drop secondary text so the screen fits without scrolling.
   bool _compact = false;
-  String? error;
 
-  /// Neutral confirmation shown after a password reset was requested.
-  String? info;
+  /// Error popup at the top of the screen. It fades out on its own, so the
+  /// form (and its button) never moves.
+  String _toastText = '';
+  bool _toastVisible = false;
+  Timer? _toastTimer;
+
+  /// Which field the last error was about: 'name', 'email' or 'password'.
+  String? _badField;
 
   FocusNode get _activeEmailFocusNode =>
       isLogin ? _loginEmailFocusNode : _signUpEmailFocusNode;
@@ -107,6 +114,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _signUpPasswordFocusNode.dispose();
     _termsTap.dispose();
     _privacyTap.dispose();
+    _toastTimer?.cancel();
     super.dispose();
   }
 
@@ -139,7 +147,8 @@ class _AuthScreenState extends State<AuthScreen> {
     isLogin = true;
     loading = false;
     _obscurePassword = true;
-    error = null;
+    _toastVisible = false;
+    _badField = null;
     debugPrint('auth.form_cleared_after_signout');
   }
 
@@ -177,6 +186,36 @@ class _AuthScreenState extends State<AuthScreen> {
     return 'Something went wrong. Please try again.';
   }
 
+  void _showError(String message, {String? field}) {
+    _toastTimer?.cancel();
+    setState(() {
+      _toastText = message;
+      _toastVisible = true;
+      _badField = field;
+    });
+    _toastTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _toastVisible = false);
+    });
+  }
+
+  void _clearFieldError(String field) {
+    if (_badField == field) setState(() => _badField = null);
+  }
+
+  String? _fieldForAuthError(Object e) {
+    if (e is! FirebaseAuthException) return null;
+    switch (e.code) {
+      case 'invalid-email':
+      case 'user-not-found':
+      case 'email-already-in-use':
+        return 'email';
+      case 'wrong-password':
+      case 'weak-password':
+        return 'password';
+    }
+    return null;
+  }
+
   bool _isValidEmail(String value) {
     final email = value.trim();
     if (email.isEmpty) return false;
@@ -190,30 +229,31 @@ class _AuthScreenState extends State<AuthScreen> {
     final pass = _pass.text.trim();
     final name = _name.text.trim();
 
-    if (!_isValidEmail(email)) {
-      setState(() => error = 'Please enter a valid email address.');
-      return;
-    }
-
-    if (pass.length < 6) {
-      setState(() => error = 'Password must be at least 6 characters.');
-      return;
-    }
-
     if (!isLogin && name.isEmpty) {
-      setState(() => error = 'Please enter your name.');
+      _showError('Please enter your name.', field: 'name');
       return;
     }
 
     if (!isLogin && name.length > 40) {
-      setState(() => error = 'Name must be 40 characters or less.');
+      _showError('Name must be 40 characters or less.', field: 'name');
       return;
     }
 
+    if (!_isValidEmail(email)) {
+      _showError('Please enter a valid email address.', field: 'email');
+      return;
+    }
+
+    if (pass.length < 6) {
+      _showError('Password must be at least 6 characters.', field: 'password');
+      return;
+    }
+
+    _toastTimer?.cancel();
     setState(() {
       loading = true;
-      error = null;
-      info = null;
+      _toastVisible = false;
+      _badField = null;
     });
 
     try {
@@ -240,61 +280,34 @@ class _AuthScreenState extends State<AuthScreen> {
         await QuickSetupScreen.clearPending();
       }
       if (!mounted) return;
-      setState(() => error = _friendlyAuthError(e));
+      setState(() => loading = false);
+      _showError(_friendlyAuthError(e), field: _fieldForAuthError(e));
+      return;
     }
 
     if (!mounted) return;
     setState(() => loading = false);
   }
 
-  /// Sends a password reset email to the address typed in the email field.
-  /// The confirmation is the same whether or not an account exists, so the
-  /// screen never reveals which emails are registered.
+  /// Opens the reset panel. The confirmation is the same whether or not an
+  /// account exists, so the app never reveals which emails are registered.
   Future<void> _forgotPassword() async {
     if (loading) return;
-
-    final email = _email.text.trim();
-    if (!_isValidEmail(email)) {
-      setState(() {
-        info = null;
-        error = 'Enter your email address above, then tap Forgot password.';
-      });
-      return;
-    }
-
     _dismissAnyFocus();
-    setState(() {
-      loading = true;
-      error = null;
-      info = null;
-    });
-
-    try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-    } on FirebaseAuthException catch (e) {
-      if (e.code != 'user-not-found') {
-        if (!mounted) return;
-        setState(() {
-          loading = false;
-          error = _friendlyAuthError(e);
-        });
-        return;
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        loading = false;
-        error = _friendlyAuthError(e);
-      });
-      return;
-    }
-
-    if (!mounted) return;
-    setState(() {
-      loading = false;
-      info = 'If an account exists for $email, we have sent a link to reset '
-          'your password. Check your inbox and spam folder.';
-    });
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppPalette.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _ResetPasswordSheet(
+        initialEmail: _email.text.trim(),
+        isValidEmail: _isValidEmail,
+        friendlyError: _friendlyAuthError,
+      ),
+    );
   }
 
   void _toggleMode() {
@@ -303,8 +316,8 @@ class _AuthScreenState extends State<AuthScreen> {
     _dismissAnyFocus();
     setState(() {
       isLogin = !isLogin;
-      error = null;
-      info = null;
+      _toastVisible = false;
+      _badField = null;
     });
     _dismissAnyFocusAfterBuild();
   }
@@ -397,7 +410,10 @@ class _AuthScreenState extends State<AuthScreen> {
     required String hint,
     required IconData icon,
     Widget? suffix,
+    bool hasError = false,
+    String? helper,
   }) {
+    const red = Color(0xFFD92D20);
     OutlineInputBorder border(Color color, [double width = 1]) {
       return OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -419,9 +435,14 @@ class _AuthScreenState extends State<AuthScreen> {
         fontWeight: FontWeight.w400,
         color: AppPalette.textSecondary,
       ),
-      floatingLabelStyle: const TextStyle(
+      floatingLabelStyle: TextStyle(
         fontWeight: FontWeight.w500,
-        color: AppPalette.blue,
+        color: hasError ? red : AppPalette.blue,
+      ),
+      helperText: helper,
+      helperStyle: const TextStyle(
+        fontSize: 12,
+        color: AppPalette.textSecondary,
       ),
       hintStyle: const TextStyle(
         fontSize: 15,
@@ -429,78 +450,8 @@ class _AuthScreenState extends State<AuthScreen> {
         color: AppPalette.textMuted,
       ),
       border: border(AppPalette.border),
-      enabledBorder: border(AppPalette.border),
-      focusedBorder: border(AppPalette.blue, 1.5),
-    );
-  }
-
-  Widget _infoBanner(String message) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: AppPalette.blueTint,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(
-              Icons.mark_email_read_outlined,
-              size: 18,
-              color: AppPalette.blue,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.35,
-                fontWeight: FontWeight.w500,
-                color: AppPalette.textPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _errorBanner(String message) {
-    const red = Color(0xFFD92D20);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF3F2),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFECDCA)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(Icons.error_outline_rounded, size: 18, color: red),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.35,
-                fontWeight: FontWeight.w500,
-                color: red,
-              ),
-            ),
-          ),
-        ],
-      ),
+      enabledBorder: hasError ? border(red, 1.5) : border(AppPalette.border),
+      focusedBorder: border(hasError ? red : AppPalette.blue, 1.5),
     );
   }
 
@@ -509,13 +460,17 @@ class _AuthScreenState extends State<AuthScreen> {
     _dismissAnyFocus();
     setState(() {
       loading = true;
-      error = null;
-      info = null;
+      _toastVisible = false;
+      _badField = null;
     });
     try {
       await GoogleAuthService.signIn();
     } catch (e) {
-      if (mounted) setState(() => error = _friendlyAuthError(e));
+      if (mounted) {
+        setState(() => loading = false);
+        _showError(_friendlyAuthError(e));
+      }
+      return;
     }
     if (mounted) setState(() => loading = false);
   }
@@ -658,12 +613,14 @@ class _AuthScreenState extends State<AuthScreen> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => _signUpEmailFocusNode.requestFocus(),
+                  onChanged: (_) => _clearFieldError('name'),
                   autofillHints: const [AutofillHints.name],
                   onTapOutside: (_) => _dismissAnyFocus(),
                   decoration: _fieldDecoration(
                     label: 'Name',
                     hint: 'Your full name',
                     icon: Icons.person_outline_rounded,
+                    hasError: _badField == 'name',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -679,11 +636,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
                 onSubmitted: (_) => _activePasswordFocusNode.requestFocus(),
+                onChanged: (_) => _clearFieldError('email'),
                 onTapOutside: (_) => _dismissAnyFocus(),
                 decoration: _fieldDecoration(
                   label: 'Email',
                   hint: 'you@example.com',
                   icon: Icons.mail_outline_rounded,
+                  hasError: _badField == 'email',
                 ),
               ),
               const SizedBox(height: 12),
@@ -700,11 +659,14 @@ class _AuthScreenState extends State<AuthScreen> {
                     ? const [AutofillHints.password]
                     : const [AutofillHints.newPassword],
                 onSubmitted: (_) => submit(),
+                onChanged: (_) => _clearFieldError('password'),
                 onTapOutside: (_) => _dismissAnyFocus(),
                 decoration: _fieldDecoration(
                   label: 'Password',
                   hint: 'At least 6 characters',
                   icon: Icons.lock_outline_rounded,
+                  hasError: _badField == 'password',
+                  helper: isLogin ? null : 'At least 6 characters',
                   suffix: IconButton(
                     tooltip:
                         _obscurePassword ? 'Show password' : 'Hide password',
@@ -738,15 +700,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: const Text('Forgot password?'),
                   ),
                 ),
-              if (info != null) ...[
-                const SizedBox(height: 8),
-                _infoBanner(info!),
-              ],
-              if (error != null) ...[
-                SizedBox(height: isLogin ? 8 : 14),
-                _errorBanner(error!),
-              ],
-              SizedBox(height: isLogin ? 12 : 20),
+              SizedBox(height: isLogin ? 12 : 16),
               _submitButton(),
               if (!isLogin) ...[
                 const SizedBox(height: 14),
@@ -855,8 +809,266 @@ class _AuthScreenState extends State<AuthScreen> {
                   },
                 ),
               ),
+              _errorToast(),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _errorToast() {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: SafeArea(
+        child: IgnorePointer(
+          ignoring: !_toastVisible,
+          child: AnimatedSlide(
+            offset: _toastVisible ? Offset.zero : const Offset(0, -0.4),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              opacity: _toastVisible ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _toastVisible = false),
+                      child: Container(
+                        key: const ValueKey('auth_error_toast'),
+                        padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+                        decoration: BoxDecoration(
+                          color: AppPalette.textPrimary,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x33000000),
+                              blurRadius: 18,
+                              offset: Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_rounded,
+                              size: 20,
+                              color: Color(0xFFEF5350),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _toastText,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Reset your password" panel: email box, then a "Check your email" step.
+class _ResetPasswordSheet extends StatefulWidget {
+  const _ResetPasswordSheet({
+    required this.initialEmail,
+    required this.isValidEmail,
+    required this.friendlyError,
+  });
+
+  final String initialEmail;
+  final bool Function(String) isValidEmail;
+  final String Function(Object) friendlyError;
+
+  @override
+  State<_ResetPasswordSheet> createState() => _ResetPasswordSheetState();
+}
+
+class _ResetPasswordSheetState extends State<_ResetPasswordSheet> {
+  late final TextEditingController _email =
+      TextEditingController(text: widget.initialEmail);
+  bool _sending = false;
+  String? _sentTo;
+  String? _problem;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _fail(Object e) {
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _problem = widget.friendlyError(e);
+    });
+  }
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final email = _email.text.trim();
+    if (!widget.isValidEmail(email)) {
+      setState(() => _problem = 'Please enter a valid email address.');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _problem = null;
+    });
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      // Same answer whether or not the account exists.
+      if (e.code != 'user-not-found') return _fail(e);
+    } catch (e) {
+      return _fail(e);
+    }
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _sentTo = email;
+    });
+  }
+
+  OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    const red = Color(0xFFD92D20);
+    const title = TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      color: AppPalette.textPrimary,
+    );
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final sentTo = _sentTo;
+    final hasProblem = _problem != null;
+
+    final List<Widget> children;
+    if (sentTo != null) {
+      children = [
+        Center(
+          child: Container(
+            width: 60,
+            height: 60,
+            decoration: const BoxDecoration(
+              color: AppPalette.blueTint,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.check_rounded,
+                size: 32, color: AppPalette.blue),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Center(child: Text('Check your email', style: title)),
+        const SizedBox(height: 8),
+        Text(
+          'If an account exists for $sentTo, we sent a link to reset your '
+          'password. Check your inbox and spam folder.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: AppPalette.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 22),
+        AppPrimaryButton(
+          key: const ValueKey('reset_back_to_login'),
+          label: 'Back to log in',
+          onPressed: () => Navigator.pop(context),
+        ),
+      ];
+    } else {
+      children = [
+        const Text('Reset your password', style: title),
+        const SizedBox(height: 6),
+        Text(
+          _problem ?? "We'll email you a link to set a new one.",
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.4,
+            fontWeight: hasProblem ? FontWeight.w500 : FontWeight.w400,
+            color: hasProblem ? red : AppPalette.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 18),
+        TextField(
+          key: const ValueKey('reset_email_field'),
+          controller: _email,
+          enabled: !_sending,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.send,
+          autofillHints: const [AutofillHints.email],
+          onSubmitted: (_) => _send(),
+          onChanged: (_) {
+            if (hasProblem) setState(() => _problem = null);
+          },
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            color: AppPalette.textPrimary,
+          ),
+          decoration: InputDecoration(
+            hintText: 'you@example.com',
+            filled: true,
+            fillColor: AppPalette.pageBg,
+            prefixIcon: const Icon(Icons.mail_outline_rounded,
+                size: 20, color: AppPalette.textMuted),
+            enabledBorder:
+                hasProblem ? _border(red, 1.5) : _border(AppPalette.border, 1),
+            focusedBorder: _border(hasProblem ? red : AppPalette.blue, 1.5),
+            disabledBorder: _border(AppPalette.border, 1),
+          ),
+        ),
+        const SizedBox(height: 18),
+        AppPrimaryButton(
+          key: const ValueKey('reset_send_button'),
+          label: 'Send reset link',
+          loading: _sending,
+          onPressed: _send,
+        ),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: _sending ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+        ),
+      ];
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + bottom),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
         ),
       ),
     );

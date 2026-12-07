@@ -10,6 +10,7 @@ import 'screens/main_shell_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/quick_setup_screen.dart';
 import 'services/app_log.dart';
+import 'widgets/friendify_mark.dart';
 import 'widgets/offline_banner.dart';
 import 'shared/models/app_user_model.dart';
 import 'widgets/incoming_call_overlay.dart';
@@ -379,11 +380,11 @@ class _BootGateState extends State<BootGate> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const _FullScreenLoader(message: 'Checking app setup...');
+      return const _FullScreenLoader();
     }
 
     if (!_onboardingDone && !_onboardingDismissedThisLaunch) {
-      return const _FullScreenLoader(message: 'Opening onboarding...');
+      return const _FullScreenLoader();
     }
 
     return const AuthGate();
@@ -406,7 +407,7 @@ class AuthGate extends StatelessWidget {
         }
 
         if (snap.connectionState == ConnectionState.waiting) {
-          return const _FullScreenLoader(message: 'Checking your session...');
+          return const _FullScreenLoader();
         }
 
         final user = snap.data;
@@ -506,7 +507,7 @@ class _SignedInGateState extends State<_SignedInGate> {
       stream: UserRepository.instance.watchMe(),
       builder: (_, snap) {
         if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-          return const _FullScreenLoader(message: 'Loading your account...');
+          return const _FullScreenLoader();
         }
 
         final me = snap.data;
@@ -524,11 +525,11 @@ class _SignedInGateState extends State<_SignedInGate> {
           }
 
           _queueProfileRepair();
-          return const _FullScreenLoader(message: 'Finishing your profile...');
+          return const _FullScreenLoader();
         }
 
         if (_setupPending == null) {
-          return const _FullScreenLoader(message: 'Loading your account...');
+          return const _FullScreenLoader();
         }
         if (_setupPending == true) {
           return QuickSetupScreen(
@@ -738,62 +739,51 @@ class _BlockedAccountView extends StatelessWidget {
   }
 }
 
+/// One calm loading screen for every start-up step, so the text never
+/// changes while the app gets ready.
 class _FullScreenLoader extends StatelessWidget {
-  final String message;
-
-  const _FullScreenLoader({
-    this.message = 'Getting Friendify ready...',
-  });
+  const _FullScreenLoader();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFCF9F6),
+    return const Scaffold(
+      backgroundColor: AppPalette.pageBg,
       body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE6DFF5),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Icon(
-                    Icons.favorite_rounded,
-                    color: Color(0xFF16715F),
-                    size: 34,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
+                FriendifyMark(size: 96, semanticLabel: 'Friendify'),
+                SizedBox(height: 18),
+                Text(
                   'Friendify',
                   style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF243440),
-                    letterSpacing: -0.6,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    color: AppPalette.textPrimary,
+                    letterSpacing: -0.4,
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 6),
                 Text(
-                  message,
+                  'Someone to talk to, whenever you need it.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF5F6C74),
-                    fontWeight: FontWeight.w700,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppPalette.textSecondary,
                     height: 1.4,
                   ),
                 ),
-                const SizedBox(height: 20),
-                const SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(strokeWidth: 2.8),
+                SizedBox(height: 28),
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: AppPalette.blue,
+                  ),
                 ),
               ],
             ),
