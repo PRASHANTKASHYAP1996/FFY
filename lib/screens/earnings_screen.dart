@@ -5,7 +5,6 @@ import '../core/theme/app_palette.dart';
 import '../repositories/wallet_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/call_session_manager.dart';
-import '../services/firestore_service.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/models/call_model.dart';
 import '../shared/wallet_amount_formatter.dart';
@@ -368,7 +367,6 @@ class EarningsScreen extends StatelessWidget {
         }
 
         final me = userSnap.data!;
-        final blocked = List<String>.from(me.blocked);
 
         return StreamBuilder<List<CallModel>>(
           stream: walletRepository.watchMyListenerCalls(limit: 100),
@@ -480,47 +478,6 @@ class EarningsScreen extends StatelessWidget {
                                 ),
                               ]
                             : endedCalls.take(12).map(_callCard).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      _sectionCard(
-                        title: 'Blocked users',
-                        subtitle:
-                            'People you have blocked from your own account side.',
-                        children: [
-                          if (blocked.isEmpty)
-                            const Text(
-                              'No blocked users.',
-                              style: TextStyle(
-                                color: AppPalette.textSecondary,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            )
-                          else
-                            ...blocked.map(
-                              (id) => ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const CircleAvatar(
-                                  backgroundColor: Color(0xFFDC2626),
-                                  child: Icon(
-                                    Icons.block,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                title: Text(
-                                  id,
-                                  style: const TextStyle(
-                                    color: AppPalette.textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                trailing: TextButton(
-                                  onPressed: () =>
-                                      FirestoreService.unblockUser(id),
-                                  child: const Text('Unblock'),
-                                ),
-                              ),
-                            ),
-                        ],
                       ),
                     ],
                   ),

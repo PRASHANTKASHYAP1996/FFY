@@ -1996,12 +1996,20 @@ class _CallPageState extends State<_CallPage> {
   Widget _historyTile(CallHistoryItem it) {
     final earned = it.isIncoming;
     final hasAmount = it.amount > 0;
-    final tagLabel = hasAmount
-        ? (earned ? 'Earned' : 'Paid')
-        : (it.wasAnswered ? 'Free' : 'Missed');
-    final tagColor = !hasAmount
-        ? AppPalette.textMuted
-        : (earned ? AppPalette.online : AppPalette.blue);
+    // Same as Call history: the amount says paid (-) or earned (+); a call
+    // without charge shows its status there instead.
+    final String rightLabel;
+    final Color rightColor;
+    if (hasAmount) {
+      rightLabel = earned ? '+₹${it.amount}' : '−₹${it.amount}';
+      rightColor = earned ? AppPalette.online : AppPalette.textPrimary;
+    } else if (it.wasAnswered) {
+      rightLabel = 'Free';
+      rightColor = AppPalette.textMuted;
+    } else {
+      rightLabel = 'Missed';
+      rightColor = const Color(0xFFD92D20);
+    }
     final name = it.name.trim().isEmpty ? 'Someone' : it.name.trim();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -2031,35 +2039,14 @@ class _CallPageState extends State<_CallPage> {
             ),
           ),
           const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                hasAmount ? '₹${it.amount}' : '—',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color:
-                      hasAmount ? AppPalette.textPrimary : AppPalette.textMuted,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: tagColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  tagLabel,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: tagColor,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            rightLabel,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: rightColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),

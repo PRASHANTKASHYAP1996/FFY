@@ -202,7 +202,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
                           height: 64,
                           decoration: BoxDecoration(
                             color: AppPalette.blue,
-                            borderRadius: BorderRadius.circular(20),
+                            shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
                                 blurRadius: 22,

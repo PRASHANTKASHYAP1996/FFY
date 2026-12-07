@@ -1542,9 +1542,10 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                           height: 34,
                           color: AppPalette.border,
                         ),
+                        // The star rating is already in the chip above.
                         _profileStat(
-                          value: hasRating ? _ratingLabel(ratingAvg) : '0.0',
-                          label: 'Rating',
+                          value: ratingCountLabel,
+                          label: ratingCount == 1 ? 'Review' : 'Reviews',
                         ),
                         Container(
                           width: 1,
