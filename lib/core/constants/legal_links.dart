@@ -58,6 +58,15 @@ class LegalLinks {
       _looksLikeValidHttpsUrl(termsOfServiceUrl);
   static bool get hasRefundCancellationPolicy =>
       _looksLikeValidHttpsUrl(refundCancellationPolicyUrl);
+
+  /// Valid support page address, or '' when none is configured.
+  static String get validSupportUrl =>
+      _looksLikeValidHttpsUrl(supportUrl) ? supportUrl.trim() : '';
+
+  /// Valid support email address, or '' when none is configured.
+  static String get validSupportEmail =>
+      _looksLikeValidSupportEmail(supportEmail) ? supportEmail.trim() : '';
+
   static bool get hasSupport =>
       _looksLikeValidHttpsUrl(supportUrl) ||
       _looksLikeValidSupportEmail(supportEmail);

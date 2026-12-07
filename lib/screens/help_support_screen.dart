@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/constants/legal_links.dart';
 import '../core/theme/app_palette.dart';
@@ -90,6 +91,100 @@ class HelpSupportScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openSupport(BuildContext context, Uri uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open support. Please try again.'),
+          backgroundColor: AppPalette.textPrimary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Widget _contactCard(BuildContext context) {
+    final url = LegalLinks.validSupportUrl;
+    final email = LegalLinks.validSupportEmail;
+    final Uri? target = url.isNotEmpty
+        ? Uri.parse(url)
+        : email.isNotEmpty
+            ? Uri(scheme: 'mailto', path: email)
+            : null;
+    const amber = Color(0xFFB54708);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: AppPalette.cardDecoration(radius: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Contact support',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+              color: AppPalette.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            target == null
+                ? 'Support details are not available right now.'
+                : 'Tell us the problem, the date, and the amount if money '
+                    'is involved.',
+            style: const TextStyle(
+              color: AppPalette.textSecondary,
+              fontWeight: FontWeight.w400,
+              height: 1.45,
+            ),
+          ),
+          if (target != null) ...[
+            const SizedBox(height: 14),
+            FilledButton(
+              key: const ValueKey('help_open_support'),
+              onPressed: () => _openSupport(context, target),
+              child: Text(
+                url.isNotEmpty ? 'Open support page' : 'Email support',
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDF3E7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.lock_outline_rounded, size: 18, color: amber),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Never share passwords, OTPs or full bank details.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
+                      color: amber,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _infoCard({
     required String title,
     required String body,
@@ -152,12 +247,7 @@ class HelpSupportScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            _infoCard(
-              title: 'Contact support',
-              body: '${LegalLinks.supportMessage}\n\n'
-                  'When you write to us, include the category, the date, the amount if money is involved, and a short description. Never share passwords, OTPs or full bank details.',
-              accent: AppPalette.blue,
-            ),
+            _contactCard(context),
             const SizedBox(height: 16),
             const Text(
               'What do you need help with?',

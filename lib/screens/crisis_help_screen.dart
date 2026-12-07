@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/constants/legal_links.dart';
 import '../core/theme/app_palette.dart';
@@ -16,6 +17,19 @@ class CrisisHelpScreen extends StatelessWidget {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  /// Opens the phone dialer with the number filled in. Falls back to
+  /// copying it if the device cannot dial.
+  Future<void> _callNumber(
+      BuildContext context, String label, String number) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri(scheme: 'tel', path: number));
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && context.mounted) _copyNumber(context, label, number);
   }
 
   void _showInfoSheet(
@@ -116,26 +130,6 @@ class CrisisHelpScreen extends StatelessWidget {
     );
   }
 
-  Widget _warningChip(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
-        ),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Color(0xFFB45309),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
   Widget _helplineCard({
     required BuildContext context,
     required IconData icon,
@@ -193,9 +187,15 @@ class CrisisHelpScreen extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
+                      key: ValueKey('crisis_call_$number'),
+                      onPressed: () => _callNumber(context, title, number),
+                      icon: const Icon(Icons.call_rounded),
+                      label: Text('Call $number'),
+                    ),
+                    OutlinedButton(
+                      key: ValueKey('crisis_copy_$number'),
                       onPressed: () => _copyNumber(context, title, number),
-                      icon: const Icon(Icons.copy_rounded),
-                      label: const Text('Copy number'),
+                      child: const Text('Copy'),
                     ),
                   ],
                 ),
@@ -340,16 +340,6 @@ class CrisisHelpScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
             _heroCard(),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _warningChip('India emergency numbers'),
-                _warningChip('Safety first'),
-                _warningChip('Not a therapy service'),
-              ],
-            ),
             const SizedBox(height: 12),
             _helplineCard(
               context: context,

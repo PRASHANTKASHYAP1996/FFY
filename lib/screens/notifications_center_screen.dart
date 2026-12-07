@@ -333,7 +333,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: item.read ? AppPalette.feedBg : AppPalette.blueTint,
+          color: item.read ? AppPalette.card : AppPalette.blueTint,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: item.read
@@ -420,13 +420,18 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                 size: 24,
               ),
             ],
-            if (!item.hasAction && !opening && !deleting) ...[
-              const SizedBox(width: 10),
-              Icon(
-                Icons.done_rounded,
-                color: item.read ? AppPalette.textMuted : AppPalette.blue,
-                size: 20,
+            if (!item.hasAction && !item.read && !opening && !deleting) ...[
+              const SizedBox(width: 12),
+              Container(
+                key: const ValueKey('notification_unread_dot'),
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: AppPalette.blue,
+                  shape: BoxShape.circle,
+                ),
               ),
+              const SizedBox(width: 4),
             ],
             if (opening || deleting) ...[
               const SizedBox(width: 10),
