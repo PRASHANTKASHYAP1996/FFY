@@ -180,10 +180,8 @@ String _initialsFromName(String name) {
   final parts =
       name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return 'U';
-  if (parts.length == 1) {
-    final p = parts.first;
-    return (p.length >= 2 ? p.substring(0, 2) : p).toUpperCase();
-  }
+  // One word = one letter, matching avatars elsewhere in the app.
+  if (parts.length == 1) return parts.first[0].toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
@@ -2855,6 +2853,38 @@ class _FeedPostCardState extends State<_FeedPostCard> {
                 ),
               );
             },
+          ),
+          const SizedBox(width: 4),
+          Semantics(
+            button: true,
+            label: 'Comments',
+            child: InkWell(
+              key: ValueKey('feed_post_comments_${_post.postId}'),
+              borderRadius: BorderRadius.circular(999),
+              onTap: _openDetail,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 21,
+                      color: AppPalette.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${_post.commentCount}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        color: AppPalette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           const Spacer(),
           // The person's level, immediately beside the Like area.
