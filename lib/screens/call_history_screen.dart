@@ -173,36 +173,6 @@ class CallHistoryScreen extends StatelessWidget {
     );
   }
 
-  Widget _statusPill({
-    required String label,
-    required Color color,
-    required IconData icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.20)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 12),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w600,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Color _callStateColor(CallSessionManager session) {
     switch (session.state) {
       case CallState.connected:
@@ -406,10 +376,11 @@ class CallHistoryScreen extends StatelessWidget {
     final timeLabel = _timeLabel(item.endedAtMs);
     final statusLabel = _statusLabelForItem(item);
 
-    // A call that cost nothing shows a dash instead of a red "-₹0".
+    // The amount says it all for paid calls. A call that cost nothing shows
+    // its status (Missed, Free, ...) in that spot instead.
     final noCharge = item.amount == 0;
     final amountLabel = noCharge
-        ? '—'
+        ? statusLabel
         : historyRepository.amountLabel(
             isIncoming: item.isIncoming,
             amount: item.amount,
@@ -417,7 +388,7 @@ class CallHistoryScreen extends StatelessWidget {
 
     // Money out reads in ink (as in Wallet); only money in is coloured.
     final amountColor = noCharge
-        ? AppPalette.textMuted
+        ? (item.isMissed ? const Color(0xFFD92D20) : AppPalette.textMuted)
         : !item.isIncoming
             ? AppPalette.textPrimary
             : _amountColor(
@@ -428,7 +399,6 @@ class CallHistoryScreen extends StatelessWidget {
               );
 
     final accentColor = _cardAccentColor(item);
-    final directionIcon = _directionIconForItem(item);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -474,12 +444,11 @@ class CallHistoryScreen extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              const SizedBox(height: 6),
-              _statusPill(
-                label: statusLabel,
-                color: accentColor,
-                icon: directionIcon,
-              ),
+              // Listener payouts still say whether they were credited yet.
+              if (!noCharge && item.isIncoming && item.isPaidCall) ...[
+                const SizedBox(height: 2),
+                Text(statusLabel, style: AppType.caption),
+              ],
             ],
           ),
         ],

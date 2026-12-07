@@ -1799,7 +1799,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           textInputAction: TextInputAction.next,
                           maxLength: 40,
                           decoration: const InputDecoration(
-                            labelText: 'Your name',
+                            hintText: 'Your name',
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1811,7 +1811,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           maxLines: 4,
                           maxLength: 280,
                           decoration: const InputDecoration(
-                            labelText: 'Write a short intro',
+                            hintText: 'Write a short intro',
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -1829,9 +1829,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         DropdownButtonFormField<String>(
                           initialValue:
                               _selectedGender.isEmpty ? '' : _selectedGender,
-                          decoration: const InputDecoration(
-                            labelText: 'Select gender',
-                          ),
+                          decoration: const InputDecoration(),
                           items: const [
                             DropdownMenuItem(
                               value: '',
@@ -1863,19 +1861,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         TextField(
                           controller: _city,
                           textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(labelText: 'City'),
+                          decoration: const InputDecoration(hintText: 'City'),
                         ),
                         const SizedBox(height: 10),
                         TextField(
                           controller: _state,
                           textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(labelText: 'State'),
+                          decoration: const InputDecoration(hintText: 'State'),
                         ),
                         const SizedBox(height: 10),
                         TextField(
                           controller: _country,
                           decoration: const InputDecoration(
-                            labelText: 'Country',
+                            hintText: 'Country',
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -1883,9 +1881,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 8),
                         DropdownButtonFormField<int>(
                           initialValue: _selectedRate,
-                          decoration: const InputDecoration(
-                            labelText: 'Rate callers see',
-                          ),
+                          decoration: const InputDecoration(),
                           items: allowedRates
                               .map(
                                 (rate) => DropdownMenuItem<int>(
