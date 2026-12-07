@@ -1709,7 +1709,7 @@ class _CallPageState extends State<_CallPage> {
                     'Earned',
                     '₹$earned',
                     '$earnedCalls ${earnedCalls == 1 ? 'call' : 'calls'} '
-                        'as listener',
+                        'taken',
                     Icons.call_received_rounded,
                   ),
                 ),
@@ -2320,11 +2320,14 @@ class _FeedPageState extends State<_FeedPage> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      firstName.isEmpty ? 'Welcome' : 'Hi, $firstName',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.h1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        firstName.isEmpty ? 'Welcome' : 'Hi, $firstName',
+                        maxLines: 1,
+                        style: AppType.h1,
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpace.sm),

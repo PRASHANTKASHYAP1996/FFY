@@ -76,6 +76,9 @@ class CallHistoryScreen extends StatelessWidget {
   String _dateLabel(int ms) {
     if (ms <= 0) return 'Unknown date';
     final dt = DateTime.fromMillisecondsSinceEpoch(ms);
+    if (dt.year == DateTime.now().year) {
+      return '${dt.day} ${_monthShort(dt.month)}';
+    }
     return '${dt.day} ${_monthShort(dt.month)} ${dt.year}';
   }
 

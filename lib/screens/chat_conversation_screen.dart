@@ -3258,7 +3258,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         me.usableCredits < requiredUsableCredit;
 
     final title = switch (uiState) {
-      _CallRequestUiState.none => "Calls need $otherName's OK",
+      _CallRequestUiState.none => 'Ask to call',
       _CallRequestUiState.pendingByMe => 'Request sent',
       _CallRequestUiState.pendingForMe =>
         _acceptingCallRequest ? 'Accepting...' : 'Accept call request',
@@ -3276,7 +3276,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     };
 
     final subtitle = switch (uiState) {
-      _CallRequestUiState.none => 'Ask once, then call any time.',
+      _CallRequestUiState.none =>
+        '$otherName says yes once, then call any time.',
       _CallRequestUiState.pendingByMe => 'Waiting for $otherName to accept.',
       _CallRequestUiState.pendingForMe =>
         '$otherName wants to open a voice call with you.',
@@ -3451,7 +3452,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                     const SizedBox(height: 1),
                     Text(
                       effectiveStartSubtitle,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
