@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_type.dart';
 import '../repositories/social_repository.dart';
 import 'post_detail_screen.dart';
 import 'profile_screen.dart';
@@ -165,6 +166,9 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
               }
 
               final unread = snapshot.data ?? 0;
+              if (unread == 0 && !_markingAllRead) {
+                return const SizedBox.shrink();
+              }
               return TextButton(
                 onPressed: unread == 0 || _markingAllRead ? null : _markAllRead,
                 child: _markingAllRead
@@ -290,27 +294,30 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.notifications_none_rounded,
-              color: AppPalette.textMuted,
-              size: 42,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Likes, comments, follows, calls, and wallet updates will appear here.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppPalette.textSecondary,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: AppPalette.blueTint,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: AppPalette.blue,
+                size: 30,
               ),
             ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: _retryNotifications,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Refresh'),
+            const SizedBox(height: 18),
+            const Text(
+              'No notifications yet',
+              textAlign: TextAlign.center,
+              style: AppType.h2,
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Likes, comments, follows and call updates will show here.',
+              textAlign: TextAlign.center,
+              style: AppType.body,
             ),
           ],
         ),

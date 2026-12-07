@@ -85,6 +85,18 @@ final AppUserModel sampleMe = sampleUser(
   city: 'Delhi',
 );
 
+/// When true every screen shows a brand-new account: no bio, topics, money,
+/// follows, posts, chats, calls or notifications.
+bool previewNewUser = false;
+
+final AppUserModel sampleNewMe = sampleUser(
+  uid: sampleMyUid,
+  name: 'Prashant',
+  isListener: false,
+);
+
+AppUserModel get _meNow => previewNewUser ? sampleNewMe : sampleMe;
+
 final List<AppUserModel> sampleListeners = <AppUserModel>[
   sampleUser(
     uid: 'l-meera',
@@ -144,7 +156,7 @@ class _PreviewUserRepository extends UserRepository {
   String? get myUidOrNull => sampleMyUid;
 
   AppUserModel? _find(String uid) {
-    if (uid == sampleMyUid) return sampleMe;
+    if (uid == sampleMyUid) return _meNow;
     for (final user in sampleListeners) {
       if (user.uid == uid) return user;
     }
@@ -154,11 +166,11 @@ class _PreviewUserRepository extends UserRepository {
   @override
   Stream<AppUserModel?> watchMe() =>
       Stream<AppUserModel?>.value(previewMeReceivesCalls
-          ? sampleMe.copyWith(isListener: true, isAvailable: true)
-          : sampleMe);
+          ? _meNow.copyWith(isListener: true, isAvailable: true)
+          : _meNow);
 
   @override
-  Future<AppUserModel?> getMe() async => sampleMe;
+  Future<AppUserModel?> getMe() async => _meNow;
 
   @override
   Stream<AppUserModel?> watchUser(String uid) =>
@@ -218,32 +230,36 @@ class _PreviewCallRepository extends CallRepository {
   Stream<List<Map<String, dynamic>>> watchCurrentUserChatSessions({
     int limit = 100,
   }) =>
-      Stream<List<Map<String, dynamic>>>.value(<Map<String, dynamic>>[
-        {
-          'speakerId': sampleMyUid,
-          'listenerId': 'l-meera',
-          'lastMessageText': 'Yes, I have a few minutes. Call when ready.',
-          'lastMessageAtMs':
-              _now.subtract(const Duration(minutes: 12)).millisecondsSinceEpoch,
-          FirestorePaths.fieldSpeakerUnreadCount: 2,
-        },
-        {
-          'speakerId': sampleMyUid,
-          'listenerId': 'l-arjun',
-          'lastMessageText': 'Good luck with the interview tomorrow!',
-          'lastMessageAtMs': _now
-              .subtract(const Duration(minutes: 300))
-              .millisecondsSinceEpoch,
-        },
-        {
-          'speakerId': sampleMyUid,
-          'listenerId': 'l-kavya',
-          'lastMessageText': 'Take care. Message me any time.',
-          'lastMessageAtMs': _now
-              .subtract(const Duration(minutes: 3000))
-              .millisecondsSinceEpoch,
-        },
-      ]);
+      Stream<List<Map<String, dynamic>>>.value(previewNewUser
+          ? const <Map<String, dynamic>>[]
+          : <Map<String, dynamic>>[
+              {
+                'speakerId': sampleMyUid,
+                'listenerId': 'l-meera',
+                'lastMessageText':
+                    'Yes, I have a few minutes. Call when ready.',
+                'lastMessageAtMs': _now
+                    .subtract(const Duration(minutes: 12))
+                    .millisecondsSinceEpoch,
+                FirestorePaths.fieldSpeakerUnreadCount: 2,
+              },
+              {
+                'speakerId': sampleMyUid,
+                'listenerId': 'l-arjun',
+                'lastMessageText': 'Good luck with the interview tomorrow!',
+                'lastMessageAtMs': _now
+                    .subtract(const Duration(minutes: 300))
+                    .millisecondsSinceEpoch,
+              },
+              {
+                'speakerId': sampleMyUid,
+                'listenerId': 'l-kavya',
+                'lastMessageText': 'Take care. Message me any time.',
+                'lastMessageAtMs': _now
+                    .subtract(const Duration(minutes: 3000))
+                    .millisecondsSinceEpoch,
+              },
+            ]);
 
   @override
   Future<String> ensureChatSessionByPair({
@@ -304,7 +320,7 @@ class _PreviewSocialRepository extends SocialRepository {
 
   @override
   Stream<List<SocialPostModel>> watchFeedPosts({int limit = 60}) {
-    if (previewEmptyFeed) {
+    if (previewEmptyFeed || previewNewUser) {
       return Stream<List<SocialPostModel>>.value(const []);
     }
     return Stream<List<SocialPostModel>>.value([
@@ -347,6 +363,9 @@ class _PreviewSocialRepository extends SocialRepository {
 
   @override
   Stream<List<SocialNotificationModel>> watchNotifications({int limit = 60}) {
+    if (previewNewUser) {
+      return Stream<List<SocialNotificationModel>>.value(const []);
+    }
     return Stream<List<SocialNotificationModel>>.value([
       _note('n1', 'post_comment', sampleListeners[0],
           'This really helped me today.', 1,
@@ -358,7 +377,7 @@ class _PreviewSocialRepository extends SocialRepository {
 
   @override
   Stream<int> watchUnreadNotificationCount({int limit = 99}) =>
-      Stream<int>.value(2);
+      Stream<int>.value(previewNewUser ? 0 : 2);
 
   @override
   Stream<SocialPostModel?> watchPost(String postId) => watchFeedPosts()
@@ -411,6 +430,9 @@ class _PreviewHistoryRepository extends HistoryRepository {
 
   @override
   Stream<List<CallHistoryItem>> watchMyCallHistory({int limit = 200}) {
+    if (previewNewUser) {
+      return Stream<List<CallHistoryItem>>.value(const []);
+    }
     return Stream<List<CallHistoryItem>>.value([
       _item('c1', 'Meera', 742, 130, 3),
       _item('c2', 'Arjun', 305, 30, 26),
@@ -426,8 +448,7 @@ class _PreviewWalletRepository extends WalletRepository {
   String? get myUidOrNull => sampleMyUid;
 
   @override
-  Stream<AppUserModel?> watchMyWallet() =>
-      Stream<AppUserModel?>.value(sampleMe);
+  Stream<AppUserModel?> watchMyWallet() => Stream<AppUserModel?>.value(_meNow);
 
   Map<String, dynamic> _tx(
       String type, String direction, int amount, int hoursAgo) {
@@ -444,6 +465,9 @@ class _PreviewWalletRepository extends WalletRepository {
 
   @override
   Stream<List<Map<String, dynamic>>> watchMyTransactions({int limit = 100}) {
+    if (previewNewUser) {
+      return Stream<List<Map<String, dynamic>>>.value(const []);
+    }
     return Stream<List<Map<String, dynamic>>>.value([
       _tx(FirestorePaths.txTypeCallCharge, FirestorePaths.txDirectionDebit, 130,
           3),

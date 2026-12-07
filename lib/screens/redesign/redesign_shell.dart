@@ -34,12 +34,38 @@ import 'settings_screen.dart';
 class RedesignShell extends StatefulWidget {
   const RedesignShell({super.key});
 
+  static final ValueNotifier<int> _tabRequest = ValueNotifier<int>(-1);
+
+  /// Closes any screens pushed on top of the shell and opens Explore.
+  static void showExplore(BuildContext context) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _tabRequest.value = -1;
+    _tabRequest.value = 1;
+  }
+
   @override
   State<RedesignShell> createState() => _RedesignShellState();
 }
 
 class _RedesignShellState extends State<RedesignShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    RedesignShell._tabRequest.addListener(_onTabRequest);
+  }
+
+  @override
+  void dispose() {
+    RedesignShell._tabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
+  void _onTabRequest() {
+    final tab = RedesignShell._tabRequest.value;
+    if (tab >= 0 && mounted) setState(() => _index = tab);
+  }
 
   // Built each frame so _FeedPage can carry a tab-switch callback. IndexedStack
   // keeps each child's State alive (same runtime type per slot), so rebuilding
@@ -76,6 +102,32 @@ class _RedesignShellState extends State<RedesignShell> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Jade "Go to Explore" button used by empty states.
+class GoToExploreButton extends StatelessWidget {
+  const GoToExploreButton({super.key, this.label = 'Go to Explore'});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.icon(
+      key: const ValueKey('go_to_explore'),
+      onPressed: () => RedesignShell.showExplore(context),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppPalette.blue,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: const Icon(Icons.explore_rounded, size: 18),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -868,11 +920,13 @@ class _EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String body;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -912,6 +966,10 @@ class _EmptyState extends StatelessWidget {
                 height: 1.45,
               ),
             ),
+            if (action != null) ...[
+              const SizedBox(height: 20),
+              action!,
+            ],
           ],
         ),
       ),
@@ -1375,6 +1433,7 @@ class _ChatsPageState extends State<_ChatsPage> {
                     title: 'No chats yet',
                     body: "Open a listener's profile and tap Chat to "
                         'start your first conversation.',
+                    action: GoToExploreButton(),
                   );
                 }
                 return ListView(
@@ -1798,16 +1857,36 @@ class _CallPageState extends State<_CallPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: AppPalette.cardDecoration(radius: 16),
-      child: const Text(
-        'None of the people you follow are online right now.\n'
-        'Follow more people in Explore, or check back soon.',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 13,
-          height: 1.4,
-          color: AppPalette.textSecondary,
-          fontWeight: FontWeight.w500,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'No one you follow is online right now.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: AppPalette.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 6),
+          InkWell(
+            key: const ValueKey('talk_find_people'),
+            onTap: () => RedesignShell.showExplore(context),
+            borderRadius: BorderRadius.circular(8),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                'Find people in Explore  \u203a',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppPalette.blue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

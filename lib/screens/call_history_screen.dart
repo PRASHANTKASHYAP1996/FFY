@@ -6,6 +6,8 @@ import '../core/theme/app_spacing.dart';
 import '../core/theme/app_type.dart';
 import '../repositories/history_repository.dart';
 import '../services/call_session_manager.dart';
+import '../widgets/ui/app_ui.dart';
+import 'redesign/redesign_shell.dart';
 import 'voice_call_screen.dart';
 
 class CallHistoryScreen extends StatelessWidget {
@@ -460,48 +462,25 @@ class CallHistoryScreen extends StatelessWidget {
   }
 
   Widget _emptyState(CallSessionManager session, BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _activeCallBanner(context, session),
-        if (session.active) const SizedBox(height: 12),
-        const SizedBox(height: 80),
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: AppPalette.blueTint,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Icon(
-            Icons.history_rounded,
-            size: 34,
-            color: AppPalette.blue,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Center(
-          child: Text(
-            'No call history yet.',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppPalette.textPrimary,
+    return LayoutBuilder(
+      builder: (context, constraints) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _activeCallBanner(context, session),
+          if (session.active) const SizedBox(height: 12),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: (constraints.maxHeight - 32).clamp(0, double.infinity),
+            ),
+            child: const AppEmptyState(
+              icon: Icons.history_rounded,
+              title: 'No calls yet',
+              body: 'Calls you make or receive will show here.',
+              action: GoToExploreButton(label: 'Find a listener'),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        const Center(
-          child: Text(
-            'Your past incoming and outgoing calls will appear here.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

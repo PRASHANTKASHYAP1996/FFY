@@ -35,6 +35,7 @@ void main() {
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues(<String, Object>{});
     installSampleData();
+    previewNewUser = Platform.environment['PREVIEW_NEW_USER'] == '1';
     previewNetworkPhoto =
         await File('tool/preview/sample_photo.png').readAsBytes();
     // Plugins have no native side in a test run; answer their calls with null.

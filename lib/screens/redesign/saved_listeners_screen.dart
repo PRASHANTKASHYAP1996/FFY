@@ -5,6 +5,7 @@ import '../../repositories/user_repository.dart';
 import '../../shared/models/app_user_model.dart';
 import '../../widgets/ui/app_ui.dart';
 import '../listener_profile_screen.dart';
+import 'redesign_shell.dart';
 
 /// The people you've saved (favourited). Open one to message or call, or
 /// remove it from your saved list.
@@ -90,6 +91,7 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
               title: 'No saved listeners yet',
               body: 'Tap the heart on a listener in Explore to keep '
                   'them here.',
+              action: GoToExploreButton(),
             );
           }
           return ListView.builder(
