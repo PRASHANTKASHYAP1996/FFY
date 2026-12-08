@@ -253,6 +253,45 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
+/// Shown when a list could not load: cloud icon, short title, and Retry.
+class AppErrorState extends StatelessWidget {
+  const AppErrorState({
+    super.key,
+    required this.title,
+    required this.onRetry,
+    this.body = 'Check your connection and try again.',
+  });
+
+  final String title;
+  final String body;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppEmptyState(
+      icon: Icons.cloud_off_rounded,
+      title: title,
+      body: body,
+      action: FilledButton.icon(
+        key: const ValueKey('error_retry'),
+        onPressed: onRetry,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppPalette.blue,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        icon: const Icon(Icons.refresh_rounded, size: 18),
+        label: const Text(
+          'Retry',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}
+
 /// Rounded icon tile used at the start of rows.
 class AppIconTile extends StatelessWidget {
   const AppIconTile({

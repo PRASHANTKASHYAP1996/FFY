@@ -10,8 +10,15 @@ import '../widgets/ui/app_ui.dart';
 import 'redesign/redesign_shell.dart';
 import 'voice_call_screen.dart';
 
-class CallHistoryScreen extends StatelessWidget {
+class CallHistoryScreen extends StatefulWidget {
   const CallHistoryScreen({super.key});
+
+  @override
+  State<CallHistoryScreen> createState() => _CallHistoryScreenState();
+}
+
+class _CallHistoryScreenState extends State<CallHistoryScreen> {
+  int _retryToken = 0;
 
   Color _amountColor({
     required bool isIncoming,
@@ -504,8 +511,15 @@ class CallHistoryScreen extends StatelessWidget {
         body: DecoratedBox(
           decoration: const BoxDecoration(color: AppPalette.pageBg),
           child: StreamBuilder<List<CallHistoryItem>>(
+            key: ValueKey<int>(_retryToken),
             stream: historyRepository.watchMyCallHistory(),
             builder: (_, snap) {
+              if (snap.hasError && !snap.hasData) {
+                return AppErrorState(
+                  title: "Couldn't load your calls",
+                  onRetry: () => setState(() => _retryToken++),
+                );
+              }
               if (!snap.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }

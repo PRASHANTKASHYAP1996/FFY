@@ -16,6 +16,7 @@ import '../../shared/models/social_post_model.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_type.dart';
 import '../../widgets/friendify_mark.dart';
+import '../../widgets/ui/app_ui.dart';
 import '../call_history_screen.dart';
 import '../chat_conversation_screen.dart';
 import '../help_support_screen.dart';
@@ -272,7 +273,7 @@ class _DiscoverPage extends StatefulWidget {
 }
 
 class _DiscoverPageState extends State<_DiscoverPage> {
-  final Stream<List<AppUserModel>> _stream =
+  Stream<List<AppUserModel>> _stream =
       UserRepository.instance.watchAvailableListeners();
   final Stream<AppUserModel?> _me = UserRepository.instance.watchMe();
 
@@ -455,10 +456,11 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                     ),
                   );
                 }
-                if (snapshot.hasError) {
-                  return const _DiscoverMessage(
-                    'Could not load listeners.\n'
-                    'Check your connection and try again.',
+                if (snapshot.hasError && !snapshot.hasData) {
+                  return AppErrorState(
+                    title: "Couldn't load listeners",
+                    onRetry: () => setState(() => _stream =
+                        UserRepository.instance.watchAvailableListeners()),
                   );
                 }
                 final all = snapshot.data ?? const <AppUserModel>[];
@@ -1349,7 +1351,7 @@ class _ChatsPage extends StatefulWidget {
 }
 
 class _ChatsPageState extends State<_ChatsPage> {
-  final Stream<List<Map<String, dynamic>>> _sessions =
+  Stream<List<Map<String, dynamic>>> _sessions =
       CallRepository.instance.watchCurrentUserChatSessions();
   final String _myUid = UserRepository.instance.myUidOrNull ?? '';
   // Cache the Future itself: concurrent rows asking for the same uid share one
@@ -1419,6 +1421,13 @@ class _ChatsPageState extends State<_ChatsPage> {
                         strokeWidth: 2.5,
                       ),
                     ),
+                  );
+                }
+                if (snapshot.hasError && !snapshot.hasData) {
+                  return AppErrorState(
+                    title: "Couldn't load your chats",
+                    onRetry: () => setState(() => _sessions =
+                        CallRepository.instance.watchCurrentUserChatSessions()),
                   );
                 }
                 final sessions =
@@ -1636,8 +1645,12 @@ class _CallPageState extends State<_CallPage> {
   final Stream<AppUserModel?> _me = UserRepository.instance.watchMe();
   final Stream<List<AppUserModel>> _listeners =
       UserRepository.instance.watchAvailableListeners(limit: 200);
-  final Stream<List<CallHistoryItem>> _history =
+  Stream<List<CallHistoryItem>> _history =
       HistoryRepository.instance.watchMyCallHistory(limit: 200);
+  bool _historyFailed = false;
+
+  void _retryHistory() => setState(() =>
+      _history = HistoryRepository.instance.watchMyCallHistory(limit: 200));
 
   _CallHistoryFilter _filter = _CallHistoryFilter.all;
 
@@ -1674,6 +1687,7 @@ class _CallPageState extends State<_CallPage> {
                 stream: _history,
                 builder: (context, histSnap) {
                   final history = histSnap.data ?? const <CallHistoryItem>[];
+                  _historyFailed = histSnap.hasError && !histSnap.hasData;
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
                         AppSpace.gutter, 14, AppSpace.gutter, 28),
@@ -2007,7 +2021,33 @@ class _CallPageState extends State<_CallPage> {
           ],
         ),
         const SizedBox(height: 12),
-        if (filtered.isEmpty)
+        if (_historyFailed)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+            decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    "Couldn't load calls.",
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppPalette.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('talk_history_retry'),
+                  onPressed: _retryHistory,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          )
+        else if (filtered.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
@@ -2151,7 +2191,7 @@ class _FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<_FeedPage> {
   final Stream<AppUserModel?> _me = UserRepository.instance.watchMe();
-  final Stream<List<SocialPostModel>> _posts =
+  Stream<List<SocialPostModel>> _posts =
       SocialRepository.instance.watchFeedPosts();
 
   // Future-cache: one shared fetch per uid, used for post-owner levels and the
@@ -2272,6 +2312,22 @@ class _FeedPageState extends State<_FeedPage> {
                         .toList(growable: false);
                     final stories =
                         me == null ? const SizedBox.shrink() : _topSection(me);
+                    if (snap.hasError && !snap.hasData) {
+                      return ListView(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        children: [
+                          stories,
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 340),
+                            child: AppErrorState(
+                              title: "Couldn't load posts",
+                              onRetry: () => setState(() => _posts =
+                                  SocialRepository.instance.watchFeedPosts()),
+                            ),
+                          ),
+                        ],
+                      );
+                    }
                     if (visible.isEmpty) {
                       return ListView(
                         padding: const EdgeInsets.only(bottom: 24),

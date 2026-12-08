@@ -36,6 +36,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     installSampleData();
     previewNewUser = Platform.environment['PREVIEW_NEW_USER'] == '1';
+    previewErrors = Platform.environment['PREVIEW_ERRORS'] == '1';
     previewNetworkPhoto =
         await File('tool/preview/sample_photo.png').readAsBytes();
     // Plugins have no native side in a test run; answer their calls with null.

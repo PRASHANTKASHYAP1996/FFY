@@ -97,6 +97,14 @@ final AppUserModel sampleNewMe = sampleUser(
 
 AppUserModel get _meNow => previewNewUser ? sampleNewMe : sampleMe;
 
+/// When true the list streams (feed, people, chats, notifications, calls,
+/// transactions) fail, to preview each screen's error state.
+bool previewErrors = false;
+
+Stream<T> _orError<T>(Stream<T> stream) => previewErrors
+    ? Stream<T>.error(Exception('preview: could not load'))
+    : stream;
+
 final List<AppUserModel> sampleListeners = <AppUserModel>[
   sampleUser(
     uid: 'l-meera',
@@ -181,6 +189,9 @@ class _PreviewUserRepository extends UserRepository {
 
   @override
   Stream<List<AppUserModel>> watchAvailableListeners({int limit = 200}) =>
+      _orError(_watchAvailableListenersImpl(limit: limit));
+
+  Stream<List<AppUserModel>> _watchAvailableListenersImpl({int limit = 200}) =>
       Stream<List<AppUserModel>>.value(sampleListeners);
 
   @override
@@ -228,6 +239,11 @@ class _PreviewCallRepository extends CallRepository {
 
   @override
   Stream<List<Map<String, dynamic>>> watchCurrentUserChatSessions({
+    int limit = 100,
+  }) =>
+      _orError(_watchCurrentUserChatSessionsImpl(limit: limit));
+
+  Stream<List<Map<String, dynamic>>> _watchCurrentUserChatSessionsImpl({
     int limit = 100,
   }) =>
       Stream<List<Map<String, dynamic>>>.value(previewNewUser
@@ -319,7 +335,10 @@ class _PreviewSocialRepository extends SocialRepository {
   }
 
   @override
-  Stream<List<SocialPostModel>> watchFeedPosts({int limit = 60}) {
+  Stream<List<SocialPostModel>> watchFeedPosts({int limit = 60}) =>
+      _orError(_watchFeedPostsImpl(limit: limit));
+
+  Stream<List<SocialPostModel>> _watchFeedPostsImpl({int limit = 60}) {
     if (previewEmptyFeed || previewNewUser) {
       return Stream<List<SocialPostModel>>.value(const []);
     }
@@ -362,7 +381,11 @@ class _PreviewSocialRepository extends SocialRepository {
   }
 
   @override
-  Stream<List<SocialNotificationModel>> watchNotifications({int limit = 60}) {
+  Stream<List<SocialNotificationModel>> watchNotifications({int limit = 60}) =>
+      _orError(_watchNotificationsImpl(limit: limit));
+
+  Stream<List<SocialNotificationModel>> _watchNotificationsImpl(
+      {int limit = 60}) {
     if (previewNewUser) {
       return Stream<List<SocialNotificationModel>>.value(const []);
     }
@@ -429,7 +452,10 @@ class _PreviewHistoryRepository extends HistoryRepository {
   }
 
   @override
-  Stream<List<CallHistoryItem>> watchMyCallHistory({int limit = 200}) {
+  Stream<List<CallHistoryItem>> watchMyCallHistory({int limit = 200}) =>
+      _orError(_watchMyCallHistoryImpl(limit: limit));
+
+  Stream<List<CallHistoryItem>> _watchMyCallHistoryImpl({int limit = 200}) {
     if (previewNewUser) {
       return Stream<List<CallHistoryItem>>.value(const []);
     }
@@ -464,7 +490,11 @@ class _PreviewWalletRepository extends WalletRepository {
   }
 
   @override
-  Stream<List<Map<String, dynamic>>> watchMyTransactions({int limit = 100}) {
+  Stream<List<Map<String, dynamic>>> watchMyTransactions({int limit = 100}) =>
+      _orError(_watchMyTransactionsImpl(limit: limit));
+
+  Stream<List<Map<String, dynamic>>> _watchMyTransactionsImpl(
+      {int limit = 100}) {
     if (previewNewUser) {
       return Stream<List<Map<String, dynamic>>>.value(const []);
     }
