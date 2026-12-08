@@ -20,6 +20,7 @@ import 'chat_conversation_screen.dart';
 import 'crisis_help_screen.dart';
 import 'voice_call_screen.dart';
 import 'wallet_details_screen.dart';
+import '../shared/wallet_amount_formatter.dart';
 
 String _listenerProfileSafeName(AppUserModel user) {
   final name = user.displayName.trim();
@@ -1388,9 +1389,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     final ratingAvg = user.ratingAvg;
     final ratingCount = user.ratingCount;
     final hasRating = ratingCount > 0;
-    final ratingCountLabel = ratingCount >= 1000
-        ? '${(ratingCount / 1000).toStringAsFixed(1)}k'
-        : '$ratingCount';
+    final ratingCountLabel = formatCompactCount(ratingCount);
 
     final bio = user.bio.trim().isEmpty
         ? 'This listener has not added a bio yet.'
@@ -1536,7 +1535,9 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                         AppPalette.cardDecoration(radius: AppRadius.card),
                     child: Row(
                       children: [
-                        _profileStat(value: '$followers', label: 'Followers'),
+                        _profileStat(
+                            value: formatCompactCount(followers),
+                            label: 'Followers'),
                         Container(
                           width: 1,
                           height: 34,

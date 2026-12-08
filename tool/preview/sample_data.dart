@@ -72,7 +72,7 @@ AppUserModel sampleUser({
   );
 }
 
-final AppUserModel sampleMe = sampleUser(
+AppUserModel sampleMe = sampleUser(
   uid: sampleMyUid,
   name: 'Prashant',
   bio: 'Here to talk things through.',
@@ -95,6 +95,41 @@ final AppUserModel sampleNewMe = sampleUser(
   isListener: false,
 );
 
+/// When true names, balances and counts are very long, to check layouts.
+bool previewLong = false;
+
+const _longNames = <String, String>{
+  'l-meera': 'Meenakshi Venkataraghavan',
+  'l-arjun': 'Arjun Singh Chaudhary-Rathore',
+  'l-kavya': 'Kavyashree Ramalingam',
+  'l-rohan': 'Rohan Bhattacharya',
+};
+
+String _nameFor(String uid, String fallback) =>
+    previewLong ? (_longNames[uid] ?? fallback) : fallback;
+
+int _amt(int amount) => previewLong ? amount * 137 : amount;
+
+/// Switches the sample people and money to very long values.
+void applyLongContent() {
+  previewLong = true;
+  sampleMe = sampleMe.copyWith(
+    displayName: 'Prashant Kumar Srivastava',
+    credits: 125450,
+    earningsCredits: 48250,
+    followersCount: 12400,
+  );
+  sampleListeners = [
+    for (final u in sampleListeners)
+      u.copyWith(
+        displayName: _nameFor(u.uid, u.displayName),
+        followersCount: u.followersCount * 97,
+        ratingCount: u.ratingCount * 53,
+        city: u.city.isEmpty ? '' : 'Thiruvananthapuram',
+      ),
+  ];
+}
+
 AppUserModel get _meNow => previewNewUser ? sampleNewMe : sampleMe;
 
 /// When true the list streams (feed, people, chats, notifications, calls,
@@ -105,7 +140,7 @@ Stream<T> _orError<T>(Stream<T> stream) => previewErrors
     ? Stream<T>.error(Exception('preview: could not load'))
     : stream;
 
-final List<AppUserModel> sampleListeners = <AppUserModel>[
+List<AppUserModel> sampleListeners = <AppUserModel>[
   sampleUser(
     uid: 'l-meera',
     name: 'Meera',
@@ -438,9 +473,9 @@ class _PreviewHistoryRepository extends HistoryRepository {
     return CallHistoryItem(
       callId: id,
       isIncoming: incoming,
-      name: name,
+      name: _nameFor('l-${name.toLowerCase()}', name),
       seconds: seconds,
-      amount: amount,
+      amount: _amt(amount),
       endedAtMs:
           _now.subtract(Duration(hours: hoursAgo)).millisecondsSinceEpoch,
       listenerCredited: false,
@@ -481,7 +516,7 @@ class _PreviewWalletRepository extends WalletRepository {
     return <String, dynamic>{
       FirestorePaths.fieldTransactionType: type,
       FirestorePaths.fieldTransactionDirection: direction,
-      FirestorePaths.fieldTransactionAmount: amount,
+      FirestorePaths.fieldTransactionAmount: _amt(amount),
       FirestorePaths.fieldTransactionCurrency: 'INR',
       FirestorePaths.fieldTransactionStatus: 'completed',
       FirestorePaths.fieldTransactionCreatedAt:

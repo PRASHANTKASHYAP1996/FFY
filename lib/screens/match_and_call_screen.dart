@@ -16,6 +16,7 @@ import '../shared/models/app_user_model.dart';
 import 'caller_waiting_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'listener_profile_screen.dart';
+import '../shared/wallet_amount_formatter.dart';
 
 enum _ListenerSortOption {
   bestMatch,
@@ -1149,7 +1150,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                   icon: Icons.account_balance_wallet_rounded,
                   text: _hasBlockingCallState
                       ? 'Call in progress'
-                      : '₹$usableCredit credit',
+                      : '${formatWalletAmount(usableCredit)} credit',
                   color: AppPalette.blue,
                 ),
               ],
@@ -1317,7 +1318,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
                   icon: Icons.account_balance_wallet_outlined,
                   text: _hasBlockingCallState
                       ? 'Call in progress'
-                      : '₹$myAvailable usable',
+                      : '${formatWalletAmount(myAvailable)} usable',
                   color: AppPalette.blue,
                 ),
               ],
@@ -1938,7 +1939,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
               Text(
                 _hasBlockingCallState
                     ? 'Current call in progress'
-                    : '₹$visibleRate/min | You have ₹$myAvailable | Listener earns ₹$listenerEarn',
+                    : '₹$visibleRate/min | You have ${formatWalletAmount(myAvailable)} | Listener earns ₹$listenerEarn',
                 style: const TextStyle(
                   color: AppPalette.textSecondary,
                   fontWeight: FontWeight.w500,

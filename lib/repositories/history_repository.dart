@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/constants/firestore_paths.dart';
 import '../shared/models/call_model.dart';
 import '../services/firestore_service.dart';
+import '../shared/wallet_amount_formatter.dart';
 
 class CallHistoryItem {
   final String callId;
@@ -362,10 +363,10 @@ class HistoryRepository {
     final safeAmount = amount < 0 ? 0 : amount;
 
     if (isIncoming) {
-      return safeAmount <= 0 ? '+₹0' : '+₹$safeAmount';
+      return '+${formatWalletAmount(safeAmount)}';
     }
 
-    return safeAmount <= 0 ? '-₹0' : '-₹$safeAmount';
+    return '-${formatWalletAmount(safeAmount)}';
   }
 
   String badgeText(CallHistoryItem item) {

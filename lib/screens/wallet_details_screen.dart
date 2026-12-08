@@ -755,15 +755,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     }
   }
 
-  String _walletDisplayAmount(int amount) {
-    final raw = amount.abs().toString();
-    final grouped = raw.replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'),
-      (_) => ',',
-    );
-    final prefix = amount < 0 ? '-' : '';
-    return '$prefix\u20B9$grouped';
-  }
+  String _walletDisplayAmount(int amount) => formatWalletAmount(amount);
 
   Widget _walletBalanceCard({
     required int totalCredits,

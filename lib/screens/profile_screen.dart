@@ -25,6 +25,7 @@ import 'auth_screen.dart';
 import 'help_support_screen.dart';
 import 'legal_policy_screen.dart';
 import 'post_detail_screen.dart';
+import '../shared/wallet_amount_formatter.dart';
 
 enum _ProfileMenuAction {
   editProfile,
@@ -1972,7 +1973,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         stream: _socialRepository.watchUserPosts(me.uid, limit: 100),
         builder: (_, postSnap) {
           final postCount = postSnap.data?.length ?? 0;
-          return _profileStatBody('$postCount', 'posts');
+          return _profileStatBody(formatCompactCount(postCount), 'posts');
         },
       ),
     );
@@ -2513,8 +2514,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(width: 20),
                       _profilePostCountStat(me),
-                      _profileStat('${me.followersCount}', 'followers'),
-                      _profileStat('${me.following.length}', 'following'),
+                      _profileStat(
+                          formatCompactCount(me.followersCount), 'followers'),
+                      _profileStat(
+                          formatCompactCount(me.following.length), 'following'),
                     ],
                   ),
                   const SizedBox(height: 12),

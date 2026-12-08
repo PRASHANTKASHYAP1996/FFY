@@ -12,6 +12,7 @@ import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
 import 'voice_call_screen.dart';
+import '../shared/wallet_amount_formatter.dart';
 
 class CallerWaitingScreen extends StatefulWidget {
   final DocumentReference<Map<String, dynamic>> callDocRef;
@@ -530,7 +531,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       await _showTerminalSheet(
         title: 'Call finished',
         subtitle:
-            'With $safeName\nDuration: ${_durationLabel(seconds)}\nBillable minutes: $billableMinutes\nRate: ₹$speakerRate/min\nCharged: ₹$speakerCharge',
+            'With $safeName\nDuration: ${_durationLabel(seconds)}\nBillable minutes: $billableMinutes\nRate: ₹$speakerRate/min\nCharged: ${formatWalletAmount(speakerCharge)}',
         cta: 'Continue',
       );
       await _safePopFalse();

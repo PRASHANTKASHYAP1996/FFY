@@ -4,6 +4,7 @@ import '../../core/theme/app_palette.dart';
 import '../../repositories/call_repository.dart';
 import '../../shared/models/app_user_model.dart';
 import '../caller_waiting_screen.dart';
+import '../../shared/wallet_amount_formatter.dart';
 
 /// The private-call setup step: pick an expected duration, see the estimated
 /// maximum cost, then start the call. The call itself stays metered/prepaid —
@@ -195,7 +196,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Estimated maximum ₹$_estMax',
+                          'Estimated maximum ${formatWalletAmount(_estMax)}',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -206,7 +207,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                         Text(
                           '$_minutes min × ₹$_rate/min · you only pay for the '
                           'time used, and can end anytime.\n'
-                          'Your balance: ₹${widget.me.usableCredits}',
+                          'Your balance: ${formatWalletAmount(widget.me.usableCredits)}',
                           style: const TextStyle(
                             fontSize: 13,
                             height: 1.35,

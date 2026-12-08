@@ -28,6 +28,7 @@ import '../wallet_details_screen.dart';
 import 'call_setup_screen.dart';
 import 'saved_listeners_screen.dart';
 import 'settings_screen.dart';
+import '../../shared/wallet_amount_formatter.dart';
 
 /// The app's main shell: a 5-tab IndexedStack (Discover, Chats, Call center,
 /// Feed, Me) on the light-blue theme. Reached via MainShellScreen once the
@@ -236,21 +237,6 @@ String _initialsFromName(String name) {
   // One word = one letter, matching avatars elsewhere in the app.
   if (parts.length == 1) return parts.first[0].toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
-/// Compact count, e.g. 1234 -> "1.2k", 2_000_000 -> "2M".
-String _compactCount(int n) {
-  if (n >= 1000000) {
-    final v = n / 1000000;
-    return '${v.toStringAsFixed(n % 1000000 == 0 ? 0 : 1)}M';
-  }
-  // 999_950–999_999 would round to a malformed "1000.0k"; show "1M".
-  if (n >= 999950) return '1M';
-  if (n >= 1000) {
-    final v = n / 1000;
-    return '${v.toStringAsFixed(n % 1000 == 0 ? 0 : 1)}k';
-  }
-  return '$n';
 }
 
 /// Explore filter chips, matching the prototype (For you / Mutuals / Hindi /
@@ -773,7 +759,7 @@ class _ListenerCard extends StatelessWidget {
     final hasRating = user.ratingCount > 0;
     final footer = <String>[
       if (topic.isNotEmpty) topic,
-      '${_compactCount(user.followersCount)} followers',
+      '${formatCompactCount(user.followersCount)} followers',
     ].join(' · ');
 
     return GestureDetector(
@@ -1107,9 +1093,9 @@ class _MePageState extends State<_MePage> {
                           children: [
                             _stat('Posts', '$postCount'),
                             _statDivider(),
-                            _stat('Followers', _compactCount(followers)),
+                            _stat('Followers', formatCompactCount(followers)),
                             _statDivider(),
-                            _stat('Following', _compactCount(following)),
+                            _stat('Following', formatCompactCount(following)),
                           ],
                         );
                       },
@@ -1142,7 +1128,8 @@ class _MePageState extends State<_MePage> {
                     _shortcut(
                       icon: Icons.account_balance_wallet_outlined,
                       title: 'Wallet',
-                      trailing: me == null ? null : '₹${me.credits}',
+                      trailing:
+                          me == null ? null : formatWalletAmount(me.credits),
                       onTap: () => _open(const WalletDetailsScreen()),
                     ),
                     _shortcutDivider(),
@@ -1767,7 +1754,7 @@ class _CallPageState extends State<_CallPage> {
                 Expanded(
                   child: _summaryStat(
                     'Paid',
-                    '₹$paid',
+                    formatWalletAmount(paid),
                     '$paidMinutes ${paidMinutes == 1 ? 'minute' : 'minutes'}',
                     Icons.call_made_rounded,
                   ),
@@ -1780,7 +1767,7 @@ class _CallPageState extends State<_CallPage> {
                 Expanded(
                   child: _summaryStat(
                     'Earned',
-                    '₹$earned',
+                    formatWalletAmount(earned),
                     '$earnedCalls ${earnedCalls == 1 ? 'call' : 'calls'} '
                         'taken',
                     Icons.call_received_rounded,
@@ -2118,7 +2105,9 @@ class _CallPageState extends State<_CallPage> {
     final String rightLabel;
     final Color rightColor;
     if (hasAmount) {
-      rightLabel = earned ? '+₹${it.amount}' : '−₹${it.amount}';
+      rightLabel = earned
+          ? '+${formatWalletAmount(it.amount)}'
+          : '−${formatWalletAmount(it.amount)}';
       rightColor = earned ? AppPalette.online : AppPalette.textPrimary;
     } else if (it.wasAnswered) {
       rightLabel = 'Free';
@@ -2386,7 +2375,7 @@ class _FeedPageState extends State<_FeedPage> {
           if (me != null)
             Semantics(
               button: true,
-              label: 'Wallet balance ₹${me.usableCredits}',
+              label: 'Wallet balance ${formatWalletAmount(me.usableCredits)}',
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.pill),
                 onTap: () => Navigator.of(context).push(
@@ -2413,7 +2402,7 @@ class _FeedPageState extends State<_FeedPage> {
                       const SizedBox(width: 6),
                       ExcludeSemantics(
                         child: Text(
-                          '₹${me.usableCredits}',
+                          formatWalletAmount(me.usableCredits),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -2923,7 +2912,7 @@ class _FeedPostCardState extends State<_FeedPostCard> {
                   FutureBuilder<AppUserModel?>(
                     future: widget.resolveOwner(_post.ownerId),
                     builder: (context, snap) => Text(
-                      '${_compactCount(snap.data?.followersCount ?? 0)} followers',
+                      '${formatCompactCount(snap.data?.followersCount ?? 0)} followers',
                       style: const TextStyle(
                           fontSize: 12, color: AppPalette.textMuted),
                     ),

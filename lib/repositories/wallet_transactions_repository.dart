@@ -4,6 +4,7 @@ import '../core/constants/firestore_paths.dart';
 import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
 import '../shared/models/wallet_transaction_model.dart';
+import '../shared/wallet_amount_formatter.dart';
 
 class WalletTransactionsRepository {
   WalletTransactionsRepository._();
@@ -60,8 +61,7 @@ class WalletTransactionsRepository {
 
   String amountLabel(int amount) {
     if (amount == 0) return '₹0';
-    if (amount > 0) return '+₹$amount';
-    return '-₹${amount.abs()}';
+    return formatSignedWalletAmount(amount);
   }
 
   String typeLabel(String type) {
@@ -134,7 +134,7 @@ class WalletTransactionsRepository {
             : 'Withdrawal cancelled';
       default:
         if (status.isNotEmpty) return 'Status: $status';
-        return 'Balance after: ₹${tx.balanceAfter}';
+        return 'Balance after: ${formatWalletAmount(tx.balanceAfter)}';
     }
   }
 
