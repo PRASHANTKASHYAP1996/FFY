@@ -594,6 +594,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
+                        tooltip: 'Clear search',
                         icon: const Icon(Icons.close_rounded,
                             size: 18, color: AppPalette.textMuted),
                         onPressed: () {
@@ -3107,7 +3108,7 @@ class _NotificationsBellState extends State<_NotificationsBell> {
               borderRadius: BorderRadius.circular(999),
               onTap: widget.onTap,
               child: Padding(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(12),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

@@ -578,15 +578,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
+                      tooltip: liked ? 'Unlike' : 'Like',
                       onPressed: () => _toggleLike(post, liked: liked),
                       active: liked,
                     ),
                     _actionIcon(
                       Icons.chat_bubble_outline_rounded,
+                      tooltip: 'Comment',
                       onPressed: () => _commentFocusNode.requestFocus(),
                     ),
                     _actionIcon(
                       Icons.send_rounded,
+                      tooltip: 'Share',
                       onPressed: () => unawaited(_sharePost(post)),
                     ),
                     const Spacer(),
@@ -594,6 +597,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       saved
                           ? Icons.bookmark_rounded
                           : Icons.bookmark_border_rounded,
+                      tooltip: saved ? 'Remove from saved' : 'Save post',
                       onPressed: () => _toggleSave(post, saved: saved),
                       active: saved,
                     ),
@@ -618,10 +622,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Widget _actionIcon(
     IconData icon, {
+    required String tooltip,
     required VoidCallback onPressed,
     bool active = false,
   }) {
     return IconButton(
+      tooltip: tooltip,
       onPressed: onPressed,
       icon: Icon(icon),
       color: active ? AppPalette.blue : AppPalette.textSecondary,
@@ -676,6 +682,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 color: AppPalette.textMuted,
               ),
               suffixIcon: IconButton(
+                tooltip: 'Send comment',
                 onPressed: () => _addComment(post),
                 icon: const Icon(Icons.send_rounded),
                 color: AppPalette.blue,

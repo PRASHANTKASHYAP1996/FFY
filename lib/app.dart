@@ -94,6 +94,13 @@ class FriendifyApp extends StatelessWidget {
             color: AppPalette.textPrimary,
           ),
         ),
+        // Icon buttons keep a 48x48 touch area even though the app shrinks
+        // other tap targets to their visible size.
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.padded,
+          ),
+        ),
         cardTheme: CardThemeData(
           elevation: 0,
           color: AppPalette.card,

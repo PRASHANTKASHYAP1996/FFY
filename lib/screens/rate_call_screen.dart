@@ -81,6 +81,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
   Widget _star(int i) {
     final filled = i <= _stars;
     return IconButton(
+      tooltip: 'Rate $i ${i == 1 ? 'star' : 'stars'}',
       icon: Icon(
         filled ? Icons.star_rounded : Icons.star_border_rounded,
         color: filled ? Colors.amber : null,

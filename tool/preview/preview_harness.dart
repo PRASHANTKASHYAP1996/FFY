@@ -57,6 +57,9 @@ ThemeData previewTheme() {
     scaffoldBackgroundColor: AppPalette.pageBg,
     fontFamily: previewFontFamily,
     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         elevation: 0,
@@ -150,6 +153,11 @@ Future<void> capture(
   final photo = previewNetworkPhoto;
   if (photo != null) HttpOverrides.global = _PhotoHttpOverrides(photo);
 
+  // Accessibility mode: PREVIEW_A11Y=1 also writes <name>.a11y.txt with the
+  // results of Flutter's tap-size, label and text-contrast checks.
+  final a11y = Platform.environment['PREVIEW_A11Y'] == '1';
+  final semantics = a11y ? tester.ensureSemantics() : null;
+
   final key = GlobalKey();
   await tester.pumpWidget(
     RepaintBoundary(
@@ -189,6 +197,22 @@ Future<void> capture(
     await file.parent.create(recursive: true);
     await file.writeAsBytes(data!.buffer.asUint8List());
   });
+
+  if (a11y) {
+    final report = StringBuffer();
+    for (final (name, guideline) in <(String, AccessibilityGuideline)>[
+      ('TAP SIZE', androidTapTargetGuideline),
+      ('LABELS', labeledTapTargetGuideline),
+      ('CONTRAST', textContrastGuideline),
+    ]) {
+      final result = await guideline.evaluate(tester);
+      report.writeln('== $name: ${result.passed ? 'ok' : 'FAIL'}');
+      if (!result.passed) report.writeln(result.reason);
+    }
+    await tester.runAsync(() => File(outPath.replaceAll('.png', '.a11y.txt'))
+        .writeAsString(report.toString()));
+    semantics!.dispose();
+  }
 
   // Restore before the framework verifies debug invariants.
   debugDisableShadows = true;

@@ -19,7 +19,7 @@ class AppPalette {
   // Text
   static const Color textPrimary = Color(0xFF243440);
   static const Color textSecondary = Color(0xFF5F6C74);
-  static const Color textMuted = Color(0xFF98A1A6);
+  static const Color textMuted = Color(0xFF68737A);
 
   // Accents
   static const Color blue = Color(0xFF16715F);

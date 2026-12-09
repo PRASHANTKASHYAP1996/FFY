@@ -3991,6 +3991,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       : const [],
                 ),
                 child: IconButton(
+                  tooltip: 'Send',
                   onPressed: () => _handleSendPressed(
                     session,
                     disabledReason: disabledReason,

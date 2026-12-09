@@ -522,6 +522,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton.filled(
+            tooltip: label,
             onPressed: onPressed,
             style: IconButton.styleFrom(
               backgroundColor:
@@ -801,6 +802,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
               foregroundColor: Colors.white,
               systemOverlayStyle: AppPalette.overlayCall,
               leading: IconButton(
+                tooltip: 'Back',
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: _closeUiKeepCallRunning,
               ),
