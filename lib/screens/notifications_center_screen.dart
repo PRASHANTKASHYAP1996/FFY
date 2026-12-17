@@ -21,6 +21,7 @@ class NotificationsCenterScreen extends StatefulWidget {
 class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
   final SocialRepository _socialRepository = SocialRepository.instance;
 
+  bool _listLoaded = false;
   bool _markingAllRead = false;
   String _openingNotificationId = '';
   int _notificationsRetryToken = 0;
@@ -167,7 +168,8 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
               }
 
               final unread = snapshot.data ?? 0;
-              if (unread == 0 && !_markingAllRead) {
+              // Nothing to mark until the list itself has loaded.
+              if (!_listLoaded || (unread == 0 && !_markingAllRead)) {
                 return const SizedBox.shrink();
               }
               return TextButton(
@@ -195,6 +197,11 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
           builder: (context, snapshot) {
             final notifications =
                 snapshot.data ?? const <SocialNotificationModel>[];
+            if ((snapshot.hasData || snapshot.hasError) && !_listLoaded) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _listLoaded = true);
+              });
+            }
             if (snapshot.hasError && notifications.isEmpty) {
               return _notificationLoadError();
             }

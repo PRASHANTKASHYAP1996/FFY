@@ -1679,7 +1679,7 @@ class _CallPageState extends State<_CallPage> {
                         style: AppType.bodySmall,
                       ),
                       const SizedBox(height: AppSpace.lg),
-                      _weekCards(history),
+                      _weekCards(history, loading: _historyLoading),
                       const SizedBox(height: AppSpace.xxl),
                       _onlineSection(me, listeners),
                       const SizedBox(height: AppSpace.xxl),
@@ -1696,7 +1696,7 @@ class _CallPageState extends State<_CallPage> {
   }
 
   // ---- Paid / Earned this week ----
-  Widget _weekCards(List<CallHistoryItem> history) {
+  Widget _weekCards(List<CallHistoryItem> history, {bool loading = false}) {
     final cutoff =
         DateTime.now().millisecondsSinceEpoch - 7 * 24 * 60 * 60 * 1000;
     var paid = 0;
@@ -1750,6 +1750,7 @@ class _CallPageState extends State<_CallPage> {
                     formatWalletAmount(paid),
                     '$paidMinutes ${paidMinutes == 1 ? 'minute' : 'minutes'}',
                     Icons.call_made_rounded,
+                    loading: loading,
                   ),
                 ),
                 Container(
@@ -1764,6 +1765,7 @@ class _CallPageState extends State<_CallPage> {
                     '$earnedCalls ${earnedCalls == 1 ? 'call' : 'calls'} '
                         'taken',
                     Icons.call_received_rounded,
+                    loading: loading,
                   ),
                 ),
               ],
@@ -1774,7 +1776,30 @@ class _CallPageState extends State<_CallPage> {
     );
   }
 
-  Widget _summaryStat(String label, String value, String sub, IconData icon) {
+  Widget _summaryStat(
+    String label,
+    String value,
+    String sub,
+    IconData icon, {
+    bool loading = false,
+  }) {
+    // While calls load, soft bars stand in for the numbers so the card does
+    // not claim "₹0" before the real totals arrive.
+    Widget placeholder(double width, double height, double boxHeight) =>
+        SizedBox(
+          height: boxHeight,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: width,
+              height: height,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(height / 2),
+              ),
+            ),
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1793,22 +1818,28 @@ class _CallPageState extends State<_CallPage> {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppType.numeral.copyWith(fontSize: 28, color: Colors.white),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          sub,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.white.withValues(alpha: 0.72),
+        if (loading)
+          Semantics(label: 'Loading', child: placeholder(46, 22, 32))
+        else
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.numeral.copyWith(fontSize: 28, color: Colors.white),
           ),
-        ),
+        const SizedBox(height: 2),
+        if (loading)
+          placeholder(70, 9, 16)
+        else
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.white.withValues(alpha: 0.72),
+            ),
+          ),
       ],
     );
   }

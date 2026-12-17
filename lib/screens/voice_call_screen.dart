@@ -1088,7 +1088,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       TextButton(
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.white.withValues(alpha: 0.86),
-                          minimumSize: const Size.fromHeight(44),
+                          minimumSize: const Size.fromHeight(48),
                         ),
                         onPressed: _closeUiKeepCallRunning,
                         child: const Text('Go back and keep the call running'),
