@@ -395,7 +395,7 @@ Future<bool> showAppConfirm(
               child: FilledButton(
                 style: danger
                     ? FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFE5484D),
+                        backgroundColor: const Color(0xFFC8363B),
                       )
                     : null,
                 onPressed: () => Navigator.of(dialogContext).pop(true),

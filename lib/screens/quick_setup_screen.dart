@@ -150,6 +150,7 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
               label: 'Receive calls',
               child: Switch(
                 key: const ValueKey('quick_setup_receive_calls_switch'),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
                 value: _receiveCalls,
                 onChanged:
                     _saving ? null : (v) => setState(() => _receiveCalls = v),

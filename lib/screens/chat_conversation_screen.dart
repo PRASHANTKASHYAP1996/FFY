@@ -3491,7 +3491,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                       disabledBackgroundColor: AppPalette.border,
                       disabledForegroundColor: AppPalette.textMuted,
                       elevation: 0,
-                      minimumSize: const Size(0, 38),
+                      minimumSize: const Size(0, 48),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 8,

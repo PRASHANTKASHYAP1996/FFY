@@ -2545,7 +2545,7 @@ class _FeedPageState extends State<_FeedPage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: AppPalette.blue,
-                    minimumSize: const Size(0, AppSize.buttonSmall),
+                    minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: const StadiumBorder(),
                   ),

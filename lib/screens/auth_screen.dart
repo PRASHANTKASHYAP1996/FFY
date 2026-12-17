@@ -1115,7 +1115,7 @@ class _ModeButton extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             key: tapTargetKey,
-            padding: const EdgeInsets.symmetric(vertical: 11),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: Center(
               child: Text(
                 text,

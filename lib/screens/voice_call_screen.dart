@@ -1066,7 +1066,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(56),
-                          backgroundColor: const Color(0xFFE5484D),
+                          backgroundColor: const Color(0xFFC8363B),
                           foregroundColor: Colors.white,
                           disabledBackgroundColor:
                               Colors.white.withValues(alpha: 0.14),
