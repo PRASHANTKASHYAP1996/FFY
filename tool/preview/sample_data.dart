@@ -1,3 +1,4 @@
+import 'dart:async';
 // Sample data for screen previews. Swaps the app's repositories for stand-ins
 // that return fixed, invented people and balances, so logged-in screens can be
 // rendered without Firebase. Used only by tool/preview; never by the app.
@@ -136,9 +137,14 @@ AppUserModel get _meNow => previewNewUser ? sampleNewMe : sampleMe;
 /// transactions) fail, to preview each screen's error state.
 bool previewErrors = false;
 
-Stream<T> _orError<T>(Stream<T> stream) => previewErrors
-    ? Stream<T>.error(Exception('preview: could not load'))
-    : stream;
+/// PREVIEW_LOADING=1: list streams never emit, to show loading states.
+bool previewLoading = false;
+
+Stream<T> _orError<T>(Stream<T> stream) => previewLoading
+    ? StreamController<T>().stream
+    : previewErrors
+        ? Stream<T>.error(Exception('preview: could not load'))
+        : stream;
 
 List<AppUserModel> sampleListeners = <AppUserModel>[
   sampleUser(

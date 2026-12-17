@@ -37,6 +37,7 @@ void main() {
     installSampleData();
     previewNewUser = Platform.environment['PREVIEW_NEW_USER'] == '1';
     previewErrors = Platform.environment['PREVIEW_ERRORS'] == '1';
+    previewLoading = Platform.environment['PREVIEW_LOADING'] == '1';
     if (Platform.environment['PREVIEW_LONG'] == '1') applyLongContent();
     previewNetworkPhoto =
         await File('tool/preview/sample_photo.png').readAsBytes();

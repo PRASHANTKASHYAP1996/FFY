@@ -58,7 +58,8 @@ void main() {
     await capture(tester,
         child: setup(),
         outPath: '$outDir/quick_setup_off_$tag.png', afterPump: (t) async {
-      await t.tap(find.byKey(const ValueKey('quick_setup_receive_calls_switch')));
+      await t
+          .tap(find.byKey(const ValueKey('quick_setup_receive_calls_switch')));
       await pickSome(t);
     });
   });

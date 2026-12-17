@@ -431,15 +431,9 @@ class _DiscoverPageState extends State<_DiscoverPage> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
-                  return const Center(
-                    child: SizedBox(
-                      width: 26,
-                      height: 26,
-                      child: CircularProgressIndicator(
-                        color: AppPalette.blue,
-                        strokeWidth: 2.5,
-                      ),
-                    ),
+                  return const AppSkeletonList(
+                    count: 4,
+                    kind: AppSkeletonKind.person,
                   );
                 }
                 if (snapshot.hasError && !snapshot.hasData) {
@@ -1405,16 +1399,7 @@ class _ChatsPageState extends State<_ChatsPage> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
-                  return const Center(
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        color: AppPalette.blue,
-                        strokeWidth: 2.5,
-                      ),
-                    ),
-                  );
+                  return const AppSkeletonList();
                 }
                 if (snapshot.hasError && !snapshot.hasData) {
                   return AppErrorState(
@@ -1641,6 +1626,7 @@ class _CallPageState extends State<_CallPage> {
   Stream<List<CallHistoryItem>> _history =
       HistoryRepository.instance.watchMyCallHistory(limit: 200);
   bool _historyFailed = false;
+  bool _historyLoading = false;
 
   void _retryHistory() => setState(() =>
       _history = HistoryRepository.instance.watchMyCallHistory(limit: 200));
@@ -1681,6 +1667,7 @@ class _CallPageState extends State<_CallPage> {
                 builder: (context, histSnap) {
                   final history = histSnap.data ?? const <CallHistoryItem>[];
                   _historyFailed = histSnap.hasError && !histSnap.hasData;
+                  _historyLoading = !histSnap.hasData && !histSnap.hasError;
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(
                         AppSpace.gutter, 14, AppSpace.gutter, 28),
@@ -2040,6 +2027,8 @@ class _CallPageState extends State<_CallPage> {
               ],
             ),
           )
+        else if (_historyLoading)
+          const AppSkeletonCards()
         else if (filtered.isEmpty)
           Container(
             width: double.infinity,
@@ -2288,18 +2277,26 @@ class _FeedPageState extends State<_FeedPage> {
                 child: StreamBuilder<List<SocialPostModel>>(
                   stream: _posts,
                   builder: (context, snap) {
-                    if (meLoading ||
-                        (snap.connectionState == ConnectionState.waiting &&
-                            !snap.hasData)) {
-                      return const Center(
-                        child: SizedBox(
-                          width: 26,
-                          height: 26,
-                          child: CircularProgressIndicator(
-                            color: AppPalette.blue,
-                            strokeWidth: 2.5,
+                    if (meLoading) {
+                      return const AppSkeletonList(
+                          count: 2, kind: AppSkeletonKind.post);
+                    }
+                    if (snap.connectionState == ConnectionState.waiting &&
+                        !snap.hasData) {
+                      // Greeting and banner show at once; a placeholder
+                      // post stands in until the feed arrives.
+                      return ListView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 24),
+                        children: [
+                          if (me != null) _topSection(me),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: AppSpace.gutter),
+                            child: AppSkeletonCards(
+                                count: 1, kind: AppSkeletonKind.post),
                           ),
-                        ),
+                        ],
                       );
                     }
                     final all = snap.data ?? const <SocialPostModel>[];

@@ -521,7 +521,7 @@ class _CallHistoryScreenState extends State<CallHistoryScreen> {
                 );
               }
               if (!snap.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return const AppSkeletonList();
               }
 
               final items = snap.data!;

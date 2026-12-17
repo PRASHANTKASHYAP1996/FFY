@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/ui/app_ui.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_type.dart';
 import '../repositories/social_repository.dart';
@@ -200,7 +201,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
 
             if (snapshot.connectionState == ConnectionState.waiting &&
                 notifications.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
+              return const AppSkeletonList();
             }
             if (notifications.isEmpty) {
               return _emptyNotifications();

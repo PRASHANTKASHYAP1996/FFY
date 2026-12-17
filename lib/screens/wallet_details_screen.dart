@@ -1265,12 +1265,16 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                           setState(() => _statementFilter = filter),
                     ),
                     const SizedBox(height: AppSpace.md),
-                    _compactTransactionList(
-                      walletRepository,
-                      statementDocs,
-                      emptyText: _statementEmptyTextForFilter(_statementFilter),
-                      limit: 30,
-                    ),
+                    if (!ledgerSnap.hasData && !ledgerSnap.hasError)
+                      const AppSkeletonCards()
+                    else
+                      _compactTransactionList(
+                        walletRepository,
+                        statementDocs,
+                        emptyText:
+                            _statementEmptyTextForFilter(_statementFilter),
+                        limit: 30,
+                      ),
                   ],
                 );
               },

@@ -253,6 +253,144 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
+/// Grey placeholder shapes shown while a list loads, so the screen keeps
+/// its layout instead of showing a lone spinner or a false "nothing yet".
+const Color _skeletonGrey = Color(0xFFEAE5DF);
+
+Widget _skeletonBar(double width, [double height = 7]) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: _skeletonGrey,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+    );
+
+enum AppSkeletonKind { row, person, post }
+
+/// One placeholder card: a list row, a person card or a feed post.
+class AppSkeletonCard extends StatelessWidget {
+  const AppSkeletonCard({super.key, this.kind = AppSkeletonKind.row});
+
+  final AppSkeletonKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = kind == AppSkeletonKind.person ? 40.0 : 32.0;
+    final head = Row(
+      children: [
+        Container(
+          width: avatar,
+          height: avatar,
+          decoration: const BoxDecoration(
+            color: _skeletonGrey,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _skeletonBar(90, 10),
+              const SizedBox(height: 8),
+              _skeletonBar(kind == AppSkeletonKind.person ? 130 : 110),
+            ],
+          ),
+        ),
+        if (kind == AppSkeletonKind.row) _skeletonBar(44, 10),
+      ],
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.all(kind == AppSkeletonKind.row ? 14 : 16),
+      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+      clipBehavior: Clip.antiAlias,
+      child: switch (kind) {
+        AppSkeletonKind.row => head,
+        AppSkeletonKind.person => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              head,
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  _skeletonBar(150),
+                  const Spacer(),
+                  _skeletonBar(70, 20),
+                ],
+              ),
+            ],
+          ),
+        AppSkeletonKind.post => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              head,
+              const SizedBox(height: 14),
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Container(color: _skeletonGrey),
+              ),
+              const SizedBox(height: 14),
+              _skeletonBar(260),
+              const SizedBox(height: 8),
+              _skeletonBar(190),
+            ],
+          ),
+      },
+    );
+  }
+}
+
+/// A few placeholder cards in a column, for use inside a scrolling page.
+class AppSkeletonCards extends StatelessWidget {
+  const AppSkeletonCards({
+    super.key,
+    this.count = 3,
+    this.kind = AppSkeletonKind.row,
+  });
+
+  final int count;
+  final AppSkeletonKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          for (var i = 0; i < count; i++) AppSkeletonCard(kind: kind),
+        ],
+      ),
+    );
+  }
+}
+
+/// A full-height placeholder list, used in place of a loading spinner.
+class AppSkeletonList extends StatelessWidget {
+  const AppSkeletonList({
+    super.key,
+    this.count = 6,
+    this.kind = AppSkeletonKind.row,
+    this.padding = const EdgeInsets.fromLTRB(
+        AppSpace.gutter, AppSpace.md, AppSpace.gutter, AppSpace.md),
+  });
+
+  final int count;
+  final AppSkeletonKind kind;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: padding,
+      children: [AppSkeletonCards(count: count, kind: kind)],
+    );
+  }
+}
+
 /// Shown when a list could not load: cloud icon, short title, and Retry.
 class AppErrorState extends StatelessWidget {
   const AppErrorState({
