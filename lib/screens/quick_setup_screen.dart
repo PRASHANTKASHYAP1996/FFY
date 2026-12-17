@@ -146,12 +146,14 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
               ],
             ),
           ),
-          Switch(
-            key: const ValueKey('quick_setup_receive_calls_switch'),
-            value: _receiveCalls,
-            onChanged:
-                _saving ? null : (v) => setState(() => _receiveCalls = v),
-          ),
+          Semantics(
+              label: 'Receive calls',
+              child: Switch(
+                key: const ValueKey('quick_setup_receive_calls_switch'),
+                value: _receiveCalls,
+                onChanged:
+                    _saving ? null : (v) => setState(() => _receiveCalls = v),
+              )),
         ],
       ),
     );
@@ -160,10 +162,11 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
   Widget _chips(List<String> options, Set<String> selected) {
     return Wrap(
       spacing: 8,
-      runSpacing: _compact ? 6 : 8,
+      // Each chip sits in a 48-tall touch area, which also spaces the rows.
+      runSpacing: 0,
       children: [
         for (final option in options)
-          GestureDetector(
+          AppTapArea(
             onTap: _saving
                 ? null
                 : () => setState(() {
@@ -234,6 +237,9 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
                               key: const ValueKey('quick_setup_skip_button'),
                               onPressed:
                                   _saving ? null : () => _finish(save: false),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                              ),
                               child: const Text('Skip'),
                             ),
                           ),

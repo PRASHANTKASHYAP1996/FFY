@@ -694,13 +694,15 @@ class _AuthScreenState extends State<AuthScreen> {
                     key: const ValueKey('auth_forgot_password_button'),
                     onPressed: loading ? null : _forgotPassword,
                     style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 40),
+                      minimumSize: const Size(0, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                     ),
                     child: const Text('Forgot password?'),
                   ),
                 ),
-              SizedBox(height: isLogin ? 12 : 16),
+              // The 48-tall Forgot password link takes 8 of the 12 px, so the
+              // submit button stays where it was.
+              SizedBox(height: isLogin ? 4 : 16),
               _submitButton(),
               if (!isLogin) ...[
                 const SizedBox(height: 14),
@@ -728,7 +730,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
           style: TextButton.styleFrom(
             foregroundColor: amber,
-            minimumSize: const Size(0, 40),
+            minimumSize: const Size(0, 48),
           ),
           icon: const Icon(Icons.health_and_safety_outlined, size: 18),
           label: const Text(

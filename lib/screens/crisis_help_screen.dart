@@ -195,6 +195,9 @@ class CrisisHelpScreen extends StatelessWidget {
                     OutlinedButton(
                       key: ValueKey('crisis_copy_$number'),
                       onPressed: () => _copyNumber(context, title, number),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
                       child: const Text('Copy'),
                     ),
                   ],
