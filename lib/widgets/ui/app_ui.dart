@@ -292,6 +292,38 @@ class AppErrorState extends StatelessWidget {
   }
 }
 
+/// Grows the touch area of a small control to [minHeight] (48 by default)
+/// without changing how the control looks. The control keeps its own ripple.
+class AppTapArea extends StatelessWidget {
+  const AppTapArea({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.minHeight = 48,
+  });
+
+  final VoidCallback? onTap;
+  final Widget child;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    // One merged node the size of the whole touch area, so screen readers
+    // and tap-size checks see the bigger area with the control's own label.
+    return MergeSemantics(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        excludeFromSemantics: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Align(widthFactor: 1, heightFactor: 1, child: child),
+        ),
+      ),
+    );
+  }
+}
+
 /// Rounded icon tile used at the start of rows.
 class AppIconTile extends StatelessWidget {
   const AppIconTile({

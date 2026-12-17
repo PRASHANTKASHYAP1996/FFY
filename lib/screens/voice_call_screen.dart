@@ -543,7 +543,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: Colors.white70,
+              color: Color(0xEBFFFFFF),
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -994,7 +994,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                             fontSize: 12,
                                             height: 1.4,
                                             color: Colors.white
-                                                .withValues(alpha: 0.70),
+                                                .withValues(alpha: 0.9),
                                           ),
                                         ),
                                       ],
@@ -1126,7 +1126,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: Colors.white.withValues(alpha: 0.72),
+            color: Colors.white.withValues(alpha: 0.9),
           ),
         ),
         const SizedBox(height: 4),

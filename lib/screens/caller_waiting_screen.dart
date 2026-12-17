@@ -818,7 +818,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                           ? 'Duration $mm:$ss'
                           : 'Connecting...',
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Color(0xEBFFFFFF),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1048,7 +1048,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: Colors.white.withValues(alpha: 0.70),
+                                    color: Colors.white.withValues(alpha: 0.9),
                                   ),
                                 ),
                                 const SizedBox(height: 26),
@@ -1066,7 +1066,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
                                           color: Colors.white
-                                              .withValues(alpha: 0.72),
+                                              .withValues(alpha: 0.9),
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -1091,7 +1091,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                                           fontSize: 12,
                                           height: 1.4,
                                           color: Colors.white
-                                              .withValues(alpha: 0.70),
+                                              .withValues(alpha: 0.9),
                                         ),
                                       ),
                                     ],

@@ -626,29 +626,34 @@ class _DiscoverPageState extends State<_DiscoverPage> {
             runSpacing: 8,
             children: _ExploreFilter.values.map((f) {
               final selected = _exFilter == f;
-              return InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => setState(() => _exFilter = f),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: selected ? AppPalette.blue : AppPalette.card,
+              return AppTapArea(
+                  onTap: () => setState(() => _exFilter = f),
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: selected ? AppPalette.blue : AppPalette.border,
+                    onTap: () => setState(() => _exFilter = f),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: selected ? AppPalette.blue : AppPalette.card,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: selected ? AppPalette.blue : AppPalette.border,
+                        ),
+                      ),
+                      child: Text(
+                        _exploreFilterLabels[f]!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              selected ? FontWeight.w600 : FontWeight.w500,
+                          color: selected
+                              ? Colors.white
+                              : AppPalette.textSecondary,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    _exploreFilterLabels[f]!,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? Colors.white : AppPalette.textSecondary,
-                    ),
-                  ),
-                ),
-              );
+                  ));
             }).toList(),
           ),
         ],
@@ -2075,27 +2080,29 @@ class _CallPageState extends State<_CallPage> {
 
   Widget _filterTab(String label, _CallHistoryFilter value) {
     final selected = _filter == value;
-    return GestureDetector(
-      onTap: () => setState(() => _filter = value),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppPalette.blue : AppPalette.card,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppPalette.blue : AppPalette.border,
+    return AppTapArea(
+        onTap: () => setState(() => _filter = value),
+        child: GestureDetector(
+          onTap: () => setState(() => _filter = value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+            decoration: BoxDecoration(
+              color: selected ? AppPalette.blue : AppPalette.card,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? AppPalette.blue : AppPalette.border,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? Colors.white : AppPalette.textSecondary,
+              ),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? Colors.white : AppPalette.textSecondary,
-          ),
-        ),
-      ),
-    );
+        ));
   }
 
   Widget _historyTile(CallHistoryItem it) {
@@ -2377,44 +2384,50 @@ class _FeedPageState extends State<_FeedPage> {
             Semantics(
               button: true,
               label: 'Wallet balance ${formatWalletAmount(me.usableCredits)}',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const WalletDetailsScreen(),
-                  ),
-                ),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: AppPalette.card,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const WalletDetailsScreen())),
+              excludeSemantics: true,
+              child: AppTapArea(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const WalletDetailsScreen())),
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
-                    boxShadow: AppPalette.cardShadow,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        size: 16,
-                        color: AppPalette.blue,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const WalletDetailsScreen(),
                       ),
-                      const SizedBox(width: 6),
-                      ExcludeSemantics(
-                        child: Text(
-                          formatWalletAmount(me.usableCredits),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.textPrimary,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: AppPalette.card,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        boxShadow: AppPalette.cardShadow,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.account_balance_wallet_outlined,
+                            size: 16,
+                            color: AppPalette.blue,
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          ExcludeSemantics(
+                            child: Text(
+                              formatWalletAmount(me.usableCredits),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppPalette.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
+                  )),
             ),
           _NotificationsBell(
             onTap: () => Navigator.of(context).push(
@@ -2834,36 +2847,44 @@ class _FeedPostCardState extends State<_FeedPostCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _cardHeader(),
-          GestureDetector(
-            onTap: _openDetail,
-            child: AspectRatio(
-              aspectRatio: 4 / 3,
-              child: Image.network(
-                _post.imageURL,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: AppPalette.feedBg,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.image_not_supported_outlined,
-                      color: AppPalette.textMuted, size: 30),
+          Semantics(
+              button: true,
+              image: true,
+              label: 'Photo by ${_post.ownerName}',
+              onTap: _openDetail,
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: _openDetail,
+                excludeFromSemantics: true,
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Image.network(
+                    _post.imageURL,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppPalette.feedBg,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.image_not_supported_outlined,
+                          color: AppPalette.textMuted, size: 30),
+                    ),
+                    loadingBuilder: (context, child, progress) =>
+                        progress == null
+                            ? child
+                            : Container(
+                                color: AppPalette.feedBg,
+                                alignment: Alignment.center,
+                                child: const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    color: AppPalette.blue,
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              ),
+                  ),
                 ),
-                loadingBuilder: (context, child, progress) => progress == null
-                    ? child
-                    : Container(
-                        color: AppPalette.feedBg,
-                        alignment: Alignment.center,
-                        child: const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: AppPalette.blue,
-                            strokeWidth: 2,
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-          ),
+              )),
           if (_post.caption.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
@@ -3214,48 +3235,53 @@ class _ReceiveCallsPillState extends State<_ReceiveCallsPill> {
       toggled: on,
       label:
           on ? 'Receiving calls. Tap to turn off' : 'Calls off. Tap to turn on',
-      child: InkWell(
-        key: const ValueKey('home_receive_calls_pill'),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        onTap: _busy ? null : () => _toggle(on),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-          decoration: BoxDecoration(
-            color: on ? AppPalette.blueTint : AppPalette.card,
+      onTap: _busy ? null : () => _toggle(on),
+      excludeSemantics: true,
+      child: AppTapArea(
+          onTap: _busy ? null : () => _toggle(on),
+          child: InkWell(
+            key: const ValueKey('home_receive_calls_pill'),
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-              color: on
-                  ? AppPalette.blue.withValues(alpha: 0.35)
-                  : AppPalette.border,
-            ),
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: on ? const Color(0xFF22C55E) : AppPalette.textMuted,
-                    shape: BoxShape.circle,
-                  ),
+            onTap: _busy ? null : () => _toggle(on),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
+              decoration: BoxDecoration(
+                color: on ? AppPalette.blueTint : AppPalette.card,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(
+                  color: on
+                      ? AppPalette.blue.withValues(alpha: 0.35)
+                      : AppPalette.border,
                 ),
-                const SizedBox(width: 7),
-                Text(
-                  on ? 'Receiving calls' : 'Calls off',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
+              ),
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color:
+                            on ? const Color(0xFF22C55E) : AppPalette.textMuted,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      on ? 'Receiving calls' : 'Calls off',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
+          )),
     );
   }
 }

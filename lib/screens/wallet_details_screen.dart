@@ -12,6 +12,7 @@ import '../repositories/wallet_repository.dart';
 import '../services/app_log.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/wallet_amount_formatter.dart';
+import '../widgets/ui/app_ui.dart';
 
 const bool _razorpayTopupEnabled =
     bool.fromEnvironment('FRIENDIFY_RAZORPAY_TOPUP');
@@ -922,35 +923,40 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
   }) {
     final selected = selectedFilter == filter;
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () {
-          if (selected) return;
-          onChanged(filter);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AppPalette.blue : AppPalette.card,
+      child: AppTapArea(
+          onTap: () {
+            if (selected) return;
+            onChanged(filter);
+          },
+          child: InkWell(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? AppPalette.blue : AppPalette.border,
+            onTap: () {
+              if (selected) return;
+              onChanged(filter);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? AppPalette.blue : AppPalette.card,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: selected ? AppPalette.blue : AppPalette.border,
+                ),
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? Colors.white : AppPalette.textSecondary,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 13,
+                ),
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: selected ? Colors.white : AppPalette.textSecondary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              fontSize: 13,
-            ),
-          ),
-        ),
-      ),
+          )),
     );
   }
 

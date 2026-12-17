@@ -3913,64 +3913,66 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _handleComposerTap(
-                  disabledReason: disabledReason,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppPalette.card,
-                    borderRadius: BorderRadius.circular(26),
-                    boxShadow: AppPalette.cardShadow,
-                  ),
-                  child: TextField(
-                    controller: _messageController,
-                    focusNode: _messageFocusNode,
-                    autofocus: false,
-                    canRequestFocus: !disabled,
-                    enabled: !disabled,
-                    cursorColor: AppPalette.blue,
-                    style: const TextStyle(
-                      color: AppPalette.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    minLines: 1,
-                    maxLines: 5,
-                    inputFormatters: [
-                      LengthLimitingTextInputFormatter(2000),
-                    ],
-                    textInputAction: TextInputAction.newline,
-                    onChanged: _handleComposerTextChanged,
+              child: Semantics(
+                  label: 'Message',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => _handleComposerTap(
                       disabledReason: disabledReason,
                     ),
-                    decoration: InputDecoration(
-                      hintText: blocked
-                          ? 'Chat unavailable'
-                          : _hasBootstrapError
-                              ? 'Chat failed to load'
-                              : disabledReason == 'bootstrapping'
-                                  ? 'Preparing chat...'
-                                  : 'Type a message',
-                      hintStyle: const TextStyle(
-                        color: AppPalette.textMuted,
-                        fontWeight: FontWeight.w400,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppPalette.card,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: AppPalette.cardShadow,
                       ),
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 14,
+                      child: TextField(
+                        controller: _messageController,
+                        focusNode: _messageFocusNode,
+                        autofocus: false,
+                        canRequestFocus: !disabled,
+                        enabled: !disabled,
+                        cursorColor: AppPalette.blue,
+                        style: const TextStyle(
+                          color: AppPalette.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        minLines: 1,
+                        maxLines: 5,
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(2000),
+                        ],
+                        textInputAction: TextInputAction.newline,
+                        onChanged: _handleComposerTextChanged,
+                        onTap: () => _handleComposerTap(
+                          disabledReason: disabledReason,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: blocked
+                              ? 'Chat unavailable'
+                              : _hasBootstrapError
+                                  ? 'Chat failed to load'
+                                  : disabledReason == 'bootstrapping'
+                                      ? 'Preparing chat...'
+                                      : 'Type a message',
+                          hintStyle: const TextStyle(
+                            color: AppPalette.textMuted,
+                            fontWeight: FontWeight.w400,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
+                  )),
             ),
             const SizedBox(width: 10),
             SizedBox(
