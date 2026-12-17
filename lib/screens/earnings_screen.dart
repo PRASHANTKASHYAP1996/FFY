@@ -229,6 +229,7 @@ class EarningsScreen extends StatelessWidget {
     bool highlight = false,
   }) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: highlight ? AppPalette.blueTint : AppPalette.feedBg,
