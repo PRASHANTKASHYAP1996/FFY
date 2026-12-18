@@ -129,6 +129,28 @@ service cloud.firestore {
         );
     }
 
+    // Empty, or YYYY-MM-DD. Only age and zodiac are shown to others.
+    function validAffectedBirthDate(fieldName) {
+      return !affects(fieldName) ||
+        (
+          fieldName in request.resource.data &&
+          request.resource.data[fieldName] is string &&
+          (
+            request.resource.data[fieldName] == "" ||
+            request.resource.data[fieldName].matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+          )
+        );
+    }
+
+    function validAffectedShortString(fieldName, maxLen) {
+      return !affects(fieldName) ||
+        (
+          fieldName in request.resource.data &&
+          request.resource.data[fieldName] is string &&
+          request.resource.data[fieldName].size() <= maxLen
+        );
+    }
+
     function validAffectedOptionalBool(fieldName) {
       return !affects(fieldName) ||
         (
@@ -264,6 +286,9 @@ service cloud.firestore {
           "city",
           "state",
           "country",
+          "birthDate",
+          "zodiac",
+          "occupation",
           "topics",
           "languages",
           "isListener",
@@ -283,6 +308,9 @@ service cloud.firestore {
         && validAffectedOptionalString("city")
         && validAffectedOptionalString("state")
         && validAffectedOptionalString("country")
+        && validAffectedBirthDate("birthDate")
+        && validAffectedShortString("zodiac", 20)
+        && validAffectedShortString("occupation", 40)
         && validAffectedStringList("topics")
         && validAffectedStringList("languages")
         && validAffectedOptionalBool("isListener")

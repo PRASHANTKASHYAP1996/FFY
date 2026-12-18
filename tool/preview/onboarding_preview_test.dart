@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friendify/screens/onboarding_screen.dart';
 import 'package:friendify/screens/quick_setup_screen.dart';
+import 'package:friendify/shared/models/app_user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'preview_harness.dart';
@@ -19,7 +20,23 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  Widget setup() => QuickSetupScreen(me: sampleMe, onDone: () {});
+  Widget setup() =>
+      QuickSetupScreen(me: sampleMe, onDone: () {}, startAtStep: 2);
+
+  Widget createProfile({bool filled = false}) => QuickSetupScreen(
+        me: filled
+            ? AppUserModel.fromMap(<String, dynamic>{
+                ...sampleMe.toMap(),
+                'displayName': 'Aarav Sharma',
+                'birthDate': '1998-08-14',
+                'gender': 'Male',
+                'occupation': 'Working',
+                'country': 'India',
+                'city': 'Pune',
+              })
+            : sampleMe,
+        onDone: () {},
+      );
 
   Future<void> pickSome(WidgetTester tester) async {
     for (final t in ['Stress & anxiety', 'Work & career', 'Hindi']) {
@@ -39,6 +56,40 @@ void main() {
     await capture(tester,
         child: const OnboardingScreen(),
         outPath: '$outDir/welcome_small_$tag.png',
+        logicalSize: const Size(360, 640));
+  });
+
+  testWidgets('create profile', (tester) async {
+    await capture(tester,
+        child: createProfile(),
+        outPath: '$outDir/create_profile_$tag.png', afterPump: (t) async {
+      await t.enterText(find.byKey(const ValueKey('create_profile_name')), '');
+      await t.pump();
+    });
+  });
+
+  testWidgets('create profile filled', (tester) async {
+    await capture(tester,
+        child: createProfile(filled: true),
+        outPath: '$outDir/create_profile_filled_$tag.png');
+  });
+
+  testWidgets('create profile needs name', (tester) async {
+    await capture(tester,
+        child: createProfile(),
+        outPath: '$outDir/create_profile_error_$tag.png', afterPump: (t) async {
+      await t.enterText(find.byKey(const ValueKey('create_profile_name')), '');
+      await t.tap(find.byKey(const ValueKey('create_profile_continue')));
+      for (var i = 0; i < 3; i++) {
+        await t.pump(const Duration(milliseconds: 150));
+      }
+    });
+  });
+
+  testWidgets('create profile small phone', (tester) async {
+    await capture(tester,
+        child: createProfile(filled: true),
+        outPath: '$outDir/create_profile_small_$tag.png',
         logicalSize: const Size(360, 640));
   });
 

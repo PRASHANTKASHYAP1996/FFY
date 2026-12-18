@@ -725,6 +725,28 @@ class FirestoreService {
     });
   }
 
+  /// Create profile step: name, birth date, zodiac, gender, "I am a",
+  /// country and city.
+  static Future<void> updateProfileBasics({
+    required String displayName,
+    required String birthDate,
+    required String zodiac,
+    required String gender,
+    required String occupation,
+    required String country,
+    required String city,
+  }) {
+    return _touchMe(extra: {
+      FirestorePaths.fieldDisplayName: displayName.trim(),
+      FirestorePaths.fieldBirthDate: birthDate.trim(),
+      FirestorePaths.fieldZodiac: zodiac.trim(),
+      FirestorePaths.fieldGender: gender.trim(),
+      FirestorePaths.fieldOccupation: occupation.trim(),
+      FirestorePaths.fieldCountry: country.trim(),
+      FirestorePaths.fieldCity: city.trim(),
+    });
+  }
+
   static Future<void> clearMyActiveCallFlagIfOrphaned() async {
     debugPrint(
       'clearMyActiveCallFlagIfOrphaned skipped: activeCallId authority is server-owned.',

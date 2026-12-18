@@ -799,6 +799,26 @@ class UserRepository {
     );
   }
 
+  Future<void> saveProfileBasics({
+    required String displayName,
+    required String birthDate,
+    required String zodiac,
+    required String gender,
+    required String occupation,
+    required String country,
+    required String city,
+  }) {
+    return FirestoreService.updateProfileBasics(
+      displayName: displayName,
+      birthDate: birthDate,
+      zodiac: zodiac,
+      gender: gender,
+      occupation: occupation,
+      country: country,
+      city: city,
+    );
+  }
+
   Future<void> setListenerMode(bool enabled) {
     return FirestoreService.setListenerMode(enabled);
   }

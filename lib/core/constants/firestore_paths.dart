@@ -81,6 +81,9 @@ class FirestorePaths {
   static const String fieldCity = 'city';
   static const String fieldState = 'state';
   static const String fieldCountry = 'country';
+  static const String fieldBirthDate = 'birthDate';
+  static const String fieldZodiac = 'zodiac';
+  static const String fieldOccupation = 'occupation';
 
   static const String fieldTopics = 'topics';
   static const String fieldLanguages = 'languages';

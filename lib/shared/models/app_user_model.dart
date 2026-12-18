@@ -15,6 +15,11 @@ class AppUserModel {
   final String state;
   final String country;
 
+  /// YYYY-MM-DD; private. Only age and zodiac are shown.
+  final String birthDate;
+  final String zodiac;
+  final String occupation;
+
   final List<String> topics;
   final List<String> languages;
 
@@ -63,6 +68,9 @@ class AppUserModel {
     required this.city,
     required this.state,
     required this.country,
+    this.birthDate = '',
+    this.zodiac = '',
+    this.occupation = '',
     required this.topics,
     required this.languages,
     required this.isListener,
@@ -192,6 +200,9 @@ class AppUserModel {
       city: _asString(data['city']),
       state: _asString(data['state']),
       country: _asString(data['country']),
+      birthDate: _asString(data['birthDate']),
+      zodiac: _asString(data['zodiac']),
+      occupation: _asString(data['occupation']),
       topics: _stringList(data['topics']),
       languages: _stringList(data['languages']),
       isListener: _asBool(data['isListener']),
@@ -246,6 +257,9 @@ class AppUserModel {
       'city': city,
       'state': state,
       'country': country,
+      'birthDate': birthDate,
+      'zodiac': zodiac,
+      'occupation': occupation,
       'topics': topics,
       'languages': languages,
       'isListener': isListener,

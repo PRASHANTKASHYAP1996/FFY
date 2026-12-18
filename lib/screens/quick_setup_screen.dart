@@ -8,18 +8,24 @@ import '../core/theme/app_type.dart';
 import '../repositories/user_repository.dart';
 import '../shared/models/app_user_model.dart';
 import '../widgets/ui/app_ui.dart';
+import 'create_profile_step.dart';
 
-/// One fixed screen shown right after sign up: talk, listen or both, plus
-/// topics and languages as tap chips. Skippable. Saved to the new account.
+/// Shown right after sign up. Step 1: create profile (name, birth date,
+/// gender, "I am a", country, city). Step 2: receive calls, topics and
+/// languages as tap chips (skippable).
 class QuickSetupScreen extends StatefulWidget {
   const QuickSetupScreen({
     super.key,
     required this.me,
     required this.onDone,
+    this.startAtStep = 1,
   });
 
   final AppUserModel me;
   final VoidCallback onDone;
+
+  /// 1 = create profile, 2 = topics and languages (previews start at 2).
+  final int startAtStep;
 
   static const String _pendingKey = 'quick_setup_pending';
 
@@ -74,14 +80,12 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
   final Set<String> _languages = <String>{'English'};
   bool _saving = false;
 
+  /// 1 = create profile, 2 = topics and languages.
+  late int _step = widget.startAtStep;
+  SavedProfileBasics? _basics;
+
   /// Short phone: tighter spacing so everything fits without scrolling.
   bool _compact = false;
-
-  String get _firstName {
-    final name = widget.me.displayName.trim();
-    if (name.isEmpty) return 'there';
-    return name.split(RegExp(r'\s+')).first;
-  }
 
   Future<void> _finish({required bool save}) async {
     if (_saving) return;
@@ -90,13 +94,14 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
       final repo = UserRepository.instance;
       if (save) {
         final me = widget.me;
+        final basics = _basics;
         await repo.updateProfile(
-          displayName: me.displayName,
+          displayName: basics?.displayName ?? me.displayName,
           bio: me.bio,
-          gender: me.gender,
-          city: me.city,
+          gender: basics?.gender ?? me.gender,
+          city: basics?.city ?? me.city,
           state: me.state,
-          country: me.country,
+          country: basics?.country ?? me.country,
           topics: _topics.toList(),
           languages: _languages.toList(),
         );
@@ -213,71 +218,87 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
       child: Scaffold(
         backgroundColor: AppPalette.pageBg,
         body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              _compact = constraints.maxHeight < 700;
-              final gap = _compact ? AppSpace.md : AppSpace.xl;
-              return SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.gutter,
-                      AppSpace.sm,
-                      AppSpace.gutter,
-                      AppSpace.lg,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              key: const ValueKey('quick_setup_skip_button'),
-                              onPressed:
-                                  _saving ? null : () => _finish(save: false),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                              ),
-                              child: const Text('Skip'),
+          child: _step == 1
+              ? CreateProfileStep(
+                  me: widget.me,
+                  onSaved: (basics) => setState(() {
+                    _basics = basics;
+                    _step = 2;
+                  }),
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    _compact = constraints.maxHeight < 700;
+                    final gap = _compact ? AppSpace.md : AppSpace.xl;
+                    return SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minHeight: constraints.maxHeight),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpace.gutter,
+                            AppSpace.sm,
+                            AppSpace.gutter,
+                            AppSpace.lg,
+                          ),
+                          child: IntrinsicHeight(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SetupProgress(
+                                  step: 2,
+                                  trailing: TextButton(
+                                    key: const ValueKey(
+                                        'quick_setup_skip_button'),
+                                    onPressed: _saving
+                                        ? null
+                                        : () => _finish(save: false),
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    child: const Text('Skip'),
+                                  ),
+                                ),
+                                SizedBox(
+                                    height:
+                                        _compact ? AppSpace.md : AppSpace.lg),
+                                const Text('What you like to talk about',
+                                    style: AppType.h1),
+                                if (!_compact) ...[
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    'Helps us suggest the right people for you.',
+                                    style: AppType.body,
+                                  ),
+                                ],
+                                SizedBox(height: gap),
+                                _receiveCallsCard(),
+                                SizedBox(height: gap),
+                                _label('Topics I like to talk about'),
+                                _chips(QuickSetupScreen.topics, _topics),
+                                SizedBox(height: gap),
+                                _label('Languages I speak'),
+                                _chips(QuickSetupScreen.languages, _languages),
+                                const Spacer(),
+                                const SizedBox(height: AppSpace.lg),
+                                AppPrimaryButton(
+                                  key: const ValueKey(
+                                      'quick_setup_start_button'),
+                                  label: 'Continue',
+                                  loading: _saving,
+                                  onPressed: _languages.isEmpty
+                                      ? null
+                                      : () => _finish(save: true),
+                                ),
+                              ],
                             ),
                           ),
-                          Text('Hi $_firstName', style: AppType.h1),
-                          if (!_compact) ...[
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Two quick taps and you are in.',
-                              style: AppType.body,
-                            ),
-                          ],
-                          SizedBox(height: gap),
-                          _receiveCallsCard(),
-                          SizedBox(height: gap),
-                          _label('Topics I like to talk about'),
-                          _chips(QuickSetupScreen.topics, _topics),
-                          SizedBox(height: gap),
-                          _label('Languages I speak'),
-                          _chips(QuickSetupScreen.languages, _languages),
-                          const Spacer(),
-                          const SizedBox(height: AppSpace.lg),
-                          AppPrimaryButton(
-                            key: const ValueKey('quick_setup_start_button'),
-                            label: 'Continue',
-                            loading: _saving,
-                            onPressed: _languages.isEmpty
-                                ? null
-                                : () => _finish(save: true),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ),
     );
