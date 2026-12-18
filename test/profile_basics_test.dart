@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:friendify/shared/places.dart';
 import 'package:friendify/shared/profile_basics.dart';
 
 void main() {
@@ -25,5 +26,29 @@ void main() {
     expect(ProfileBasics.parseStored('1998-08-04'), d);
     expect(ProfileBasics.parseStored(''), isNull);
     expect(ProfileBasics.showDate(d), '04 / 08 / 1998');
+  });
+
+  test('place search finds New Delhi first for "de"', () {
+    final r = Places.search('de');
+    expect(r.first.city, 'New Delhi');
+    expect(r.first.label, 'New Delhi, Delhi, India');
+  });
+
+  test('profile line shows age, zodiac, job and place', () {
+    expect(
+      ProfileBasics.profileLine(
+        birthDate: '1998-08-14',
+        zodiac: 'Leo',
+        occupation: 'Working professional',
+        city: 'New Delhi',
+        country: 'India',
+        today: DateTime(2026, 12, 19),
+      ),
+      '28 yrs \u00B7 Leo \u00B7 Working professional \u00B7 New Delhi, India',
+    );
+    expect(
+        ProfileBasics.profileLine(
+            age: 30, zodiac: '', occupation: '', city: '', country: ''),
+        '30 yrs');
   });
 }

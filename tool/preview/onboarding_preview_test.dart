@@ -29,10 +29,12 @@ void main() {
                 ...sampleMe.toMap(),
                 'displayName': 'Aarav Sharma',
                 'birthDate': '1998-08-14',
+                'zodiac': 'Leo',
                 'gender': 'Male',
-                'occupation': 'Working',
+                'occupation': 'Working professional',
                 'country': 'India',
-                'city': 'Pune',
+                'state': 'Delhi',
+                'city': 'New Delhi',
               })
             : sampleMe,
         onDone: () {},
@@ -46,6 +48,61 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
     }
   }
+
+  Future<void> clearNames(WidgetTester t) async {
+    await t.enterText(find.byKey(const ValueKey('create_profile_name')), '');
+    await t.enterText(
+        find.byKey(const ValueKey('create_profile_last_name')), '');
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  for (final popup in <String, String>{
+    'dob': 'create_profile_birth_date',
+    'place': 'create_profile_place',
+    'zodiac': 'create_profile_zodiac',
+    'gender': 'create_profile_gender',
+    'occupation': 'create_profile_occupation',
+  }.entries) {
+    testWidgets('create profile popup ${popup.key}', (tester) async {
+      await capture(tester,
+          child: createProfile(filled: popup.key != 'place'),
+          outPath: '$outDir/create_profile_popup_${popup.key}_$tag.png',
+          afterPump: (t) async {
+        await t.tap(find.byKey(ValueKey(popup.value)));
+        await settle(t);
+        if (popup.key == 'place') {
+          await t.enterText(
+              find.byKey(const ValueKey('place_search_field')), 'De');
+          await settle(t);
+        }
+      });
+    });
+  }
+
+  testWidgets('create profile pick from popup', (tester) async {
+    await capture(tester,
+        child: createProfile(),
+        outPath: '$outDir/create_profile_picked_$tag.png',
+        afterPump: (t) async {
+      await t.tap(find.byKey(const ValueKey('create_profile_place')));
+      await settle(t);
+      await t.enterText(find.byKey(const ValueKey('place_search_field')), 'De');
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('place_option_New Delhi')));
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('create_profile_occupation')));
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('popup_option_Student')));
+      await settle(t);
+      await settle(t);
+    });
+  });
 
   testWidgets('welcome', (tester) async {
     await capture(tester,
@@ -63,7 +120,7 @@ void main() {
     await capture(tester,
         child: createProfile(),
         outPath: '$outDir/create_profile_$tag.png', afterPump: (t) async {
-      await t.enterText(find.byKey(const ValueKey('create_profile_name')), '');
+      await clearNames(t);
       await t.pump();
     });
   });
@@ -78,7 +135,7 @@ void main() {
     await capture(tester,
         child: createProfile(),
         outPath: '$outDir/create_profile_error_$tag.png', afterPump: (t) async {
-      await t.enterText(find.byKey(const ValueKey('create_profile_name')), '');
+      await clearNames(t);
       await t.tap(find.byKey(const ValueKey('create_profile_continue')));
       for (var i = 0; i < 3; i++) {
         await t.pump(const Duration(milliseconds: 150));

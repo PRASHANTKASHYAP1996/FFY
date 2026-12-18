@@ -20,6 +20,9 @@ class AppUserModel {
   final String zodiac;
   final String occupation;
 
+  /// Age in whole years, only on public profiles (the date stays private).
+  final int? publicAge;
+
   final List<String> topics;
   final List<String> languages;
 
@@ -71,6 +74,7 @@ class AppUserModel {
     this.birthDate = '',
     this.zodiac = '',
     this.occupation = '',
+    this.publicAge,
     required this.topics,
     required this.languages,
     required this.isListener,
@@ -203,6 +207,7 @@ class AppUserModel {
       birthDate: _asString(data['birthDate']),
       zodiac: _asString(data['zodiac']),
       occupation: _asString(data['occupation']),
+      publicAge: data['age'] is num ? (data['age'] as num).toInt() : null,
       topics: _stringList(data['topics']),
       languages: _stringList(data['languages']),
       isListener: _asBool(data['isListener']),

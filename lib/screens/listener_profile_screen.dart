@@ -1,3 +1,4 @@
+import '../shared/profile_basics.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1491,6 +1492,17 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       style: AppType.h1,
                     ),
                   ),
+                  if (profileDetailsLine(user).isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      profileDetailsLine(user),
+                      key: const ValueKey('listener_details_line'),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: AppType.bodySmall
+                          .copyWith(color: AppPalette.textSecondary),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Center(
                     child: Wrap(

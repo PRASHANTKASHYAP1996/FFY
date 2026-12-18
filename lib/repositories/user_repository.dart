@@ -806,6 +806,7 @@ class UserRepository {
     required String gender,
     required String occupation,
     required String country,
+    String state = '',
     required String city,
   }) {
     return FirestoreService.updateProfileBasics(
@@ -815,6 +816,7 @@ class UserRepository {
       gender: gender,
       occupation: occupation,
       country: country,
+      state: state,
       city: city,
     );
   }

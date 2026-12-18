@@ -146,8 +146,17 @@ Stream<T> _orError<T>(Stream<T> stream) => previewLoading
         ? Stream<T>.error(Exception('preview: could not load'))
         : stream;
 
+/// Public details as the server mirror gives them (age, never the date).
+AppUserModel _withDetails(AppUserModel u) =>
+    AppUserModel.fromMap(<String, dynamic>{
+      ...u.toMap(),
+      'age': 28,
+      'zodiac': 'Leo',
+      'occupation': 'Working professional',
+    });
+
 List<AppUserModel> sampleListeners = <AppUserModel>[
-  sampleUser(
+  _withDetails(sampleUser(
     uid: 'l-meera',
     name: 'Meera',
     bio: 'I listen without judging. Happy to talk about work stress, '
@@ -159,7 +168,7 @@ List<AppUserModel> sampleListeners = <AppUserModel>[
     ratingAvg: 4.8,
     ratingCount: 214,
     city: 'Mumbai',
-  ),
+  )),
   sampleUser(
     uid: 'l-arjun',
     name: 'Arjun',

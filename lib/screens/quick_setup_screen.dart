@@ -100,7 +100,7 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
           bio: me.bio,
           gender: basics?.gender ?? me.gender,
           city: basics?.city ?? me.city,
-          state: me.state,
+          state: basics?.state ?? me.state,
           country: basics?.country ?? me.country,
           topics: _topics.toList(),
           languages: _languages.toList(),
@@ -215,18 +215,27 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppPalette.overlayLight,
-      child: Scaffold(
-        backgroundColor: AppPalette.pageBg,
-        body: SafeArea(
-          child: _step == 1
-              ? CreateProfileStep(
+      // Phone back on step 2 goes back to step 1.
+      child: PopScope(
+        canPop: _step == 1,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !_saving) setState(() => _step = 1);
+        },
+        child: Scaffold(
+          backgroundColor: AppPalette.pageBg,
+          body: SafeArea(
+            // Both steps stay alive so Back keeps what was typed in step 1.
+            child: IndexedStack(
+              index: _step - 1,
+              children: [
+                CreateProfileStep(
                   me: widget.me,
                   onSaved: (basics) => setState(() {
                     _basics = basics;
                     _step = 2;
                   }),
-                )
-              : LayoutBuilder(
+                ),
+                LayoutBuilder(
                   builder: (context, constraints) {
                     _compact = constraints.maxHeight < 700;
                     final gap = _compact ? AppSpace.md : AppSpace.xl;
@@ -248,6 +257,21 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
                               children: [
                                 SetupProgress(
                                   step: 2,
+                                  leading: TextButton.icon(
+                                    key: const ValueKey(
+                                        'quick_setup_back_button'),
+                                    onPressed: _saving
+                                        ? null
+                                        : () => setState(() => _step = 1),
+                                    style: TextButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                      padding: const EdgeInsets.only(right: 8),
+                                    ),
+                                    icon: const Icon(
+                                        Icons.arrow_back_ios_new_rounded,
+                                        size: 16),
+                                    label: const Text('Back'),
+                                  ),
                                   trailing: TextButton(
                                     key: const ValueKey(
                                         'quick_setup_skip_button'),
@@ -299,6 +323,9 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
                     );
                   },
                 ),
+              ],
+            ),
+          ),
         ),
       ),
     );

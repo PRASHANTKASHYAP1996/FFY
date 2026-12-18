@@ -493,6 +493,10 @@ function buildPublicUserProjection(userId, raw) {
     city: strOr(data.city),
     state: strOr(data.state),
     country: strOr(data.country),
+    // Age only, never the date of birth.
+    age: publicAgeFromBirthDate(data.birthDate),
+    zodiac: strOr(data.zodiac).slice(0, 20),
+    occupation: strOr(data.occupation).slice(0, 40),
     topics: stringArray(data.topics),
     languages: stringArray(data.languages),
     isListener,
@@ -523,6 +527,20 @@ function buildPublicUserProjection(userId, raw) {
   };
 }
 
+/** Whole years from a private YYYY-MM-DD date, or null. */
+function publicAgeFromBirthDate(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof value === "string" ? value.trim() : "");
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const now = new Date();
+  let age = now.getUTCFullYear() - y;
+  const month = now.getUTCMonth() + 1;
+  if (month < mo || (month === mo && now.getUTCDate() < d)) age -= 1;
+  return age >= 18 && age <= 120 ? age : null;
+}
+
 function publicProjectionChanged(before, after) {
   const keys = [
     "uid",
@@ -533,6 +551,9 @@ function publicProjectionChanged(before, after) {
     "city",
     "state",
     "country",
+    "birthDate",
+    "zodiac",
+    "occupation",
     "topics",
       "languages",
       "isListener",

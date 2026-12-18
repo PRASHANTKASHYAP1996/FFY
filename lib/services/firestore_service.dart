@@ -734,6 +734,7 @@ class FirestoreService {
     required String gender,
     required String occupation,
     required String country,
+    String state = '',
     required String city,
   }) {
     return _touchMe(extra: {
@@ -743,6 +744,7 @@ class FirestoreService {
       FirestorePaths.fieldGender: gender.trim(),
       FirestorePaths.fieldOccupation: occupation.trim(),
       FirestorePaths.fieldCountry: country.trim(),
+      FirestorePaths.fieldState: state.trim(),
       FirestorePaths.fieldCity: city.trim(),
     });
   }

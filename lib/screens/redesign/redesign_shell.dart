@@ -1,3 +1,4 @@
+import '../../shared/profile_basics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -1068,6 +1069,17 @@ class _MePageState extends State<_MePage> {
                       overflow: TextOverflow.ellipsis,
                       style: AppType.h2,
                     ),
+                    if (me != null && profileDetailsLine(me).isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        profileDetailsLine(me),
+                        key: const ValueKey('profile_details_line'),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        style: AppType.bodySmall
+                            .copyWith(color: AppPalette.textSecondary),
+                      ),
+                    ],
                     if (bio.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(

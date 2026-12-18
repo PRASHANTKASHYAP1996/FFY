@@ -1,5 +1,17 @@
+import 'models/app_user_model.dart';
+
 /// Lists and helpers for the Create profile step: gender, "I am a",
 /// country, date of birth, age and zodiac.
+/// "28 yrs · Leo · Working professional · New Delhi, India" for a profile.
+String profileDetailsLine(AppUserModel u) => ProfileBasics.profileLine(
+      birthDate: u.birthDate,
+      age: u.publicAge,
+      zodiac: u.zodiac,
+      occupation: u.occupation,
+      city: u.city,
+      country: u.country,
+    );
+
 class ProfileBasics {
   ProfileBasics._();
 
@@ -10,13 +22,93 @@ class ProfileBasics {
   static const List<String> genders = <String>['Male', 'Female', 'Others'];
   static const String preferNotToSay = 'Prefer not to say';
 
+  /// "I am a" categories, shown as tiles.
   static const List<String> occupations = <String>[
     'Student',
-    'Working',
-    'Self-employed',
+    'Working professional',
+    'Business owner',
+    'Freelancer',
+    'Healthcare',
+    'Teacher',
+    'Creative / Artist',
+    'Government job',
     'Homemaker',
+    'Looking for work',
+    'Retired',
     'Other',
   ];
+
+  /// The 12 signs in calendar order with their date ranges.
+  static const List<String> zodiacSigns = <String>[
+    'Aries',
+    'Taurus',
+    'Gemini',
+    'Cancer',
+    'Leo',
+    'Virgo',
+    'Libra',
+    'Scorpio',
+    'Sagittarius',
+    'Capricorn',
+    'Aquarius',
+    'Pisces',
+  ];
+
+  static const List<String> zodiacRanges = <String>[
+    'Mar 21 - Apr 19',
+    'Apr 20 - May 20',
+    'May 21 - Jun 20',
+    'Jun 21 - Jul 22',
+    'Jul 23 - Aug 22',
+    'Aug 23 - Sep 22',
+    'Sep 23 - Oct 22',
+    'Oct 23 - Nov 21',
+    'Nov 22 - Dec 21',
+    'Dec 22 - Jan 19',
+    'Jan 20 - Feb 18',
+    'Feb 19 - Mar 20',
+  ];
+
+  static const List<String> months = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// Shown as "14 Aug 1998".
+  static String showDateShort(DateTime d) =>
+      '${d.day} ${months[d.month - 1]} ${d.year}';
+
+  /// "28 yrs · Leo · Working professional · New Delhi, India" for profiles.
+  /// Empty parts are left out.
+  static String profileLine({
+    String birthDate = '',
+    int? age,
+    required String zodiac,
+    required String occupation,
+    required String city,
+    required String country,
+    DateTime? today,
+  }) {
+    final parts = <String>[];
+    final dob = parseStored(birthDate);
+    final years = dob != null ? ageOn(dob, today ?? DateTime.now()) : age;
+    if (years != null && years >= minimumAge) parts.add('$years yrs');
+    if (zodiac.trim().isNotEmpty) parts.add(zodiac.trim());
+    if (occupation.trim().isNotEmpty) parts.add(occupation.trim());
+    final place = [city.trim(), country.trim()].where((e) => e.isNotEmpty);
+    if (place.isNotEmpty) parts.add(place.join(', '));
+    return parts.join(' \u00B7 ');
+  }
 
   static const String defaultCountry = 'India';
 

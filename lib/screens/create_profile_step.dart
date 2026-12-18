@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +15,7 @@ import '../core/theme/app_type.dart';
 import '../repositories/user_repository.dart';
 import '../services/firestore_service.dart';
 import '../shared/models/app_user_model.dart';
+import '../shared/places.dart';
 import '../shared/profile_basics.dart';
 import '../widgets/ui/app_ui.dart';
 
@@ -23,20 +25,24 @@ class SavedProfileBasics {
     required this.displayName,
     required this.gender,
     required this.country,
+    required this.state,
     required this.city,
   });
 
   final String displayName;
   final String gender;
   final String country;
+  final String state;
   final String city;
 }
 
 /// "Step 1 of 2" bar shown on both setup steps.
 class SetupProgress extends StatelessWidget {
-  const SetupProgress({super.key, required this.step, this.trailing});
+  const SetupProgress(
+      {super.key, required this.step, this.leading, this.trailing});
 
   final int step;
+  final Widget? leading;
   final Widget? trailing;
 
   @override
@@ -48,15 +54,19 @@ class SetupProgress extends StatelessWidget {
           height: 48,
           child: Row(
             children: [
-              Text(
-                'Step $step of 2',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppPalette.blue,
+              if (leading != null) leading!,
+              Expanded(
+                child: Text(
+                  'Step $step of 2',
+                  textAlign:
+                      leading != null ? TextAlign.center : TextAlign.start,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppPalette.blue,
+                  ),
                 ),
               ),
-              const Spacer(),
               if (trailing != null) trailing!,
             ],
           ),
@@ -82,8 +92,9 @@ class SetupProgress extends StatelessWidget {
   }
 }
 
-/// Step 1 after sign up: photo, name, date of birth (18+, zodiac shown),
-/// gender, "I am a", country and city.
+/// Step 1 after sign up, on one screen: photo, first and last name, then
+/// tap rows for date of birth, place, zodiac, gender and "I am a". Each row
+/// opens a floating popup that fades away once you choose.
 class CreateProfileStep extends StatefulWidget {
   const CreateProfileStep({super.key, required this.me, required this.onSaved});
 
@@ -94,19 +105,28 @@ class CreateProfileStep extends StatefulWidget {
   State<CreateProfileStep> createState() => _CreateProfileStepState();
 }
 
+const Color _missingRed = Color(0xFFC8363B);
+
 class _CreateProfileStepState extends State<CreateProfileStep> {
   static const int _maxPhotoBytes = 5 * 1024 * 1024;
 
-  final TextEditingController _name = TextEditingController();
-  final TextEditingController _city = TextEditingController();
+  final TextEditingController _first = TextEditingController();
+  final TextEditingController _last = TextEditingController();
   DateTime? _birthDate;
+  String _zodiac = '';
   String _gender = '';
   bool _genderChosen = false;
   String _occupation = '';
-  String _country = ProfileBasics.defaultCountry;
+  String _city = '';
+  String _state = '';
+  String _country = '';
   String _photoUrl = '';
   bool _uploading = false;
   bool _saving = false;
+
+  // Marked red after Continue finds them missing.
+  bool _nameMissing = false;
+  bool _dobMissing = false;
 
   String _toastText = '';
   bool _toastVisible = false;
@@ -117,20 +137,32 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
     super.initState();
     final me = widget.me;
     // Email sign-ups typed their name already; Google ones choose it here.
-    if (_signedUpWithEmail()) _name.text = me.displayName.trim();
-    _photoUrl = me.photoURL.trim();
-    _city.text = me.city.trim();
-    if (me.country.trim().isNotEmpty &&
-        ProfileBasics.countries.contains(me.country.trim())) {
-      _country = me.country.trim();
+    if (_signedUpWithEmail() && me.displayName.trim().isNotEmpty) {
+      final parts = me.displayName.trim().split(RegExp(r'\s+'));
+      _first.text = parts.first;
+      if (parts.length > 1) _last.text = parts.sublist(1).join(' ');
     }
+    _photoUrl = me.photoURL.trim();
+    _city = me.city.trim();
+    _state = me.state.trim();
+    _country = me.country.trim();
     _birthDate = ProfileBasics.parseStored(me.birthDate);
+    _zodiac = ProfileBasics.zodiacSigns.contains(me.zodiac)
+        ? me.zodiac
+        : (_birthDate == null ? '' : ProfileBasics.zodiacFor(_birthDate!));
     if (ProfileBasics.genders.contains(me.gender)) {
       _gender = me.gender;
       _genderChosen = true;
     }
     if (ProfileBasics.occupations.contains(me.occupation)) {
       _occupation = me.occupation;
+    }
+    _first.addListener(_clearNameMissing);
+  }
+
+  void _clearNameMissing() {
+    if (_nameMissing && _first.text.trim().length >= 2) {
+      setState(() => _nameMissing = false);
     }
   }
 
@@ -147,8 +179,8 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
   @override
   void dispose() {
     _toastTimer?.cancel();
-    _name.dispose();
-    _city.dispose();
+    _first.dispose();
+    _last.dispose();
     super.dispose();
   }
 
@@ -163,22 +195,134 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
     });
   }
 
-  Future<void> _pickBirthDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
+  String get _placeLabel {
+    if (_city.isEmpty) return '';
+    final rest =
+        [_state, _country].where((e) => e.isNotEmpty && e != _city).join(', ');
+    return rest.isEmpty ? _city : '$_city, $rest';
+  }
+
+  // ------------------------------------------------------------ popups
+
+  Future<void> _openBirthDate() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showFloatingPopup<DateTime>(
       context: context,
-      initialDate: _birthDate ?? DateTime(now.year - 25, 1, 1),
-      firstDate: DateTime(now.year - 100),
-      lastDate: now,
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-      helpText: 'Date of birth',
+      title: 'Date of birth',
+      popupKey: const ValueKey('create_profile_dob_popup'),
+      child: _BirthDateWheels(initial: _birthDate),
     );
     if (picked == null || !mounted) return;
-    setState(() => _birthDate = picked);
-    if (ProfileBasics.ageOn(picked, now) < ProfileBasics.minimumAge) {
+    setState(() {
+      _birthDate = picked;
+      _dobMissing = false;
+      _zodiac = ProfileBasics.zodiacFor(picked);
+    });
+    if (ProfileBasics.ageOn(picked, DateTime.now()) <
+        ProfileBasics.minimumAge) {
+      setState(() => _dobMissing = true);
       _showToast('You must be 18 or older to use Friendify.');
     }
   }
+
+  Future<void> _openPlace() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showFloatingPopup<Place>(
+      context: context,
+      title: 'Place',
+      popupKey: const ValueKey('create_profile_place_popup'),
+      alignTop: true,
+      child: const _PlaceSearch(),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _city = picked.city;
+      _state = picked.region;
+      _country = picked.country;
+    });
+  }
+
+  Future<void> _openZodiac() async {
+    FocusScope.of(context).unfocus();
+    final dob = _birthDate;
+    final picked = await showFloatingPopup<String>(
+      context: context,
+      title: 'Zodiac sign',
+      popupKey: const ValueKey('create_profile_zodiac_popup'),
+      child: _TileGrid(
+        options: ProfileBasics.zodiacSigns,
+        subtitles: ProfileBasics.zodiacRanges,
+        selected: _zodiac,
+        tileHeight: 54,
+        footer: dob == null
+            ? null
+            : '${ProfileBasics.zodiacFor(dob)} is suggested from your date of birth.',
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _zodiac = picked);
+  }
+
+  Future<void> _openGender() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showFloatingPopup<String>(
+      context: context,
+      title: 'Gender',
+      popupKey: const ValueKey('create_profile_gender_popup'),
+      child: _TileGrid(
+        options: const [...ProfileBasics.genders, ProfileBasics.preferNotToSay],
+        icons: const [
+          Icons.male_rounded,
+          Icons.female_rounded,
+          Icons.transgender_rounded,
+          Icons.visibility_off_rounded,
+        ],
+        columns: 2,
+        selected: !_genderChosen
+            ? ''
+            : (_gender.isEmpty ? ProfileBasics.preferNotToSay : _gender),
+        tileHeight: 60,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _genderChosen = true;
+      _gender = picked == ProfileBasics.preferNotToSay ? '' : picked;
+    });
+  }
+
+  Future<void> _openOccupation() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showFloatingPopup<String>(
+      context: context,
+      title: 'I am a',
+      popupKey: const ValueKey('create_profile_occupation_popup'),
+      child: _TileGrid(
+        options: ProfileBasics.occupations,
+        icons: const [
+          Icons.school_rounded,
+          Icons.work_rounded,
+          Icons.storefront_rounded,
+          Icons.laptop_mac_rounded,
+          Icons.medical_services_rounded,
+          Icons.menu_book_rounded,
+          Icons.palette_rounded,
+          Icons.account_balance_rounded,
+          Icons.home_rounded,
+          Icons.travel_explore_rounded,
+          Icons.elderly_rounded,
+          Icons.more_horiz_rounded,
+        ],
+        selected: _occupation,
+        tileHeight: 76,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    // Tapping the chosen tile again clears it.
+    setState(() => _occupation = picked == _occupation ? '' : picked);
+  }
+
+  // ------------------------------------------------------------ actions
 
   Future<void> _pickPhoto() async {
     if (_uploading || _saving) return;
@@ -219,38 +363,56 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
 
   Future<void> _continue() async {
     if (_saving || _uploading) return;
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      _showToast('Please enter your name.');
+    FocusScope.of(context).unfocus();
+    final first = _first.text.trim();
+    final last = _last.text.trim();
+    final dob = _birthDate;
+    final nameBad = first.characters
+            .where(
+                (c) => c.trim().isNotEmpty && !RegExp(r'[0-9.,_-]').hasMatch(c))
+            .length <
+        2;
+    setState(() {
+      _nameMissing = nameBad;
+      _dobMissing = dob == null;
+    });
+    if (first.isEmpty) {
+      _showToast('Please enter your first name.');
       return;
     }
-    final dob = _birthDate;
+    if (nameBad) {
+      _showToast('First name needs at least 2 letters.');
+      return;
+    }
     if (dob == null) {
       _showToast('Please add your date of birth.');
       return;
     }
     if (ProfileBasics.ageOn(dob, DateTime.now()) < ProfileBasics.minimumAge) {
+      setState(() => _dobMissing = true);
       _showToast('You must be 18 or older to use Friendify.');
       return;
     }
     setState(() => _saving = true);
-    final city = _city.text.trim();
+    final name = last.isEmpty ? first : '$first $last';
     try {
       await UserRepository.instance.saveProfileBasics(
         displayName: name,
         birthDate: ProfileBasics.storeDate(dob),
-        zodiac: ProfileBasics.zodiacFor(dob),
+        zodiac: _zodiac,
         gender: _gender,
         occupation: _occupation,
         country: _country,
-        city: city,
+        state: _state,
+        city: _city,
       );
       if (!mounted) return;
       widget.onSaved(SavedProfileBasics(
         displayName: name,
         gender: _gender,
         country: _country,
-        city: city,
+        state: _state,
+        city: _city,
       ));
     } catch (_) {
       if (!mounted) return;
@@ -261,30 +423,7 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
 
   // ------------------------------------------------------------ pieces
 
-  Widget _label(String text, {bool optional = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.sm),
-      child: Text.rich(
-        TextSpan(
-          text: text,
-          style: AppType.title.copyWith(fontSize: 14),
-          children: [
-            if (optional)
-              const TextSpan(
-                text: '  (optional)',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: AppPalette.textSecondary,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _fieldDecoration(String hint, {Widget? suffix}) {
+  InputDecoration _fieldDecoration(String hint, {bool missing = false}) {
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -296,55 +435,194 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
       fillColor: AppPalette.card,
       isDense: true,
       counterText: '',
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      suffixIcon: suffix,
-      enabledBorder: border(AppPalette.border),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      enabledBorder:
+          border(missing ? _missingRed : AppPalette.border, missing ? 1.5 : 1),
       border: border(AppPalette.border),
-      focusedBorder: border(AppPalette.blue, 1.5),
+      focusedBorder: border(missing ? _missingRed : AppPalette.blue, 1.5),
     );
   }
 
-  Widget _chips(
-    List<String> options, {
-    required bool Function(String) isSelected,
-    required ValueChanged<String> onTap,
-  }) {
-    return Wrap(
-      spacing: 6,
-      runSpacing: 0,
+  Widget _nameField(String label, TextEditingController c, String hint,
+      {required Key key, bool missing = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final option in options)
-          AppTapArea(
-            onTap: _saving ? null : () => onTap(option),
-            child: Semantics(
-              button: true,
-              selected: isSelected(option),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: isSelected(option)
-                      ? AppPalette.blue
-                      : AppPalette.blueTint,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  option,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                    color: isSelected(option) ? Colors.white : AppPalette.blue,
-                  ),
-                ),
-              ),
-            ),
-          ),
+        Text(label,
+            style: AppType.title
+                .copyWith(fontSize: 14, color: missing ? _missingRed : null)),
+        const SizedBox(height: 6),
+        TextField(
+          key: key,
+          controller: c,
+          enabled: !_saving,
+          maxLength: 24,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          style: const TextStyle(fontSize: 15, color: AppPalette.textPrimary),
+          decoration: _fieldDecoration(hint, missing: missing),
+        ),
       ],
     );
   }
 
-  Widget _photo() {
+  Widget _row({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required String hint,
+    required String value,
+    required VoidCallback onTap,
+    required double height,
+    bool missing = false,
+  }) {
+    final hasValue = value.isNotEmpty;
+    return Semantics(
+      button: true,
+      label: hasValue ? '$label, $value' : '$label, $hint',
+      excludeSemantics: true,
+      child: InkWell(
+        key: key,
+        onTap: _saving ? null : onTap,
+        child: SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: missing
+                        ? _missingRed.withValues(alpha: 0.1)
+                        : AppPalette.blueTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon,
+                      size: 18, color: missing ? _missingRed : AppPalette.blue),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color:
+                              missing ? _missingRed : AppPalette.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        hasValue ? value : hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight:
+                              hasValue ? FontWeight.w600 : FontWeight.w400,
+                          color: hasValue
+                              ? AppPalette.textPrimary
+                              : AppPalette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded,
+                    size: 22, color: AppPalette.textMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailsCard(double rowHeight) {
+    final dob = _birthDate;
+    final age = dob == null ? null : ProfileBasics.ageOn(dob, DateTime.now());
+    final rows = <Widget>[
+      _row(
+        key: const ValueKey('create_profile_birth_date'),
+        icon: Icons.cake_rounded,
+        label: 'Date of birth',
+        hint: 'Day / Month / Year',
+        value: dob == null
+            ? ''
+            : '${ProfileBasics.showDateShort(dob)}  \u00B7  $age yrs',
+        onTap: _openBirthDate,
+        height: rowHeight,
+        missing: _dobMissing,
+      ),
+      _row(
+        key: const ValueKey('create_profile_place'),
+        icon: Icons.location_on_outlined,
+        label: 'Place',
+        hint: 'Search your city (optional)',
+        value: _placeLabel,
+        onTap: _openPlace,
+        height: rowHeight,
+      ),
+      _row(
+        key: const ValueKey('create_profile_zodiac'),
+        icon: Icons.auto_awesome_rounded,
+        label: 'Zodiac sign',
+        hint: 'Choose your sign',
+        value: _zodiac,
+        onTap: _openZodiac,
+        height: rowHeight,
+      ),
+      _row(
+        key: const ValueKey('create_profile_gender'),
+        icon: Icons.wc_rounded,
+        label: 'Gender',
+        hint: 'Choose (optional)',
+        value: !_genderChosen
+            ? ''
+            : (_gender.isEmpty ? ProfileBasics.preferNotToSay : _gender),
+        onTap: _openGender,
+        height: rowHeight,
+      ),
+      _row(
+        key: const ValueKey('create_profile_occupation'),
+        icon: Icons.work_rounded,
+        label: 'I am a',
+        hint: 'Choose (optional)',
+        value: _occupation,
+        onTap: _openOccupation,
+        height: rowHeight,
+      ),
+    ];
+    return Material(
+      color: AppPalette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: AppPalette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 60,
+                  color: AppPalette.divider),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _photo({double size = 72}) {
     final hasPhoto = _photoUrl.isNotEmpty;
     return Center(
       child: Semantics(
@@ -360,14 +638,14 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
             child: Column(
               children: [
                 SizedBox(
-                  width: 76,
-                  height: 76,
+                  width: size + 4,
+                  height: size + 4,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Container(
-                        width: 72,
-                        height: 72,
+                        width: size,
+                        height: size,
                         decoration: BoxDecoration(
                           color: AppPalette.blueTint,
                           shape: BoxShape.circle,
@@ -395,8 +673,8 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
                               )
                             : hasPhoto
                                 ? null
-                                : const Icon(Icons.person_rounded,
-                                    size: 36, color: AppPalette.blue),
+                                : Icon(Icons.person_rounded,
+                                    size: size / 2, color: AppPalette.blue),
                       ),
                       Positioned(
                         right: 0,
@@ -431,97 +709,6 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _birthDateRow() {
-    final dob = _birthDate;
-    final age = dob == null ? null : ProfileBasics.ageOn(dob, DateTime.now());
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              flex: 13,
-              child: Semantics(
-                button: true,
-                label: dob == null
-                    ? 'Date of birth, not set'
-                    : 'Date of birth ${ProfileBasics.showDate(dob)}',
-                excludeSemantics: true,
-                child: InkWell(
-                  key: const ValueKey('create_profile_birth_date'),
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: _saving ? null : _pickBirthDate,
-                  child: InputDecorator(
-                    decoration: _fieldDecoration('',
-                        suffix: const Icon(Icons.calendar_today_rounded,
-                            size: 18, color: AppPalette.textMuted)),
-                    child: Text(
-                      dob == null
-                          ? 'DD / MM / YYYY'
-                          : ProfileBasics.showDate(dob),
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: dob == null
-                            ? AppPalette.textMuted
-                            : AppPalette.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 7,
-              child: Container(
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppPalette.blueTint,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: dob == null
-                    ? const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Zodiac',
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppPalette.textSecondary)),
-                          Text('Auto from date',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppPalette.blue)),
-                        ],
-                      )
-                    : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('$age yrs',
-                              style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppPalette.textSecondary)),
-                          Text(ProfileBasics.zodiacFor(dob),
-                              style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppPalette.blue)),
-                        ],
-                      ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Only your age and zodiac are shown. You must be 18+.',
-          style: TextStyle(fontSize: 11.5, color: AppPalette.textSecondary),
-        ),
-      ],
     );
   }
 
@@ -580,13 +767,14 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: AppSpace.md);
     return Stack(
       children: [
-        // Button sits at the bottom when everything fits and the page
-        // scrolls when it does not (no intrinsic measuring).
-        LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
+        LayoutBuilder(builder: (context, constraints) {
+          // One screen, no scrolling: smaller photo and rows on short phones.
+          final compact = constraints.maxHeight < 700;
+          final rowHeight = compact ? 50.0 : 58.0;
+          return SingleChildScrollView(
+            // Only moves if text is made very large in phone settings.
             physics: const ClampingScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -601,99 +789,64 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const SetupProgress(step: 1),
-                        const SizedBox(height: AppSpace.lg),
-                        const Text('Create your profile', style: AppType.h1),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'This is how people will see you on Friendify.',
-                          style: AppType.bodySmall,
-                        ),
-                        const SizedBox(height: AppSpace.md),
-                        _photo(),
-                        const SizedBox(height: AppSpace.md),
-                        _label('Your name'),
-                        TextField(
-                          key: const ValueKey('create_profile_name'),
-                          controller: _name,
-                          enabled: !_saving,
-                          maxLength: 40,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.done,
-                          style: const TextStyle(
-                              fontSize: 15, color: AppPalette.textPrimary),
-                          decoration: _fieldDecoration('e.g. Aarav'),
-                        ),
-                        gap,
-                        _label('Date of birth'),
-                        _birthDateRow(),
-                        gap,
-                        _label('Gender', optional: true),
-                        _chips(
-                          [
-                            ...ProfileBasics.genders,
-                            ProfileBasics.preferNotToSay
-                          ],
-                          isSelected: (g) =>
-                              _genderChosen &&
-                              (g == ProfileBasics.preferNotToSay
-                                  ? _gender.isEmpty
-                                  : _gender == g),
-                          onTap: (g) => setState(() {
-                            _genderChosen = true;
-                            _gender =
-                                g == ProfileBasics.preferNotToSay ? '' : g;
-                          }),
-                        ),
-                        const SizedBox(height: 2),
-                        _label('I am a', optional: true),
-                        _chips(
-                          ProfileBasics.occupations,
-                          isSelected: (o) => _occupation == o,
-                          onTap: (o) => setState(
-                              () => _occupation = _occupation == o ? '' : o),
-                        ),
-                        const SizedBox(height: 2),
-                        _label('Country and city', optional: true),
+                        SizedBox(height: compact ? AppSpace.sm : AppSpace.lg),
+                        if (compact)
+                          // Short phone: photo beside the title.
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Create your profile',
+                                        style: AppType.h1),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'How people will see you.',
+                                      style: AppType.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _photo(size: 52),
+                            ],
+                          )
+                        else ...[
+                          const Text('Create your profile', style: AppType.h1),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'This is how people will see you on Friendify.',
+                            style: AppType.bodySmall,
+                          ),
+                          const SizedBox(height: AppSpace.md),
+                          _photo(),
+                        ],
+                        SizedBox(height: compact ? AppSpace.sm : AppSpace.md),
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: DropdownButtonFormField<String>(
-                                key: const ValueKey('create_profile_country'),
-                                initialValue: _country,
-                                isExpanded: true,
-                                decoration: _fieldDecoration('Country'),
-                                // Theme text so the picked country uses the app font.
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge!
-                                    .copyWith(
-                                        fontSize: 15,
-                                        color: AppPalette.textPrimary),
-                                items: [
-                                  for (final c in ProfileBasics.countries)
-                                    DropdownMenuItem(value: c, child: Text(c)),
-                                ],
-                                onChanged: _saving
-                                    ? null
-                                    : (v) => setState(() => _country =
-                                        v ?? ProfileBasics.defaultCountry),
-                              ),
+                              child: _nameField(
+                                  'First name', _first, 'e.g. Aarav',
+                                  key: const ValueKey('create_profile_name'),
+                                  missing: _nameMissing),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: TextField(
-                                key: const ValueKey('create_profile_city'),
-                                controller: _city,
-                                enabled: !_saving,
-                                maxLength: 40,
-                                textCapitalization: TextCapitalization.words,
-                                style: const TextStyle(
-                                    fontSize: 15,
-                                    color: AppPalette.textPrimary),
-                                decoration: _fieldDecoration('City'),
-                              ),
+                              child: _nameField(
+                                  'Last name', _last, 'e.g. Sharma',
+                                  key: const ValueKey(
+                                      'create_profile_last_name')),
                             ),
                           ],
+                        ),
+                        SizedBox(height: compact ? AppSpace.md : AppSpace.lg),
+                        _detailsCard(rowHeight),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Only your age and zodiac are shown. 18+ only.',
+                          style: TextStyle(
+                              fontSize: 11.5, color: AppPalette.textSecondary),
                         ),
                       ],
                     ),
@@ -710,10 +863,551 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        }),
         _toast(),
       ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------- popups
+
+/// Floating popup over a dimmed screen. It fades and grows in, and fades
+/// out when a choice is made (Navigator.pop with the value).
+Future<T?> showFloatingPopup<T>({
+  required BuildContext context,
+  required String title,
+  required Widget child,
+  Key? popupKey,
+  bool alignTop = false,
+}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close',
+    barrierColor: const Color(0x73000000),
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (context, _, __) {
+      final media = MediaQuery.of(context);
+      return SafeArea(
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: Align(
+            alignment: alignTop ? const Alignment(0, -0.8) : Alignment.center,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Material(
+                  key: popupKey,
+                  color: AppPalette.pageBg,
+                  elevation: 12,
+                  shadowColor: const Color(0x55000000),
+                  borderRadius: BorderRadius.circular(24),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 10, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(title,
+                                    style: AppType.title.copyWith(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Close',
+                              onPressed: () => Navigator.of(context).pop(),
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                              color: AppPalette.blue,
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppPalette.blueTint,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: child,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, _, child) {
+      final curved =
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Grid of choice tiles. Tapping one shows it chosen for a moment, then
+/// closes the popup with that value.
+class _TileGrid extends StatefulWidget {
+  const _TileGrid({
+    required this.options,
+    required this.selected,
+    required this.tileHeight,
+    this.icons,
+    this.subtitles,
+    this.columns = 3,
+    this.footer,
+  });
+
+  final List<String> options;
+  final List<IconData>? icons;
+  final List<String>? subtitles;
+  final String selected;
+  final double tileHeight;
+  final int columns;
+  final String? footer;
+
+  @override
+  State<_TileGrid> createState() => _TileGridState();
+}
+
+class _TileGridState extends State<_TileGrid> {
+  late String _selected = widget.selected;
+  bool _closing = false;
+
+  Future<void> _choose(String value) async {
+    if (_closing) return;
+    _closing = true;
+    setState(() => _selected = value);
+    await Future<void>.delayed(const Duration(milliseconds: 140));
+    if (mounted) Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.options.length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var start = 0; start < n; start += widget.columns)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                for (var k = 0; k < widget.columns; k++) ...[
+                  if (k > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: start + k < n ? _tile(start + k) : const SizedBox(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (widget.footer != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              widget.footer!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 12, color: AppPalette.textSecondary),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _tile(int i) {
+    final option = widget.options[i];
+    final on = option == _selected;
+    final icon = widget.icons?[i];
+    final sub = widget.subtitles?[i];
+    final fg = on ? Colors.white : AppPalette.textPrimary;
+    final iconColor = on ? Colors.white : AppPalette.blue;
+    final Widget content;
+    if (widget.columns == 2 && icon != null) {
+      content = Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(option,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 13,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: fg)),
+          ),
+        ],
+      );
+    } else {
+      content = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: on
+                    ? Colors.white.withValues(alpha: 0.16)
+                    : AppPalette.blueTint,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 16, color: iconColor),
+            ),
+            const SizedBox(height: 4),
+          ],
+          Text(
+            option,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: icon != null ? 11 : 13.5,
+              height: 1.15,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
+          if (sub != null)
+            Text(
+              sub,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 9.5,
+                color: on
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : AppPalette.textSecondary,
+              ),
+            ),
+        ],
+      );
+    }
+    return Semantics(
+      button: true,
+      selected: on,
+      label: option,
+      excludeSemantics: true,
+      child: Material(
+        color: on ? AppPalette.blue : AppPalette.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: on ? AppPalette.blue : AppPalette.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('popup_option_$option'),
+          onTap: () => _choose(option),
+          child: SizedBox(
+            height: widget.tileHeight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: content,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Day, Month and Year wheels side by side, then Done.
+class _BirthDateWheels extends StatefulWidget {
+  const _BirthDateWheels({this.initial});
+
+  final DateTime? initial;
+
+  @override
+  State<_BirthDateWheels> createState() => _BirthDateWheelsState();
+}
+
+class _BirthDateWheelsState extends State<_BirthDateWheels> {
+  late final int _lastYear = DateTime.now().year;
+  late final int _firstYear = _lastYear - 100;
+  late int _day = widget.initial?.day ?? 1;
+  late int _month = widget.initial?.month ?? 1;
+  late int _year = widget.initial?.year ?? (_lastYear - 25);
+  late final FixedExtentScrollController _dayC =
+      FixedExtentScrollController(initialItem: _day - 1);
+  late final FixedExtentScrollController _monthC =
+      FixedExtentScrollController(initialItem: _month - 1);
+  late final FixedExtentScrollController _yearC =
+      FixedExtentScrollController(initialItem: _year - _firstYear);
+
+  int get _daysInMonth => DateTime(_year, _month + 1, 0).day;
+
+  @override
+  void dispose() {
+    _dayC.dispose();
+    _monthC.dispose();
+    _yearC.dispose();
+    super.dispose();
+  }
+
+  Widget _wheel({
+    required Key key,
+    required FixedExtentScrollController controller,
+    required int count,
+    required String Function(int) label,
+    required ValueChanged<int> onChanged,
+    required String semantics,
+  }) {
+    return Semantics(
+      label: semantics,
+      child: CupertinoPicker(
+        key: key,
+        scrollController: controller,
+        itemExtent: 40,
+        squeeze: 1.1,
+        diameterRatio: 1.6,
+        selectionOverlay: const SizedBox.shrink(),
+        onSelectedItemChanged: onChanged,
+        children: [
+          for (var i = 0; i < count; i++)
+            Center(
+              child: Text(
+                label(i),
+                // App font, not the iOS system font.
+                style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppPalette.textPrimary,
+                    ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _fixDay() {
+    if (_day > _daysInMonth) {
+      _day = _daysInMonth;
+      _dayC.jumpToItem(_day - 1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 200,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppPalette.blueTint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: _wheel(
+                      key: const ValueKey('dob_day_wheel'),
+                      controller: _dayC,
+                      count: 31,
+                      label: (i) => '${i + 1}',
+                      semantics: 'Day',
+                      onChanged: (i) => setState(() {
+                        _day = i + 1;
+                        _fixDay();
+                      }),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 5,
+                    child: _wheel(
+                      key: const ValueKey('dob_month_wheel'),
+                      controller: _monthC,
+                      count: 12,
+                      label: (i) => ProfileBasics.months[i],
+                      semantics: 'Month',
+                      onChanged: (i) => setState(() {
+                        _month = i + 1;
+                        _fixDay();
+                      }),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 5,
+                    child: _wheel(
+                      key: const ValueKey('dob_year_wheel'),
+                      controller: _yearC,
+                      count: _lastYear - _firstYear + 1,
+                      label: (i) => '${_firstYear + i}',
+                      semantics: 'Year',
+                      onChanged: (i) => setState(() {
+                        _year = _firstYear + i;
+                        _fixDay();
+                      }),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        AppPrimaryButton(
+          key: const ValueKey('dob_done'),
+          label: 'Done',
+          onPressed: () => Navigator.of(context)
+              .pop(DateTime(_year, _month, _day.clamp(1, _daysInMonth))),
+        ),
+      ],
+    );
+  }
+}
+
+/// Type a few letters and pick a city from the built-in list.
+class _PlaceSearch extends StatefulWidget {
+  const _PlaceSearch();
+
+  @override
+  State<_PlaceSearch> createState() => _PlaceSearchState();
+}
+
+class _PlaceSearchState extends State<_PlaceSearch> {
+  final TextEditingController _q = TextEditingController();
+  List<Place> _results = const [];
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final typed = _q.text.trim();
+    final exact =
+        _results.any((p) => p.city.toLowerCase() == typed.toLowerCase());
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          key: const ValueKey('place_search_field'),
+          controller: _q,
+          autofocus: true,
+          maxLength: 40,
+          textCapitalization: TextCapitalization.words,
+          style: const TextStyle(fontSize: 15, color: AppPalette.textPrimary),
+          onChanged: (v) => setState(() => _results = Places.search(v)),
+          decoration: InputDecoration(
+            hintText: 'Type your city, e.g. Delhi',
+            counterText: '',
+            isDense: true,
+            filled: true,
+            fillColor: AppPalette.card,
+            prefixIcon: const Icon(Icons.location_on_outlined,
+                size: 20, color: AppPalette.textMuted),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppPalette.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppPalette.blue, width: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < _results.length; i++)
+          _option(
+            key: ValueKey('place_option_${_results[i].city}'),
+            title: _results[i].city,
+            subtitle: _results[i].subtitle,
+            highlight: i == 0,
+            onTap: () => Navigator.of(context).pop(_results[i]),
+          ),
+        if (typed.length >= 2 && !exact)
+          _option(
+            key: const ValueKey('place_use_typed'),
+            title: 'Use "$typed"',
+            subtitle: 'Not in the list',
+            highlight: _results.isEmpty,
+            onTap: () => Navigator.of(context).pop(Place(typed, '', '')),
+          ),
+        if (typed.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text(
+              'Start typing to see places.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: AppPalette.textSecondary),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _option({
+    required Key key,
+    required String title,
+    required String subtitle,
+    required bool highlight,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: highlight ? AppPalette.blueTint : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.textPrimary)),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 12, color: AppPalette.textSecondary)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
