@@ -20,6 +20,19 @@ void main() {
     );
   });
 
+  testWidgets('auth account removed notice', (tester) async {
+    AuthScreen.showNoticeOnNextOpen(
+        'This account was removed. Please sign up again.');
+    await capture(
+      tester,
+      child: const AuthScreen(),
+      outPath: '$outDir/auth_removed_$tag.png',
+      afterPump: (tester) async {
+        await tester.pump(const Duration(milliseconds: 400));
+      },
+    );
+  });
+
   testWidgets('auth signup', (tester) async {
     await capture(
       tester,

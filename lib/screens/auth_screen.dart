@@ -28,6 +28,14 @@ class AuthScreen extends StatefulWidget {
 
   static bool _openInSignUp = false;
 
+  static String? _noticeOnNextOpen;
+
+  /// A message to show in the top popup the next time this screen opens,
+  /// e.g. after the app signs out an account that no longer exists.
+  static void showNoticeOnNextOpen(String message) {
+    _noticeOnNextOpen = message;
+  }
+
   /// Welcome screen choice: open on Sign up or on Log in.
   static void openNextIn({required bool signUp}) {
     _openInSignUp = signUp;
@@ -97,6 +105,13 @@ class _AuthScreenState extends State<AuthScreen> {
     if (AuthScreen._openInSignUp) {
       AuthScreen._openInSignUp = false;
       isLogin = false;
+    }
+    final notice = AuthScreen._noticeOnNextOpen;
+    if (notice != null) {
+      AuthScreen._noticeOnNextOpen = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showError(notice);
+      });
     }
     _dismissAnyFocusAfterBuild();
   }

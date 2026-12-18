@@ -495,9 +495,39 @@ class _SignedInGateState extends State<_SignedInGate> {
         DateTime.now().difference(created).inMinutes < 10;
   }
 
+  /// Asks the server whether this account still exists. If it was deleted
+  /// or turned off, sign out instead of showing the saved copy. Offline or
+  /// any other error: stay signed in.
+  Future<void> _checkAccountStillExists() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      await user.reload();
+    } on FirebaseAuthException catch (e) {
+      const gone = {
+        'user-not-found',
+        'user-token-expired',
+        'invalid-user-token'
+      };
+      final String? notice = gone.contains(e.code)
+          ? 'This account was removed. Please sign up again.'
+          : e.code == 'user-disabled'
+              ? 'This account is turned off. Contact support for help.'
+              : null;
+      if (notice == null) return;
+      AppLog.trace('auth.account_gone',
+          area: 'auth', fields: <String, Object?>{'code': e.code});
+      AuthScreen.showNoticeOnNextOpen(notice);
+      await UserRepository.instance.signOut();
+    } catch (_) {
+      // Offline or unknown: keep the session.
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _checkAccountStillExists();
     QuickSetupScreen.isPending().then((pending) async {
       // A brand-new account (any sign-in method) also gets Quick setup.
       final fresh = _isFreshAccount(FirebaseAuth.instance.currentUser);
