@@ -42,8 +42,26 @@ enum _ProfileMenuAction {
   deleteAccount,
 }
 
+/// A popup from your profile that can open on its own, over the You tab.
+enum MyProfileSheet { edit, account, compose }
+
+/// Opens [sheet] over the current screen (no profile page behind it).
+Future<void> showMyProfileSheet(BuildContext context, MyProfileSheet sheet) {
+  return Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      opaque: false,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, __, ___) => ProfileScreen(sheet: sheet),
+    ),
+  );
+}
+
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.openComposer = false});
+  const ProfileScreen({super.key, this.openComposer = false, this.sheet});
+
+  /// Only show this popup, then close (see [showMyProfileSheet]).
+  final MyProfileSheet? sheet;
 
   /// When true, the "New post" composer sheet opens automatically once the
   /// profile has loaded — used by the Feed's composer entry.
@@ -1764,7 +1782,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _openProfileEditor(AppUserModel me, {required bool accountOnly}) {
+  Future<void> _openProfileEditor(AppUserModel me,
+      {required bool accountOnly}) {
     final allowedRates = _userRepository.allowedRatesForFollowers(
       me.followersCount,
     );
@@ -1772,7 +1791,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _selectedRate = allowedRates.first;
     }
 
-    showModalBottomSheet<void>(
+    return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -2180,12 +2199,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _showSnack('Profile copied to clipboard.');
   }
 
-  void _showCreatePostSheet(AppUserModel me) {
+  Future<void> _showCreatePostSheet(AppUserModel me) {
     final controller = TextEditingController();
     XFile? pickedImage;
     var uploading = false;
 
-    showModalBottomSheet<void>(
+    return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -2547,6 +2566,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
 
         if (!snap.hasData) {
+          if (widget.sheet != null) return const SizedBox.shrink();
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
@@ -2554,6 +2574,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         final me = snap.data!;
         _fillControllersOnce(me);
+
+        final sheet = widget.sheet;
+        if (sheet != null) {
+          if (!_composerAutoOpened) {
+            _composerAutoOpened = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              if (!mounted) return;
+              switch (sheet) {
+                case MyProfileSheet.edit:
+                  await _openProfileEditor(me, accountOnly: false);
+                case MyProfileSheet.account:
+                  await _openProfileEditor(me, accountOnly: true);
+                case MyProfileSheet.compose:
+                  await _showCreatePostSheet(me);
+              }
+              if (mounted) Navigator.of(this.context).maybePop();
+            });
+          }
+          return const SizedBox.shrink();
+        }
 
         // Feed "share what's on your mind" entry: open the composer once the
         // profile is ready, without the user hunting for the + button.

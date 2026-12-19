@@ -25,6 +25,7 @@ import '../listener_profile_screen.dart';
 import '../notifications_center_screen.dart';
 import '../post_detail_screen.dart';
 import '../profile_screen.dart';
+import '../profile_sections.dart';
 import '../wallet_details_screen.dart';
 import 'call_setup_screen.dart';
 import 'saved_listeners_screen.dart';
@@ -1025,168 +1026,184 @@ class _MePageState extends State<_MePage> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: StreamBuilder<AppUserModel?>(
-        stream: _me,
-        builder: (context, snapshot) {
-          final me = snapshot.data;
-          final name = me?.safeDisplayName ?? '...';
-          final followers = me?.followersCount ?? 0;
-          final following = me?.following.length ?? 0;
-          final bio = (me?.bio ?? '').trim();
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpace.gutter, 14, AppSpace.gutter, 28),
-            children: [
-              Row(
-                children: [
-                  const Expanded(child: Text('You', style: AppType.h1)),
-                  IconButton(
-                    tooltip: 'Settings',
-                    onPressed: () => showSettingsSheet(context),
-                    icon: const Icon(Icons.settings_outlined,
-                        color: AppPalette.textPrimary, size: 24),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpace.md),
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                decoration:
-                    AppPalette.elevatedCardDecoration(radius: AppRadius.hero),
-                child: Column(
+    return StreamBuilder<AppUserModel?>(
+      stream: _me,
+      builder: (context, snapshot) {
+        final me = snapshot.data;
+        final name = me?.safeDisplayName ?? '...';
+        final followers = me?.followersCount ?? 0;
+        final following = me?.following.length ?? 0;
+        final bio = (me?.bio ?? '').trim();
+        return StreamBuilder<List<SocialPostModel>>(
+          stream: _myPosts,
+          builder: (context, postsSnap) {
+            final posts = profilePosts(postsSnap.data);
+            return Stack(
+              children: [
+                const ProfileBand(),
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppPalette.blue.withValues(alpha: 0.35),
-                          width: 2,
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 10, 0, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'You',
+                                style: AppType.h1.copyWith(color: Colors.white),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Settings',
+                              onPressed: () => showSettingsSheet(context),
+                              icon: const Icon(Icons.settings_outlined,
+                                  color: Colors.white, size: 24),
+                            ),
+                          ],
                         ),
                       ),
-                      child: _Avatar(
+                    ),
+                    const SizedBox(height: 8),
+                    ProfileHeaderCard(
+                      avatar: _Avatar(
                         initials: _initialsFromName(name),
                         photoUrl: me?.photoURL,
-                        size: 84,
+                        size: 96,
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.h2,
-                    ),
-                    if (me != null && profileDetailsLine(me).isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        profileDetailsLine(me),
-                        key: const ValueKey('profile_details_line'),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        style: AppType.bodySmall
-                            .copyWith(color: AppPalette.textSecondary),
-                      ),
-                    ],
-                    if (bio.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        bio,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppType.bodySmall,
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    _LevelBadge(followers),
-                    const SizedBox(height: 18),
-                    const Divider(height: 1, color: AppPalette.divider),
-                    const SizedBox(height: 16),
-                    StreamBuilder<List<SocialPostModel>>(
-                      stream: _myPosts,
-                      builder: (context, postsSnap) {
-                        final postCount =
-                            (postsSnap.data ?? const <SocialPostModel>[])
-                                .length;
-                        return Row(
-                          children: [
-                            _stat('Posts', '$postCount'),
-                            _statDivider(),
-                            _stat('Followers', formatCompactCount(followers)),
-                            _statDivider(),
-                            _stat('Following', formatCompactCount(following)),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () => _open(const ProfileScreen()),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, AppSize.button),
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                          ),
+                      name: name,
+                      details: me == null ? '' : profileDetailsLine(me),
+                      pills: [_LevelBadge(followers)],
+                      stats: [
+                        (
+                          '${posts.length}',
+                          posts.length == 1 ? 'Post' : 'Posts'
                         ),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('Edit profile'),
+                        (formatCompactCount(followers), 'Followers'),
+                        (formatCompactCount(following), 'Following'),
+                      ],
+                      actions: Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: SizedBox(
+                              height: 48,
+                              child: FilledButton.icon(
+                                key: const ValueKey('you_edit_profile'),
+                                onPressed: () => showMyProfileSheet(
+                                    context, MyProfileSheet.edit),
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: const Text('Edit profile'),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: SizedBox(
+                              height: 48,
+                              child: OutlinedButton.icon(
+                                key: const ValueKey('you_preview_profile'),
+                                onPressed: _myUid.isEmpty
+                                    ? null
+                                    : () => _open(ListenerProfileScreen(
+                                          listenerId: _myUid,
+                                          initialUser: me,
+                                        )),
+                                icon: const Icon(Icons.visibility_outlined,
+                                    size: 18),
+                                label: const Text('Preview'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ProfilePostsSection(
+                      posts: posts,
+                      ownerName: name,
+                      onNew: () =>
+                          showMyProfileSheet(context, MyProfileSheet.compose),
+                      emptyText: 'Share a thought or a photo so people can '
+                          'get to know you.',
+                    ),
+                    if (me != null) ...[
+                      ProfileStrengthCard(
+                        percent: me.profileCompletenessPercent,
+                        missing: me.profileCompletionMissingItems,
+                        onTapMissing: () =>
+                            showMyProfileSheet(context, MyProfileSheet.edit),
+                      ),
+                      ProfileAboutSection(
+                        user: me,
+                        bio: bio.isEmpty
+                            ? 'Add a short bio so people know you.'
+                            : bio,
+                      ),
+                      ProfileInterestsSection(
+                        topics: me.topics,
+                        languages: me.languages,
+                      ),
+                    ],
+                    const SizedBox(height: AppSpace.md),
+                    Container(
+                      decoration:
+                          AppPalette.cardDecoration(radius: AppRadius.card),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          _shortcut(
+                            icon: Icons.account_balance_wallet_outlined,
+                            title: 'Wallet',
+                            trailing: me == null
+                                ? null
+                                : formatWalletAmount(me.credits),
+                            onTap: () => _open(const WalletDetailsScreen()),
+                          ),
+                          _shortcutDivider(),
+                          _shortcut(
+                            icon: Icons.call_outlined,
+                            title: 'Call rate',
+                            trailing: me == null
+                                ? null
+                                : '\u20B9${me.listenerRate}/min',
+                            onTap: () => showMyProfileSheet(
+                                context, MyProfileSheet.account),
+                          ),
+                          _shortcutDivider(),
+                          _shortcut(
+                            icon: Icons.history_rounded,
+                            title: 'Call history',
+                            onTap: () => _open(const CallHistoryScreen()),
+                          ),
+                          _shortcutDivider(),
+                          _shortcut(
+                            icon: Icons.favorite_border_rounded,
+                            title: 'Saved listeners',
+                            background: const Color(0xFFFDE8EE),
+                            foreground: AppPalette.rose,
+                            onTap: () => _open(const SavedListenersScreen()),
+                          ),
+                          _shortcutDivider(),
+                          _shortcut(
+                            icon: Icons.help_outline_rounded,
+                            title: 'Help and support',
+                            background: AppPalette.lavender,
+                            foreground: const Color(0xFF6650B0),
+                            onTap: () => _open(const HelpSupportScreen()),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: AppSpace.xl),
-              Container(
-                decoration: AppPalette.cardDecoration(radius: AppRadius.card),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    _shortcut(
-                      icon: Icons.account_balance_wallet_outlined,
-                      title: 'Wallet',
-                      trailing:
-                          me == null ? null : formatWalletAmount(me.credits),
-                      onTap: () => _open(const WalletDetailsScreen()),
-                    ),
-                    _shortcutDivider(),
-                    _shortcut(
-                      icon: Icons.history_rounded,
-                      title: 'Call history',
-                      onTap: () => _open(const CallHistoryScreen()),
-                    ),
-                    _shortcutDivider(),
-                    _shortcut(
-                      icon: Icons.favorite_border_rounded,
-                      title: 'Saved listeners',
-                      background: const Color(0xFFFDE8EE),
-                      foreground: AppPalette.rose,
-                      onTap: () => _open(const SavedListenersScreen()),
-                    ),
-                    _shortcutDivider(),
-                    _shortcut(
-                      icon: Icons.help_outline_rounded,
-                      title: 'Help and support',
-                      background: AppPalette.lavender,
-                      foreground: const Color(0xFF6650B0),
-                      onTap: () => _open(const HelpSupportScreen()),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpace.xxl),
-              const Text('My posts', style: AppType.h2),
-              const SizedBox(height: AppSpace.md),
-              _myPostsGrid(),
-            ],
-          );
-        },
-      ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1235,117 +1252,6 @@ class _MePageState extends State<_MePage> {
       indent: 70,
       endIndent: 16,
       color: AppPalette.divider,
-    );
-  }
-
-  Widget _stat(String label, String value) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: AppType.numeral.copyWith(fontSize: 20),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: AppType.caption),
-        ],
-      ),
-    );
-  }
-
-  Widget _statDivider() {
-    return Container(
-      width: 1,
-      height: 30,
-      color: AppPalette.divider,
-    );
-  }
-
-  Widget _myPostsGrid() {
-    return StreamBuilder<List<SocialPostModel>>(
-      stream: _myPosts,
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                    color: AppPalette.blue, strokeWidth: 2.5),
-              ),
-            ),
-          );
-        }
-        final posts = snap.data ?? const <SocialPostModel>[];
-        if (posts.isEmpty) {
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-            decoration: AppPalette.cardDecoration(radius: AppRadius.card),
-            child: Column(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: const BoxDecoration(
-                    color: AppPalette.blueTint,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.add_photo_alternate_outlined,
-                    color: AppPalette.blue,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text('No posts yet', style: AppType.title),
-                const SizedBox(height: 4),
-                const Text(
-                  'Share a thought or a photo so people can get to know you.',
-                  textAlign: TextAlign.center,
-                  style: AppType.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      _open(const ProfileScreen(openComposer: true)),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, AppSize.buttonSmall),
-                    shape: const StadiumBorder(),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Create a post'),
-                ),
-              ],
-            ),
-          );
-        }
-        return GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 4,
-          crossAxisSpacing: 4,
-          children: posts
-              .map((p) => GestureDetector(
-                    onTap: () => _open(PostDetailScreen(initialPost: p)),
-                    child: Container(
-                      color: AppPalette.feedBg,
-                      child: Image.network(
-                        p.imageURL,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.image_not_supported_outlined,
-                          color: AppPalette.textMuted,
-                        ),
-                      ),
-                    ),
-                  ))
-              .toList(),
-        );
-      },
     );
   }
 }
@@ -2243,11 +2149,7 @@ class _FeedPageState extends State<_FeedPage> {
       );
 
   void _openComposer() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ProfileScreen(openComposer: true),
-      ),
-    );
+    showMyProfileSheet(context, MyProfileSheet.compose);
   }
 
   void _openProfile(String uid) {

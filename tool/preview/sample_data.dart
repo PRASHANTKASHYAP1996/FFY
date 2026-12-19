@@ -409,8 +409,37 @@ class _PreviewSocialRepository extends SocialRepository {
 
   @override
   Stream<List<SocialPostModel>> watchUserPosts(String ownerId,
-          {int limit = 60}) =>
-      Stream<List<SocialPostModel>>.value(const []);
+      {int limit = 60}) {
+    if (previewNewUser) return Stream<List<SocialPostModel>>.value(const []);
+    const captions = [
+      'A small win today. I finally said no.',
+      'Breathing for 2 minutes really helps.',
+      'You are not alone in this.',
+      'Sunday walk, clear head.',
+      'Thank you for 1k followers!',
+      'Tea and a long talk.',
+      'Rest is also progress.',
+    ];
+    return Stream<List<SocialPostModel>>.value([
+      for (var i = 0; i < captions.length; i++)
+        SocialPostModel(
+          postId: 'u$i',
+          ownerId: ownerId,
+          ownerName: '',
+          ownerPhotoURL: '',
+          caption: captions[i],
+          imageURL: '',
+          imagePath: '',
+          isStory: false,
+          likeCount: 12 + i * 7,
+          commentCount: i,
+          shareCount: 0,
+          createdAtMs:
+              _now.subtract(Duration(hours: 5 + i * 20)).millisecondsSinceEpoch,
+          expiresAtMs: 0,
+        ),
+    ]);
+  }
 
   SocialNotificationModel _note(
       String id, String type, AppUserModel actor, String text, int hoursAgo,

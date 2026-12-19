@@ -9,12 +9,14 @@ import '../core/theme/app_palette.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_type.dart';
 import '../repositories/call_repository.dart';
+import '../repositories/social_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/chat_navigation_guards.dart';
 import '../shared/models/app_user_model.dart';
+import '../shared/models/social_post_model.dart';
 import '../shared/user_safety_actions.dart';
 import 'caller_waiting_screen.dart';
 import 'chat_conversation_screen.dart';
@@ -91,6 +93,9 @@ class ListenerProfileScreen extends StatefulWidget {
 }
 
 class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
+  late final Stream<List<SocialPostModel>> _posts = SocialRepository.instance
+      .watchUserPosts(widget.listenerId)
+      .asBroadcastStream();
   final UserRepository _userRepository = UserRepository.instance;
   final CallRepository _callRepository = CallRepository.instance;
   final CallSessionManager _callSession = CallSessionManager.instance;
@@ -930,30 +935,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     );
   }
 
-  Widget _pillChip(
-    String text, {
-    Color background = AppPalette.blueTint,
-    Color foreground = AppPalette.blue,
-    Color border = AppPalette.blueTint,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: border),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: foreground,
-          fontSize: 13,
-        ),
-      ),
-    );
-  }
-
   // ignore: unused_element
   Widget _metricCard({
     required IconData icon,
@@ -1216,35 +1197,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     );
   }
 
-  Widget _profileStat({
-    required String value,
-    required String label,
-  }) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.numeral.copyWith(fontSize: 20),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppPalette.textSecondary,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _profileMenuButton(AppUserModel user) {
     return PopupMenuButton<UserSafetyAction>(
       tooltip: 'Profile actions',
@@ -1300,7 +1252,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
     final name = _safeName(user);
     final followers = user.followersCount;
-    final level = _userRepository.levelFromFollowers(followers);
     final visibleRate = user.listenerRate;
     final isFollowing = me.following.contains(user.uid);
     final isFavorite = _userRepository.isFavoriteListener(
@@ -1380,281 +1331,224 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
             decoration: BoxDecoration(color: AppPalette.pageBg),
           ),
         ),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 150),
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _activeCallBanner(),
-                  Row(
+        const ProfileBand(),
+        StreamBuilder<List<SocialPostModel>>(
+          stream: _posts,
+          builder: (context, postsSnap) {
+            final posts = profilePosts(postsSnap.data);
+            final inCommon =
+                isMyOwnProfile ? const <String>[] : profileInCommon(me, user);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 150),
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        tooltip: 'Back',
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: AppPalette.textPrimary,
-                          size: 21,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (!isMyOwnProfile) _profileMenuButton(user),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Center(
-                    child: SizedBox(
-                      height: 148,
-                      width: 148,
-                      child: Stack(
-                        alignment: Alignment.center,
+                      _activeCallBanner(),
+                      Row(
                         children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  AppPalette.blue.withValues(alpha: 0.16),
-                                  AppPalette.blue.withValues(alpha: 0.05),
-                                  Colors.transparent,
-                                ],
-                              ),
-                              border: Border.all(
-                                color: AppPalette.blue.withValues(alpha: 0.14),
-                              ),
+                          IconButton(
+                            tooltip: 'Back',
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Colors.white,
+                              size: 21,
                             ),
                           ),
-                          ClipOval(child: _profileAvatar(user, 128)),
+                          const Spacer(),
+                          if (!isMyOwnProfile) _profileMenuButton(user),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Center(
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppType.h1,
-                    ),
-                  ),
-                  if (profileDetailsLine(user).isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      profileDetailsLine(user),
-                      key: const ValueKey('listener_details_line'),
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      style: AppType.bodySmall
-                          .copyWith(color: AppPalette.textSecondary),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _heroPill(
-                          icon: Icons.star_rounded,
-                          iconColor: AppPalette.star,
-                          text: hasRating
-                              ? '${_ratingLabel(ratingAvg)} ($ratingCountLabel)'
-                              : 'New',
-                        ),
-                        _heroPill(
-                          icon: Icons.call_outlined,
-                          iconColor: AppPalette.blue,
-                          text: '₹$visibleRate/min',
-                        ),
-                        _heroPill(
-                          icon: Icons.circle,
-                          iconSize: 9,
-                          iconColor: user.isOnCall
-                              ? AppPalette.star
-                              : user.isAvailable
-                                  ? AppPalette.online
-                                  : AppPalette.textMuted,
-                          text: user.isOnCall
-                              ? 'On a call'
-                              : user.isAvailable
-                                  ? 'Available now'
-                                  : 'Offline',
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!isMyOwnProfile) ...[
-                    const SizedBox(height: 16),
-                    // Follow first: the main choice on someone's profile.
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: SizedBox(
-                            height: 48,
-                            child: isFollowing
-                                ? OutlinedButton.icon(
-                                    key: const ValueKey('profile_follow'),
-                                    onPressed:
-                                        canUseProfileActions && !followWorking
-                                            ? () => _toggleFollow(
-                                                  listenerId: user.uid,
-                                                  isFollowing: true,
-                                                )
-                                            : null,
-                                    icon: followWorking
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2),
-                                          )
-                                        : const Icon(Icons.check_rounded,
-                                            size: 18),
-                                    label: const Text('Following'),
-                                  )
-                                : FilledButton.icon(
-                                    key: const ValueKey('profile_follow'),
-                                    onPressed:
-                                        canUseProfileActions && !followWorking
-                                            ? () => _toggleFollow(
-                                                  listenerId: user.uid,
-                                                  isFollowing: false,
-                                                )
-                                            : null,
-                                    icon: followWorking
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white),
-                                          )
-                                        : const Icon(Icons.add_rounded,
-                                            size: 20),
-                                    label: const Text('Follow'),
+                      const SizedBox(height: 18),
+                      ProfileHeaderCard(
+                        avatar: _profileAvatar(user, 96),
+                        name: name,
+                        details: profileDetailsLine(user),
+                        pills: [
+                          ProfilePill(
+                            icon: Icons.star_rounded,
+                            color: AppPalette.star,
+                            text: hasRating
+                                ? '${_ratingLabel(ratingAvg)} ($ratingCountLabel)'
+                                : 'New',
+                          ),
+                          ProfilePill(
+                            icon: Icons.call_outlined,
+                            color: AppPalette.blue,
+                            text: '\u20B9$visibleRate/min',
+                          ),
+                          ProfilePill(
+                            color: user.isOnCall
+                                ? AppPalette.star
+                                : user.isAvailable
+                                    ? AppPalette.online
+                                    : AppPalette.textMuted,
+                            text: user.isOnCall
+                                ? 'On a call'
+                                : user.isAvailable
+                                    ? 'Available now'
+                                    : 'Offline',
+                          ),
+                        ],
+                        stats: [
+                          (formatCompactCount(followers), 'Followers'),
+                          (
+                            '${posts.length}',
+                            posts.length == 1 ? 'Post' : 'Posts'
+                          ),
+                          (
+                            ratingCountLabel,
+                            ratingCount == 1 ? 'Review' : 'Reviews'
+                          ),
+                        ],
+                        actions: isMyOwnProfile
+                            ? const SizedBox.shrink()
+                            : Row(
+                                children: [
+                                  Expanded(
+                                    flex: 5,
+                                    child: SizedBox(
+                                      height: 48,
+                                      child: isFollowing
+                                          ? OutlinedButton.icon(
+                                              key: const ValueKey(
+                                                  'profile_follow'),
+                                              onPressed: canUseProfileActions &&
+                                                      !followWorking
+                                                  ? () => _toggleFollow(
+                                                        listenerId: user.uid,
+                                                        isFollowing: true,
+                                                      )
+                                                  : null,
+                                              icon: followWorking
+                                                  ? const SizedBox(
+                                                      width: 16,
+                                                      height: 16,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                              strokeWidth: 2),
+                                                    )
+                                                  : const Icon(
+                                                      Icons.check_rounded,
+                                                      size: 18),
+                                              label: const Text('Following'),
+                                            )
+                                          : FilledButton.icon(
+                                              key: const ValueKey(
+                                                  'profile_follow'),
+                                              onPressed: canUseProfileActions &&
+                                                      !followWorking
+                                                  ? () => _toggleFollow(
+                                                        listenerId: user.uid,
+                                                        isFollowing: false,
+                                                      )
+                                                  : null,
+                                              icon: followWorking
+                                                  ? const SizedBox(
+                                                      width: 16,
+                                                      height: 16,
+                                                      child:
+                                                          CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color:
+                                                                  Colors.white),
+                                                    )
+                                                  : const Icon(
+                                                      Icons.add_rounded,
+                                                      size: 20),
+                                              label: const Text('Follow'),
+                                            ),
+                                    ),
                                   ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 3,
-                          child: SizedBox(
-                            height: 48,
-                            child: OutlinedButton(
-                              key: const ValueKey('profile_chat'),
-                              onPressed: canRequestAccess && !requestWorking
-                                  ? () => _openChat(me: me, user: user)
-                                  : null,
-                              child: Text(requestWorking ? 'Wait' : 'Chat'),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: IconButton(
-                            key: const ValueKey('profile_save'),
-                            tooltip: isFavorite ? 'Saved' : 'Save',
-                            onPressed: canUseProfileActions && !favoriteWorking
-                                ? () => _toggleFavorite(
-                                      listenerId: user.uid,
-                                      isFavorite: isFavorite,
-                                    )
-                                : null,
-                            icon: Icon(
-                              isFavorite
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              color: AppPalette.rose,
-                            ),
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppPalette.card,
-                              side: BorderSide(
-                                color: isFavorite
-                                    ? AppPalette.rose.withValues(alpha: 0.5)
-                                    : AppPalette.border,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 3,
+                                    child: SizedBox(
+                                      height: 48,
+                                      child: OutlinedButton(
+                                        key: const ValueKey('profile_chat'),
+                                        onPressed: canRequestAccess &&
+                                                !requestWorking
+                                            ? () =>
+                                                _openChat(me: me, user: user)
+                                            : null,
+                                        child: Text(
+                                            requestWorking ? 'Wait' : 'Chat'),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: IconButton(
+                                      key: const ValueKey('profile_save'),
+                                      tooltip: isFavorite ? 'Saved' : 'Save',
+                                      onPressed: canUseProfileActions &&
+                                              !favoriteWorking
+                                          ? () => _toggleFavorite(
+                                                listenerId: user.uid,
+                                                isFavorite: isFavorite,
+                                              )
+                                          : null,
+                                      icon: Icon(
+                                        isFavorite
+                                            ? Icons.favorite_rounded
+                                            : Icons.favorite_border_rounded,
+                                        color: AppPalette.rose,
+                                      ),
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: AppPalette.card,
+                                        side: BorderSide(
+                                          color: isFavorite
+                                              ? AppPalette.rose
+                                                  .withValues(alpha: 0.5)
+                                              : AppPalette.border,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
+                      ),
+                      ProfilePostsSection(
+                        posts: posts,
+                        ownerName: firstName,
+                      ),
+                      if (inCommon.isNotEmpty) ...[
+                        const SizedBox(height: AppSpace.md),
+                        ProfileInCommonCard(items: inCommon),
+                      ],
+                      ProfileAboutSection(user: user, bio: bio),
+                      ProfileInterestsSection(
+                        topics: tags,
+                        languages: _safeStringList(user.languages),
+                      ),
+                      _reviewsSection(
+                        user.uid,
+                        ratingAvg: ratingAvg,
+                        ratingCount: ratingCount,
+                      ),
+                      if (!isMyOwnProfile && !askInChat) ...[
+                        const SizedBox(height: 4),
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: _showHowCallingWorks,
+                            icon: const Icon(Icons.info_outline_rounded,
+                                size: 18),
+                            label: const Text('How calling works'),
                           ),
                         ),
                       ],
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration:
-                        AppPalette.cardDecoration(radius: AppRadius.card),
-                    child: Row(
-                      children: [
-                        _profileStat(
-                            value: formatCompactCount(followers),
-                            label: 'Followers'),
-                        Container(
-                          width: 1,
-                          height: 34,
-                          color: AppPalette.border,
-                        ),
-                        // The star rating is already in the chip above.
-                        _profileStat(
-                          value: ratingCountLabel,
-                          label: ratingCount == 1 ? 'Review' : 'Reviews',
-                        ),
-                        Container(
-                          width: 1,
-                          height: 34,
-                          color: AppPalette.border,
-                        ),
-                        _profileStat(value: '$level', label: 'Level'),
-                      ],
-                    ),
+                    ],
                   ),
-                  if (!isMyOwnProfile &&
-                      profileInCommon(me, user).isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    ProfileInCommonCard(items: profileInCommon(me, user)),
-                  ],
-                  const SizedBox(height: AppSpace.xxl),
-                  const Text('About', style: AppType.h2),
-                  const SizedBox(height: 6),
-                  Text(bio, style: AppType.body),
-                  const SizedBox(height: 14),
-                  ProfileFactsGrid(user: user),
-                  if (tags.isNotEmpty) ...[
-                    const SizedBox(height: AppSpace.lg),
-                    const Text('Talks about', style: AppType.h2),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: tags.map((tag) => _pillChip(tag)).toList(),
-                    ),
-                  ],
-                  ProfileRecentPosts(ownerId: user.uid),
-                  if (!isMyOwnProfile && !askInChat) ...[
-                    const SizedBox(height: 4),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: _showHowCallingWorks,
-                        icon: const Icon(Icons.info_outline_rounded, size: 18),
-                        label: const Text('How calling works'),
-                      ),
-                    ),
-                  ],
-                  _reviewsSection(user.uid),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
         if (!isMyOwnProfile)
           Positioned(
@@ -1791,32 +1685,89 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     );
   }
 
-  Widget _reviewsSection(String listenerId) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 22),
-        const Text('Reviews', style: AppType.h2),
-        const SizedBox(height: 10),
-        StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _userRepository.watchListenerReviews(listenerId),
-          builder: (context, snapshot) {
-            final reviews = snapshot.data ?? const <Map<String, dynamic>>[];
-            if (reviews.isEmpty) {
-              return const Text(
-                'No reviews yet.',
-                style: TextStyle(
-                  color: AppPalette.textSecondary,
-                  fontWeight: FontWeight.w400,
+  Widget _reviewsSection(
+    String listenerId, {
+    required double ratingAvg,
+    required int ratingCount,
+  }) {
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _userRepository.watchListenerReviews(listenerId),
+      builder: (context, snapshot) {
+        final reviews = snapshot.data ?? const <Map<String, dynamic>>[];
+        return ProfileSection(
+          key: const ValueKey('profile_reviews'),
+          title: 'Reviews',
+          trailing: reviews.length > 2
+              ? TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        backgroundColor: AppPalette.pageBg,
+                        appBar: AppBar(
+                          backgroundColor: AppPalette.pageBg,
+                          scrolledUnderElevation: 0,
+                          title: const Text('Reviews'),
+                        ),
+                        body: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                          children: reviews.map(_reviewCard).toList(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: const Text('See all'),
+                )
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (ratingCount > 0) ...[
+                Row(
+                  children: [
+                    Text(
+                      _ratingLabel(ratingAvg),
+                      style: AppType.numeral.copyWith(fontSize: 34),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: List.generate(5, (i) {
+                            return Icon(
+                              i < ratingAvg.round()
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              size: 20,
+                              color: AppPalette.star,
+                            );
+                          }),
+                        ),
+                        Text(
+                          '${formatCompactCount(ratingCount)} '
+                          '${ratingCount == 1 ? 'review' : 'reviews'}',
+                          style: AppType.caption,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              );
-            }
-            return Column(
-              children: reviews.map(_reviewCard).toList(),
-            );
-          },
-        ),
-      ],
+                const SizedBox(height: 12),
+              ],
+              if (reviews.isEmpty)
+                const Text(
+                  'No reviews yet.',
+                  style: TextStyle(
+                    color: AppPalette.textSecondary,
+                    fontWeight: FontWeight.w400,
+                  ),
+                )
+              else
+                ...reviews.take(2).map(_reviewCard),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1829,8 +1780,11 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: AppPalette.cardDecoration(radius: AppRadius.card),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.pageBg,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

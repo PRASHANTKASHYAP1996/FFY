@@ -82,7 +82,7 @@ void main() {
   screen(
     'listener_profile_full',
     () => const ListenerProfileScreen(listenerId: 'l-meera'),
-    size: const Size(390, 1700),
+    size: const Size(390, 2300),
   );
   screen('wallet', () => const WalletDetailsScreen());
   screen('post_detail', () => PostDetailScreen(initialPost: samplePost));
@@ -201,6 +201,20 @@ void main() {
     },
   );
   screen('call_history', () => const CallHistoryScreen());
+  for (final key in const ['you_edit_profile', 'profile_new_post']) {
+    screen(
+      'you_sheet_${key.split('_').last}',
+      () => const RedesignShell(),
+      after: (tester) async {
+        await tester.tap(find.text('You').last);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(ValueKey(key)));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      },
+    );
+  }
   screen('profile', () => const ProfileScreen());
   screen('profile_full', () => const ProfileScreen(),
       size: const Size(390, 2600));
