@@ -1977,6 +1977,19 @@ exports.speakerRequestChatAccess_v1 = functions
         );
       }
 
+      // Firestore needs every read before the first write, and the helper
+      // below writes, so read the system message first.
+      const canonicalChatId = assertDirectionalPairIds({
+        speakerId,
+        listenerId,
+      }).canonicalDocId;
+      const messageRef = db
+        .collection("chat_sessions")
+        .doc(canonicalChatId)
+        .collection("messages")
+        .doc(`call_request_sent_${canonicalChatId}`);
+      const existingSystemMessageSnap = await tx.get(messageRef);
+
       const normalized = await ensureCanonicalChatSessionForPairTx({
         tx,
         db,
@@ -2005,10 +2018,6 @@ exports.speakerRequestChatAccess_v1 = functions
         nowMs,
       });
 
-      const messageRef = chatRef
-        .collection("messages")
-        .doc(`call_request_sent_${chatRef.id}`);
-      const existingSystemMessageSnap = await tx.get(messageRef);
       const preview = messagePreviewFromAction(requestState.requestAction);
 
       tx.set(
@@ -2176,6 +2185,23 @@ exports.listenerRespondToChatRequest_v1 = functions
         }
       }
 
+      // Firestore needs every read before the first write, and the helper
+      // below writes, so read the system message first.
+      const canonicalChatId = assertDirectionalPairIds({
+        speakerId,
+        listenerId,
+      }).canonicalDocId;
+      const systemMessageId =
+        action === "allow_call"
+          ? `call_access_allowed_${canonicalChatId}`
+          : `call_access_${action}_${canonicalChatId}`;
+      const messageRef = db
+        .collection("chat_sessions")
+        .doc(canonicalChatId)
+        .collection("messages")
+        .doc(systemMessageId);
+      const existingSystemMessageSnap = await tx.get(messageRef);
+
       const normalized = await ensureCanonicalChatSessionForPairTx({
         tx,
         db,
@@ -2293,12 +2319,6 @@ exports.listenerRespondToChatRequest_v1 = functions
       });
       const update = listenerResponsePatch.update;
 
-      const systemMessageId =
-        action === "allow_call"
-          ? `call_access_allowed_${chatRef.id}`
-          : `call_access_${action}_${chatRef.id}`;
-      const messageRef = chatRef.collection("messages").doc(systemMessageId);
-      const existingSystemMessageSnap = await tx.get(messageRef);
       const preview = messagePreviewFromAction(action);
 
       tx.set(chatRef, update, { merge: true });
