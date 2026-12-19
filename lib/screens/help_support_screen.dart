@@ -5,6 +5,7 @@ import '../core/constants/legal_links.dart';
 import '../core/theme/app_palette.dart';
 import 'crisis_help_screen.dart';
 import 'legal_policy_screen.dart';
+import '../shared/app_toast.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
@@ -99,13 +100,7 @@ class HelpSupportScreen extends StatelessWidget {
       opened = false;
     }
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open support. Please try again.'),
-          backgroundColor: AppPalette.textPrimary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppToast(context, 'Could not open support. Please try again.');
     }
   }
 

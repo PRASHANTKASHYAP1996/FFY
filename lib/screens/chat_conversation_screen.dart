@@ -23,6 +23,7 @@ import '../shared/user_safety_actions.dart';
 import 'caller_waiting_screen.dart';
 import 'redesign/call_setup_screen.dart';
 import 'crisis_help_screen.dart';
+import '../shared/app_toast.dart';
 
 const String _chatBootstrapMismatchMessage =
     'This conversation already exists from the other side of the connection. '
@@ -887,7 +888,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   String _humanizeError(Object error) {
     final raw = error.toString().trim();
-    if (raw.isEmpty) return 'Something went wrong.';
+    if (raw.isEmpty) return 'Something went wrong. Please try again.';
     if (raw.contains('permission-denied')) {
       return 'You do not have permission to open this chat.';
     }
@@ -1067,7 +1068,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       case 'wallet_reserve_failed':
         return 'Could not reserve credits for this call. Please try again.';
       case 'unknown_precondition':
-        return 'Call cannot be started right now.';
+        return 'The call can\'t start right now. Please try again in a moment.';
       default:
         return '';
     }
@@ -1174,7 +1175,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       case 'peer_busy':
         return '$otherName is on another call right now.';
       default:
-        return 'Call cannot be started right now.';
+        return 'The call can\'t start right now. Please try again in a moment.';
     }
   }
 
@@ -1191,7 +1192,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     String otherName = 'The other person',
   }) {
     if (_looksLikeNetworkError(error)) {
-      return 'Internet connection is unstable. Please check network and try again.';
+      return 'No internet connection. Check your network and try again.';
     }
     if (error is FirebaseFunctionsException) {
       final code = error.code.trim();
@@ -1231,7 +1232,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
             return 'This call request is already accepted.';
           }
           if (message == 'invalid_call_request_state') {
-            return 'Could not update call request. Please try again.';
+            return 'Couldn\'t update the call request. Please try again.';
           }
           if (message == 'Chat session missing. Open chat first.') {
             return 'Send a message first to start this chat.';
@@ -1243,15 +1244,15 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               message == 'You blocked this listener') {
             return 'Calling is unavailable for this chat.';
           }
-          return 'Call cannot be started right now.';
+          return 'The call can\'t start right now. Please try again in a moment.';
         case 'permission-denied':
-          return 'You are not allowed to do this.';
+          return 'You can\'t do this in this chat.';
         case 'unavailable':
-          return 'Call service is temporarily unavailable.';
+          return 'Calls are busy right now. Please try again in a moment.';
         case 'resource-exhausted':
           return 'You already have an active call.';
         default:
-          return 'Call action failed.';
+          return 'Something went wrong on our side. Please try again in a moment.';
       }
     }
 
@@ -1260,7 +1261,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       return UiCopy.callSetupNotReady;
     }
     return raw.isEmpty
-        ? 'Call action failed.'
+        ? 'Something went wrong on our side. Please try again in a moment.'
         : 'Something went wrong. Please try again.';
   }
 
@@ -1759,9 +1760,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   void _showSnack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    showAppToast(context, text);
   }
 
   bool _sessionIsBlocked(Map<String, dynamic> session) {
@@ -1835,7 +1834,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   Future<void> _sendMessage(Map<String, dynamic> session) async {
     if (_hasBootstrapError) {
-      _showSnack('Chat is not ready. Please retry.');
+      _showSnack('This chat isn\'t ready yet. Please try again in a moment.');
       return;
     }
 
@@ -2102,7 +2101,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
   Future<void> _requestCall(Map<String, dynamic> session) async {
     if (_hasBootstrapError) {
-      _showSnack('Chat is not ready. Please retry.');
+      _showSnack('This chat isn\'t ready yet. Please try again in a moment.');
       return;
     }
 
@@ -2121,7 +2120,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
 
     if (!_sessionExists(session)) {
-      _showSnack('Chat session missing. Open chat first.');
+      _showSnack('This chat isn\'t ready yet. Open the chat and try again.');
       return;
     }
 
@@ -2144,7 +2143,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       final actualListenerId = _otherParticipantIdForSession(session);
       requestListenerId = actualListenerId;
       if (actualListenerId.isEmpty || actualListenerId == _myUid) {
-        _showSnack('The other person could not be resolved for this call.');
+        _showSnack(
+            'Couldn\'t find this person. Go back and open the chat again.');
         return;
       }
 
@@ -2222,7 +2222,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         return;
       }
       debugPrint('call_request.request_failed reason=timeout');
-      _showSnack('Call request timed out. Please retry.');
+      _showSnack(
+          'The call request took too long. Check your internet and try again.');
     } catch (e) {
       debugPrint('call_request.request_failed');
       _showSnack(_humanizeCallError(e));
@@ -2241,7 +2242,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _dismissComposerFocus(reason: 'focus.cleared_for_call_surface');
 
     if (_hasBootstrapError) {
-      _showSnack('Chat is not ready. Please retry.');
+      _showSnack('This chat isn\'t ready yet. Please try again in a moment.');
       return;
     }
 
@@ -2256,7 +2257,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
 
     if (!_sessionExists(session)) {
-      _showSnack('Chat session missing.');
+      _showSnack('This chat isn\'t ready yet. Open the chat and try again.');
       return;
     }
 
@@ -2394,7 +2395,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     _dismissComposerFocus(reason: 'focus.cleared_for_call_surface');
 
     if (_hasBootstrapError) {
-      _showSnack('Chat is not ready. Please retry.');
+      _showSnack('This chat isn\'t ready yet. Please try again in a moment.');
       return;
     }
 
@@ -2438,7 +2439,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     }
 
     if (!_sessionExists(session)) {
-      _showSnack('Chat session missing. Open chat first.');
+      _showSnack('This chat isn\'t ready yet. Open the chat and try again.');
       return;
     }
 
@@ -2462,14 +2463,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
       if (callStart == null) {
         debugPrint('call.start_callable_failed reason=null_result');
-        _showSnack('Call could not be started.');
+        _showSnack('The call couldn\'t start. Please try again.');
         _beginCallStartCooldown();
         return;
       }
 
       if (!callStart.canOpenWaitingScreen) {
         debugPrint('call.start_callable_failed reason=missing_channel');
-        _showSnack('Call setup is incomplete. Please try again.');
+        _showSnack('The call couldn\'t connect. Please try again.');
         _beginCallStartCooldown();
         return;
       }
@@ -2599,7 +2600,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     final otherUserId = (otherUser?.uid ?? _otherUid).trim();
     if (otherUserId.isEmpty) {
-      _showSnack('Unable to identify the other user.');
+      _showSnack(
+          'Couldn\'t find this person. Go back and open the chat again.');
       return;
     }
 
@@ -2627,7 +2629,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
       _showSnack('Report submitted.');
     } catch (e) {
-      _showSnack('Report failed. Please try again.');
+      _showSnack(
+          'Couldn\'t send your report. Check your internet and try again.');
       if (kDebugMode) {
         debugPrint('Chat report failed: ${e.runtimeType}');
       }
@@ -2739,7 +2742,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     final otherUserId = (otherUser?.uid ?? _otherUid).trim();
     if (otherUserId.isEmpty) {
-      _showSnack('Unable to identify the other user.');
+      _showSnack(
+          'Couldn\'t find this person. Go back and open the chat again.');
       return;
     }
 
@@ -3304,7 +3308,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
           ? 'Loading call permissions for this chat.'
           : 'Send a message first to start this chat.',
       _CallRequestUiState.error =>
-        'Could not update call request. Please try again.',
+        'Couldn\'t update the call request. Please try again.',
     };
 
     final effectiveSubtitle = knownInsufficientCredit

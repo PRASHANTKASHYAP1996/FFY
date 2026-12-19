@@ -21,6 +21,7 @@ import 'app_log.dart';
 import 'call_latency_tracker.dart';
 import 'call_session_manager.dart';
 import 'firestore_service.dart';
+import '../shared/app_toast.dart';
 
 class CallManager {
   CallManager._();
@@ -914,11 +915,7 @@ class CallManager {
 
     try {
       if (AgoraClientConfig.resolvedAppId.isEmpty) {
-        rootMessengerKey.currentState?.showSnackBar(
-          const SnackBar(
-            content: Text(UiCopy.callSetupNotReady),
-          ),
-        );
+        showAppToast(null, UiCopy.callSetupNotReady);
         if (kDebugMode) {
           debugPrint(AgoraClientConfig.developerRunCommandMessage);
         }
@@ -983,15 +980,11 @@ class CallManager {
       final networkFailure = failureReason == 'service_unavailable' ||
           failureReason == 'deadline_exceeded' ||
           failureReason == 'timeout';
-      rootMessengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: Text(
-            networkFailure
-                ? 'Internet connection is unstable. Please check network and try again.'
-                : 'Call could not connect. Please try again.',
-          ),
-        ),
-      );
+      showAppToast(
+          null,
+          networkFailure
+              ? 'No internet connection. Check your network and try again.'
+              : 'Call could not connect. Please try again.');
       _markIncomingState(safeCallId, _stateEnded);
       await clearIncomingUi(safeCallId);
     } finally {

@@ -15,6 +15,7 @@ import '../services/firestore_service.dart';
 import '../shared/wallet_amount_formatter.dart';
 import 'crisis_help_screen.dart';
 import 'rate_call_screen.dart';
+import '../shared/app_toast.dart';
 
 class VoiceCallScreen extends StatefulWidget {
   static const String routeName = '/voice-call';
@@ -555,9 +556,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   Future<void> _showSnack(String message) async {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showAppToast(context, message);
   }
 
   Future<void> _reportBlock() async {
@@ -568,12 +567,13 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     final callId = _session.callDocRef?.id.trim() ?? '';
 
     if (otherId.isEmpty) {
-      await _showSnack('Unable to identify the other user.');
+      await _showSnack(
+          'Couldn\'t find this person. Go back and open the chat again.');
       return;
     }
 
     if (callId.isEmpty) {
-      await _showSnack('Unable to identify this call.');
+      await _showSnack('Couldn\'t find this call. Go back and try again.');
       return;
     }
 
@@ -593,7 +593,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
       await _showSnack('Reported & blocked $otherName');
     } catch (_) {
-      await _showSnack('Report failed. Please try again.');
+      await _showSnack(
+          'Couldn\'t send your report. Check your internet and try again.');
     } finally {
       if (mounted) {
         setState(() => _reporting = false);

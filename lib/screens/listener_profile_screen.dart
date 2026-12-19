@@ -25,6 +25,7 @@ import 'profile_sections.dart';
 import 'voice_call_screen.dart';
 import 'wallet_details_screen.dart';
 import '../shared/wallet_amount_formatter.dart';
+import '../shared/app_toast.dart';
 
 String _listenerProfileSafeName(AppUserModel user) {
   final name = user.displayName.trim();
@@ -110,9 +111,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
   void _showSnack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    showAppToast(context, text);
   }
 
   Future<void> _showConversationRepairDialog(AppUserModel user) async {
@@ -312,7 +311,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
         await _userRepository.followUser(listenerId);
       }
     } catch (_) {
-      _showSnack('Follow action failed. Please try again.');
+      _showSnack(
+          'Couldn\'t follow right now. Check your internet and try again.');
     }
 
     if (!mounted) return;
@@ -333,7 +333,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
         isFavoriteNow: isFavorite,
       );
     } catch (_) {
-      _showSnack('Favorite action failed. Please try again.');
+      _showSnack('Couldn\'t update your saved list. Please try again.');
     }
 
     if (!mounted) return;
@@ -419,7 +419,8 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
       _showSnack('Report submitted.');
     } catch (e) {
-      _showSnack('Report failed. Please try again.');
+      _showSnack(
+          'Couldn\'t send your report. Check your internet and try again.');
       if (kDebugMode) {
         debugPrint('Listener profile report failed: ${e.runtimeType}');
       }
@@ -690,7 +691,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     }
 
     if (visibleRate <= 0) {
-      _showSnack('Invalid listener rate.');
+      _showSnack('This person\'s call rate isn\'t set yet. Try again later.');
       return;
     }
 
@@ -718,7 +719,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
       final listenerLatest = await _userRepository.getUser(safeListenerId);
       if (listenerLatest == null) {
-        _showSnack('Listener not found.');
+        _showSnack('This profile isn\'t available any more.');
         return;
       }
 
@@ -766,7 +767,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
       }
 
       if (!callStart.canOpenWaitingScreen) {
-        _showSnack('Call setup is incomplete. Please try again.');
+        _showSnack('The call couldn\'t connect. Please try again.');
         return;
       }
 
@@ -1856,7 +1857,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                     ),
                     body: const Center(
                       child: Text(
-                        'Listener not found.',
+                        'This profile isn\'t available any more.',
                         style: TextStyle(color: AppPalette.textPrimary),
                       ),
                     ),

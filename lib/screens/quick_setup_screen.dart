@@ -9,6 +9,7 @@ import '../repositories/user_repository.dart';
 import '../shared/models/app_user_model.dart';
 import '../widgets/ui/app_ui.dart';
 import 'create_profile_step.dart';
+import '../shared/app_toast.dart';
 
 /// Shown right after sign up. Step 1: create profile (name, birth date,
 /// gender, "I am a", country, city). Step 2: receive calls, topics and
@@ -116,9 +117,7 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save. Please try again.')),
-      );
+      showAppToast(context, 'Could not save. Please try again.');
     }
   }
 

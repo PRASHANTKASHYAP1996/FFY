@@ -4,6 +4,7 @@ import '../../core/theme/app_palette.dart';
 import '../../repositories/user_repository.dart';
 import '../../shared/models/app_user_model.dart';
 import '../../widgets/ui/app_ui.dart';
+import '../../shared/app_toast.dart';
 
 /// Manage the people you've blocked: see who they are and unblock them.
 /// This was previously only reachable from the retired home screen.
@@ -32,14 +33,10 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     try {
       await UserRepository.instance.unblockUser(uid);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User unblocked.')),
-      );
+      showAppToast(context, 'User unblocked.');
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not unblock. Please try again.')),
-      );
+      showAppToast(context, 'Could not unblock. Please try again.');
     } finally {
       if (mounted) setState(() => _working.remove(uid));
     }

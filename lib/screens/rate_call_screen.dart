@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_palette.dart';
 import '../services/firestore_service.dart';
+import '../shared/app_toast.dart';
 
 class RateCallScreen extends StatefulWidget {
   final DocumentReference<Map<String, dynamic>> callDocRef;
@@ -93,13 +94,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
 
   void _showSnack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        backgroundColor: AppPalette.textPrimary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showAppToast(context, text);
   }
 
   Future<void> _submit(Map<String, dynamic> call) async {
@@ -116,7 +111,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
     }
 
     if (reviewedUserId.isEmpty) {
-      _showSnack('Unable to identify who to review.');
+      _showSnack('Couldn\'t find this call. Go back and try again.');
       return;
     }
 
@@ -139,7 +134,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
     if (!mounted) return;
 
     if (failed) {
-      _showSnack('Could not submit review.');
+      _showSnack('Couldn\'t send your review. Please try again.');
       setState(() => _saving = false);
       return;
     }

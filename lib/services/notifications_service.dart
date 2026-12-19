@@ -24,6 +24,7 @@ import 'call_latency_tracker.dart';
 import 'call_manager.dart';
 import 'firestore_service.dart';
 import 'notification_channels.dart';
+import '../shared/app_toast.dart';
 
 class _PushActualListenerResolution {
   const _PushActualListenerResolution({
@@ -456,8 +457,7 @@ class NotificationsService {
               return;
             }
 
-            final messenger = rootMessengerKey.currentState;
-            if (messenger == null) {
+            if (rootNavigatorKey.currentState == null) {
               debugPrint('chat_push.queued_until_main_isolate_ready');
               return;
             }
@@ -471,20 +471,12 @@ class NotificationsService {
               final text = _messageText(message);
               debugPrint('Foreground chat push received');
 
-              messenger.hideCurrentSnackBar();
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text('$senderName: $text'),
-                  behavior: SnackBarBehavior.floating,
-                  duration: const Duration(seconds: 3),
-                  action: SnackBarAction(
-                    label: 'Open',
-                    onPressed: () {
-                      messenger.hideCurrentSnackBar();
-                      unawaited(_openChatFromPush(message));
-                    },
-                  ),
-                ),
+              showAppToast(
+                null,
+                '$senderName: $text',
+                kind: AppToastKind.info,
+                icon: Icons.chat_bubble_rounded,
+                onTap: () => unawaited(_openChatFromPush(message)),
               );
             } finally {
               if (foregroundChatKey.isNotEmpty) {

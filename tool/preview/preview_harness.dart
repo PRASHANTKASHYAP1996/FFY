@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friendify/core/theme/app_palette.dart';
+import 'package:friendify/app.dart' show rootNavigatorKey;
 
 const String previewFontFamily = 'Poppins';
 
@@ -163,6 +164,7 @@ Future<void> capture(
     RepaintBoundary(
       key: key,
       child: MaterialApp(
+        navigatorKey: rootNavigatorKey,
         debugShowCheckedModeBanner: false,
         theme: previewTheme(),
         home: child,

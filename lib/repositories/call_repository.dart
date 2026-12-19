@@ -137,7 +137,7 @@ class CallRepository {
       return const CallReadinessResult(
         canStart: false,
         label: 'Unavailable',
-        message: 'Call setup is incomplete. Please try again.',
+        message: 'The call couldn\'t connect. Please try again.',
         reason: 'missing_user_id',
       );
     }
@@ -233,7 +233,7 @@ class CallRepository {
 
   String humanizeChatActionError(Object error) {
     if (_looksLikeNetworkError(error)) {
-      return 'Internet connection is unstable. Please check network and try again.';
+      return 'No internet connection. Check your network and try again.';
     }
     if (error is FirebaseFunctionsException) {
       final code = error.code.trim();
@@ -351,7 +351,7 @@ class CallRepository {
       case 'wallet_reserve_failed':
         return 'Could not reserve credits for this call. Please try again.';
       case 'unknown_precondition':
-        return 'Call cannot be started right now.';
+        return 'The call can\'t start right now. Please try again in a moment.';
       default:
         return '';
     }
@@ -407,13 +407,13 @@ class CallRepository {
           if (message == 'You already have an active call') {
             return 'You already have an active call.';
           }
-          return 'Call cannot be started right now.';
+          return 'The call can\'t start right now. Please try again in a moment.';
         case 'unauthenticated':
           return 'Please log in again.';
         case 'invalid-argument':
           return 'Invalid call request.';
         case 'not-found':
-          return 'Listener not found.';
+          return 'This profile isn\'t available any more.';
         case 'permission-denied':
           if (message == 'CHAT_PAIR_BLOCKED') {
             return 'Calling is unavailable for this chat.';

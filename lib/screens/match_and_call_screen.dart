@@ -17,6 +17,7 @@ import 'caller_waiting_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'listener_profile_screen.dart';
 import '../shared/wallet_amount_formatter.dart';
+import '../shared/app_toast.dart';
 
 enum _ListenerSortOption {
   bestMatch,
@@ -96,9 +97,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
 
   void _showSnack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    showAppToast(context, text);
   }
 
   Future<void> _showConversationRepairDialog(AppUserModel listener) async {
@@ -424,7 +423,8 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
         await _userRepository.followUser(listenerId);
       }
     } catch (_) {
-      _showSnack('Follow action failed. Please try again.');
+      _showSnack(
+          'Couldn\'t follow right now. Check your internet and try again.');
     }
 
     if (!mounted) return;
@@ -445,7 +445,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
         isFavoriteNow: isFavorite,
       );
     } catch (_) {
-      _showSnack('Favorite action failed. Please try again.');
+      _showSnack('Couldn\'t update your saved list. Please try again.');
     }
 
     if (!mounted) return;
@@ -540,7 +540,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
       );
 
       if (ensuredId.isEmpty || ensuredId != expectedId) {
-        _showSnack('Could not prepare the correct chat session.');
+        _showSnack('This chat isn\'t ready yet. Please try again.');
         return;
       }
 
@@ -597,7 +597,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
     }
 
     if (visibleRate <= 0) {
-      _showSnack('Invalid listener rate.');
+      _showSnack('This person\'s call rate isn\'t set yet. Try again later.');
       return;
     }
 
@@ -643,7 +643,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
 
       final listenerLatest = await _userRepository.getUser(safeListenerId);
       if (listenerLatest == null) {
-        _showSnack('Listener not found.');
+        _showSnack('This profile isn\'t available any more.');
         return;
       }
 
@@ -693,7 +693,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
       }
 
       if (!callStart.canOpenWaitingScreen) {
-        _showSnack('Call setup is incomplete. Please try again.');
+        _showSnack('The call couldn\'t connect. Please try again.');
         return;
       }
 

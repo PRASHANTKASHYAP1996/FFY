@@ -25,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_firestore.dart';
 import 'preview_harness.dart';
 import 'sample_data.dart';
+import 'package:friendify/shared/app_toast.dart';
 
 void main() {
   final outDir = Platform.environment['PREVIEW_OUT'] ?? 'build/preview';
@@ -74,6 +75,7 @@ void main() {
           }
         },
       );
+      hideAppToast();
     });
   }
 
@@ -117,6 +119,66 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Log out'));
+    },
+  );
+  screen(
+    'settings_bottom',
+    () => const RedesignShell(),
+    after: (tester) async {
+      await tester.tap(find.text('You').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.dragUntilVisible(
+        find.text('Log out'),
+        find.byType(ListView).last,
+        const Offset(0, -300),
+      );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await tester.pump(const Duration(milliseconds: 300));
+    },
+  );
+  screen(
+    'settings_delete_sheet',
+    () => const RedesignShell(),
+    after: (tester) async {
+      await tester.tap(find.text('You').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.dragUntilVisible(
+        find.text('Delete account'),
+        find.byType(ListView).last,
+        const Offset(0, -300),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete account'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    },
+  );
+  screen(
+    'toast_error',
+    () => const RedesignShell(),
+    after: (tester) async {
+      showAppToast(null,
+          'Couldn\'t send your call request. Check your internet and try again.',
+          duration: const Duration(seconds: 30));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    },
+  );
+  screen(
+    'toast_success',
+    () => const RedesignShell(),
+    after: (tester) async {
+      showAppToast(null, 'Call request sent. Prashant will see it in chat.',
+          duration: const Duration(seconds: 30));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     },
   );
   screen(

@@ -28,6 +28,7 @@ import 'help_support_screen.dart';
 import 'legal_policy_screen.dart';
 import 'post_detail_screen.dart';
 import '../shared/wallet_amount_formatter.dart';
+import '../shared/app_toast.dart';
 
 enum _ProfileMenuAction {
   editProfile,
@@ -43,7 +44,7 @@ enum _ProfileMenuAction {
 }
 
 /// A popup from your profile that can open on its own, over the You tab.
-enum MyProfileSheet { edit, account, compose }
+enum MyProfileSheet { edit, account, compose, deleteAccount }
 
 /// Opens [sheet] over the current screen (no profile page behind it).
 Future<void> showMyProfileSheet(BuildContext context, MyProfileSheet sheet) {
@@ -271,9 +272,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showSnack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    showAppToast(context, text);
   }
 
   bool _hasBlockingCallStateForSignOut() {
@@ -313,7 +312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await _userRepository.signOut();
     } catch (_) {
       if (!mounted) return;
-      _showSnack('Logout failed. Please try again.');
+      _showSnack('Couldn\'t log out. Check your internet and try again.');
       setState(() => _signingOut = false);
     }
   }
@@ -565,11 +564,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 final safeNote = noteController.text.trim();
 
                 if (safeReason.isEmpty) {
-                  ScaffoldMessenger.of(sheetContext).showSnackBar(
-                    const SnackBar(
-                      content: Text('Please add a short reason.'),
-                    ),
-                  );
+                  showAppToast(sheetContext, 'Please add a short reason.');
                   return;
                 }
 
@@ -627,40 +622,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Delete Account Request',
+                          'Delete account',
+                          key: ValueKey('delete_account_title'),
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF243440),
+                            color: AppPalette.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF2F2),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFFECACA)),
-                          ),
-                          child: const Text(
-                            'This screen submits a delete-account request for review. It does not instantly delete your account from the device. Some records may be retained for payment, safety, fraud prevention, legal, or support reasons.',
-                            style: TextStyle(
-                              color: Color(0xFF7F1D1D),
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
-                            ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'We\u2019ll review your request and then delete your '
+                          'account and its data. Some records may be kept for '
+                          'payment, safety or legal reasons.',
+                          style: TextStyle(
+                            color: AppPalette.textSecondary,
+                            fontSize: 14,
+                            height: 1.45,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 14),
                         TextField(
                           controller: reasonController,
                           enabled: !submitBusy,
                           maxLength: 120,
                           decoration: const InputDecoration(
                             labelText: 'Reason',
-                            hintText:
-                                'Example: I no longer want to use the app',
+                            hintText: 'Example: I no longer use the app',
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -671,9 +659,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           maxLines: 5,
                           maxLength: 500,
                           decoration: const InputDecoration(
-                            labelText: 'Additional note (optional)',
-                            hintText:
-                                'Add anything support/admin should know before processing the request.',
+                            labelText: 'Anything else? (optional)',
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -690,11 +676,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: FilledButton(
+                                key: const ValueKey('delete_account_send'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD64550),
+                                ),
                                 onPressed: submitBusy ? null : submit,
                                 child: Text(
-                                  submitBusy
-                                      ? 'Submitting...'
-                                      : 'Submit Request',
+                                  submitBusy ? 'Sending...' : 'Send request',
                                 ),
                               ),
                             ),
@@ -2588,6 +2576,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   await _openProfileEditor(me, accountOnly: true);
                 case MyProfileSheet.compose:
                   await _showCreatePostSheet(me);
+                case MyProfileSheet.deleteAccount:
+                  await _openDeleteRequestSheet();
               }
               if (mounted) Navigator.of(this.context).maybePop();
             });

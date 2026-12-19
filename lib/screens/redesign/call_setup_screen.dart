@@ -5,6 +5,7 @@ import '../../repositories/call_repository.dart';
 import '../../shared/models/app_user_model.dart';
 import '../caller_waiting_screen.dart';
 import '../../shared/wallet_amount_formatter.dart';
+import '../../shared/app_toast.dart';
 
 /// The private-call setup step: pick an expected duration, see the estimated
 /// maximum cost, then start the call. The call itself stays metered/prepaid —
@@ -36,7 +37,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
 
   void _showMessage(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showAppToast(context, text);
   }
 
   Future<void> _start() async {

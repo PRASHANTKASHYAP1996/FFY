@@ -108,7 +108,7 @@ void main() {
     );
     expect(
       LegalLinks.deleteAccountRequestMessage,
-      contains('Delete Account Request'),
+      contains('Settings > Delete account'),
     );
   });
 }

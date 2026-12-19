@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../repositories/admin_repository.dart';
 import '../services/app_log.dart';
 import '../shared/models/admin_dashboard_model.dart';
+import '../shared/app_toast.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -49,19 +50,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       await _repository.refreshDashboardCache();
       await _reload(forceRefresh: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Admin dashboard cache refreshed.')),
-      );
+      showAppToast(context, 'Admin dashboard cache refreshed.');
     } catch (error) {
       debugPrint(
         'admin.dashboard.cache_refresh_failed ${error.runtimeType}',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not refresh server cache. Please try again.'),
-        ),
-      );
+      showAppToast(
+          context, 'Could not refresh server cache. Please try again.');
     } finally {
       if (mounted) {
         setState(() {
@@ -94,21 +90,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       if (!mounted) return;
       final processed = _resultCount(result, 'processed');
       final deleted = _resultCount(result, 'deleted');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Public users backfilled. Processed $processed, deleted $deleted.',
-          ),
-        ),
-      );
+      showAppToast(context,
+          'Public users backfilled. Processed $processed, deleted $deleted.');
     } catch (error) {
       debugPrint('admin.public_users_backfill_failed ${error.runtimeType}');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not backfill public users. Please try again.'),
-        ),
-      );
+      showAppToast(
+          context, 'Could not backfill public users. Please try again.');
     } finally {
       if (mounted) {
         setState(() {
@@ -132,20 +120,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       await _reload(forceRefresh: true);
       if (!mounted) return;
       final processed = _resultCount(result, 'processed');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Follower counts backfilled for $processed users.'),
-        ),
-      );
+      showAppToast(context, 'Follower counts backfilled for $processed users.');
     } catch (error) {
       debugPrint('admin.followers_backfill_failed ${error.runtimeType}');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Could not backfill follower counts. Please try again.'),
-        ),
-      );
+      showAppToast(
+          context, 'Could not backfill follower counts. Please try again.');
     } finally {
       if (mounted) {
         setState(() {
@@ -198,9 +178,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   ) {
     debugPrint('$message: ${error.runtimeType}');
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showAppToast(context, message);
   }
 
   Future<void> _approveWithdrawal(AdminWithdrawalItem item) async {
@@ -270,9 +248,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Withdrawal approved.')),
-      );
+      showAppToast(context, 'Withdrawal approved.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -344,9 +320,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Withdrawal rejected.')),
-      );
+      showAppToast(context, 'Withdrawal rejected.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -432,9 +406,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Payout proof saved.')),
-      );
+      showAppToast(context, 'Payout proof saved.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -488,9 +460,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ledger proof repaired.')),
-      );
+      showAppToast(context, 'Ledger proof repaired.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -590,15 +560,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         retentionPolicyApplied: retentionPolicyApplied,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            completed
-                ? 'Delete-account request marked complete.'
-                : 'Delete-account request rejected.',
-          ),
-        ),
-      );
+      showAppToast(
+          context,
+          completed
+              ? 'Delete-account request marked complete.'
+              : 'Delete-account request rejected.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -626,9 +592,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       await _repository.blockUser(item.id);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User blocked by admin.')),
-      );
+      showAppToast(context, 'User blocked by admin.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -656,9 +620,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       await _repository.unblockUser(item.id);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User unblocked by admin.')),
-      );
+      showAppToast(context, 'User unblocked by admin.');
       await _reload(forceRefresh: true);
     } catch (e, st) {
       _showAdminActionFailure(
@@ -681,15 +643,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     try {
       await _repository.resolveReport(item.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Report dismissed.')),
-      );
+      showAppToast(context, 'Report dismissed.');
       await _reload(forceRefresh: true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not dismiss this report.')),
-      );
+      showAppToast(context, 'Could not dismiss this report.');
     } finally {
       if (mounted) setState(() => _busyReportIds.remove(item.id));
     }
@@ -725,15 +683,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     try {
       await _repository.deleteReportedContent(item.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reported content deleted.')),
-      );
+      showAppToast(context, 'Reported content deleted.');
       await _reload(forceRefresh: true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not delete reported content.')),
-      );
+      showAppToast(context, 'Could not delete reported content.');
     } finally {
       if (mounted) setState(() => _busyReportIds.remove(item.id));
     }
@@ -753,15 +707,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         resolution: 'reported_user_blocked',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reported user blocked.')),
-      );
+      showAppToast(context, 'Reported user blocked.');
       await _reload(forceRefresh: true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not block reported user.')),
-      );
+      showAppToast(context, 'Could not block reported user.');
     } finally {
       if (mounted) setState(() => _busyReportIds.remove(item.id));
     }

@@ -31,6 +31,7 @@ import 'call_setup_screen.dart';
 import 'saved_listeners_screen.dart';
 import 'settings_screen.dart';
 import '../../shared/wallet_amount_formatter.dart';
+import '../../shared/app_toast.dart';
 
 /// The app's main shell: a 5-tab IndexedStack (Discover, Chats, Call center,
 /// Feed, Me) on the light-blue theme. Reached via MainShellScreen once the
@@ -346,11 +347,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not update favorites. Please try again.'),
-        ),
-      );
+      showAppToast(context, 'Could not update favorites. Please try again.');
     } finally {
       if (mounted) setState(() => _favBusy.remove(id));
     }
@@ -371,11 +368,7 @@ class _DiscoverPageState extends State<_DiscoverPage> {
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not update follow. Please try again.'),
-        ),
-      );
+      showAppToast(context, 'Could not update follow. Please try again.');
     } finally {
       if (mounted) setState(() => _followBusy.remove(id));
     }
@@ -3154,23 +3147,15 @@ class _ReceiveCallsPillState extends State<_ReceiveCallsPill> {
   Future<void> _toggle(bool on) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await UserRepository.instance.setReceiveCalls(!on, widget.me);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            on
-                ? 'Calls off. You can still call and chat.'
-                : 'You are receiving calls now.',
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      showAppToast(
+          null,
+          on
+              ? 'Calls off. You can still call and chat.'
+              : 'You are receiving calls now.');
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not update. Please try again.')),
-      );
+      showAppToast(null, 'Could not update. Please try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

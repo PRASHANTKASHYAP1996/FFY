@@ -17,6 +17,7 @@ import '../wallet_details_screen.dart';
 import 'about_screen.dart';
 import 'blocked_users_screen.dart';
 import 'saved_listeners_screen.dart';
+import '../../shared/app_toast.dart';
 
 /// Opens the Settings hub as a bottom sheet (matches the prototype). Holds
 /// account, money, saved people, history, safety, and support — plus admin
@@ -82,9 +83,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
       await action();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update. Please try again.')),
-      );
+      showAppToast(context, 'Could not update. Please try again.');
     } finally {
       if (mounted) setState(() => _availabilityBusy = false);
     }
@@ -198,6 +197,18 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   ],
                   const SizedBox(height: 18),
                   _row(Icons.logout_rounded, 'Log out', _logout, danger: true),
+                  _row(
+                    Icons.person_remove_outlined,
+                    'Delete account',
+                    () {
+                      final nav = Navigator.of(context);
+                      nav.pop();
+                      showMyProfileSheet(
+                          nav.context, MyProfileSheet.deleteAccount);
+                    },
+                    danger: true,
+                    sub: 'Ask us to remove your account and data',
+                  ),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(4, 16, 4, 4),
                     child: Column(

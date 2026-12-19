@@ -13,6 +13,7 @@ import '../services/app_log.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/wallet_amount_formatter.dart';
 import '../widgets/ui/app_ui.dart';
+import '../shared/app_toast.dart';
 
 const bool _razorpayTopupEnabled =
     bool.fromEnvironment('FRIENDIFY_RAZORPAY_TOPUP');
@@ -375,22 +376,14 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
         'wallet.topup.order.error code=${e.code}',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not create top-up order. Please try again.'),
-        ),
-      );
+      showAppToast(context, 'Could not create top-up order. Please try again.');
       setState(() {
         _topupBusy = false;
       });
     } catch (e) {
       debugPrint('wallet.topup.order.error unexpected=${e.runtimeType}');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not start top-up. Please try again.'),
-        ),
-      );
+      showAppToast(context, 'Could not start top-up. Please try again.');
       setState(() {
         _topupBusy = false;
       });
@@ -461,21 +454,14 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       debugPrint('wallet.razorpay.order.error code=${e.code}');
       _resetTopupState();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not start the payment. Please try again.'),
-        ),
-      );
+      showAppToast(context, 'Could not start the payment. Please try again.');
     } catch (e) {
       debugPrint('wallet.razorpay.order.error unexpected=${e.runtimeType}');
       await _markCurrentTopupFailed('checkout_open_failed');
       _resetTopupState();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open the payment screen. Please try again.'),
-        ),
-      );
+      showAppToast(
+          context, 'Could not open the payment screen. Please try again.');
     }
   }
 
@@ -495,12 +481,8 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       await _markCurrentTopupFailed('missing_success_fields');
       _resetTopupState();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Payment response was incomplete. Please contact support.'),
-        ),
-      );
+      showAppToast(
+          context, 'Payment response was incomplete. Please contact support.');
       return;
     }
 
@@ -521,33 +503,23 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Top-up completed and wallet updated.'),
-        ),
-      );
+      showAppToast(context, 'Top-up completed and wallet updated.');
     } on FirebaseFunctionsException catch (e) {
       debugPrint(
         'wallet.razorpay.verify.error '
         'orderId=${AppLog.safeId(orderId)} code=${e.code}',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment verification failed. Please contact support.'),
-        ),
-      );
+      showAppToast(
+          context, 'Payment verification failed. Please contact support.');
     } catch (e) {
       debugPrint(
         'wallet.razorpay.verify.error '
         'orderId=${AppLog.safeId(orderId)} unexpected=${e.runtimeType}',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment verification failed. Please contact support.'),
-        ),
-      );
+      showAppToast(
+          context, 'Payment verification failed. Please contact support.');
     } finally {
       _resetTopupState();
     }
@@ -561,11 +533,8 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     await _markCurrentTopupFailed('razorpay_error_${response.code}');
     _resetTopupState();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Payment was not completed. No wallet credit was added.'),
-      ),
-    );
+    showAppToast(
+        context, 'Payment was not completed. No wallet credit was added.');
   }
 
   Future<void> _handleRazorpayExternalWallet(
@@ -612,11 +581,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     final orderId = _currentOrderId;
     if (orderId == null || orderId.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Payment order is missing.'),
-          ),
-        );
+        showAppToast(context, 'The payment couldn\'t start. Please try again.');
         setState(() {
           _topupBusy = false;
         });
@@ -639,11 +604,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Top-up completed and wallet updated.'),
-          ),
-        );
+        showAppToast(context, 'Top-up completed and wallet updated.');
       }
     } on FirebaseFunctionsException catch (e) {
       debugPrint(
@@ -651,11 +612,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
         'orderId=${AppLog.safeId(orderId)} code=${e.code}',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Payment verification failed. Please try again.'),
-          ),
-        );
+        showAppToast(context, 'Payment verification failed. Please try again.');
       }
     } catch (e) {
       debugPrint(
@@ -663,11 +620,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
         'orderId=${AppLog.safeId(orderId)} unexpected=${e.runtimeType}',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Payment verification failed. Please try again.'),
-          ),
-        );
+        showAppToast(context, 'Payment verification failed. Please try again.');
       }
     } finally {
       if (mounted) {
@@ -704,11 +657,7 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
       );
 
       if (result == true && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Withdrawal request submitted.'),
-          ),
-        );
+        showAppToast(context, 'Withdrawal request submitted.');
       }
     } finally {
       _withdrawSheetOpen = false;

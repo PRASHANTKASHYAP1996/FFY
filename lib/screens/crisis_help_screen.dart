@@ -4,19 +4,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/constants/legal_links.dart';
 import '../core/theme/app_palette.dart';
+import '../shared/app_toast.dart';
 
 class CrisisHelpScreen extends StatelessWidget {
   const CrisisHelpScreen({super.key});
 
   void _copyNumber(BuildContext context, String label, String number) {
     Clipboard.setData(ClipboardData(text: number));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$label number copied: $number'),
-        backgroundColor: AppPalette.card,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showAppToast(context, '$label number copied: $number');
   }
 
   /// Opens the phone dialer with the number filled in. Falls back to

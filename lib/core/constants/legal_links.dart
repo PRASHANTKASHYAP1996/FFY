@@ -24,8 +24,7 @@ class LegalLinks {
   static final String supportEmail =
       const String.fromEnvironment('FRIENDIFY_SUPPORT_EMAIL').trim();
 
-  static const String deleteAccountSupportPath =
-      'Profile > Delete Account Request';
+  static const String deleteAccountSupportPath = 'Settings > Delete account';
 
   static bool _looksLikePlaceholder(String value) {
     final normalized = value.trim().toLowerCase();

@@ -7,6 +7,7 @@ import '../shared/models/analytics_timeseries_model.dart';
 import '../shared/models/daily_analytics_model.dart';
 import '../shared/models/retention_analytics_model.dart';
 import 'listener_leaderboard_screen.dart';
+import '../shared/app_toast.dart';
 
 class AnalyticsDashboardScreen extends StatefulWidget {
   const AnalyticsDashboardScreen({super.key});
@@ -155,20 +156,14 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
       await _repository.refreshCaches();
       await _reload();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Analytics server caches refreshed.')),
-      );
+      showAppToast(context, 'Analytics server caches refreshed.');
     } catch (error) {
       debugPrint(
         'analytics.cache_refresh_failed ${error.runtimeType}',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Could not refresh analytics caches. Please try again.'),
-        ),
-      );
+      showAppToast(
+          context, 'Could not refresh analytics caches. Please try again.');
     } finally {
       if (mounted) {
         setState(() {

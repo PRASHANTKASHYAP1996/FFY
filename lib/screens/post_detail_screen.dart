@@ -10,6 +10,7 @@ import '../shared/models/social_post_model.dart';
 import '../shared/user_safety_actions.dart';
 import 'listener_profile_screen.dart';
 import 'profile_screen.dart';
+import '../shared/app_toast.dart';
 
 class PostDetailScreen extends StatefulWidget {
   const PostDetailScreen({
@@ -45,9 +46,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showAppToast(context, message);
   }
 
   Future<void> _ignore(Future<void> action, {VoidCallback? onFailure}) async {
@@ -79,7 +78,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             _liked.remove(post.postId);
           }
         });
-        _showSnack('Like update failed.');
+        _showSnack('Couldn\'t like this post. Please try again.');
       },
     ));
   }
@@ -105,7 +104,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             _saved.remove(post.postId);
           }
         });
-        _showSnack('Save update failed.');
+        _showSnack('Couldn\'t save this post. Please try again.');
       },
     ));
   }
@@ -222,7 +221,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _removeLocalComment(post.postId, text);
     } catch (_) {
       _removeLocalComment(post.postId, text);
-      _showSnack('Comment failed.');
+      _showSnack('Couldn\'t post your comment. Please try again.');
     }
   }
 
@@ -254,7 +253,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      _showSnack('Delete failed. Please try again.');
+      _showSnack('Couldn\'t delete it. Please try again.');
     }
   }
 
@@ -271,7 +270,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       );
       _showSnack('Report submitted. Our team will review it.');
     } catch (_) {
-      _showSnack('Report failed. Please try again.');
+      _showSnack(
+          'Couldn\'t send your report. Check your internet and try again.');
     }
   }
 

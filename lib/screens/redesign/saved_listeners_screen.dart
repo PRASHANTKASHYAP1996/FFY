@@ -6,6 +6,7 @@ import '../../shared/models/app_user_model.dart';
 import '../../widgets/ui/app_ui.dart';
 import '../listener_profile_screen.dart';
 import 'redesign_shell.dart';
+import '../../shared/app_toast.dart';
 
 /// The people you've saved (favourited). Open one to message or call, or
 /// remove it from your saved list.
@@ -34,14 +35,10 @@ class _SavedListenersScreenState extends State<SavedListenersScreen> {
       await UserRepository.instance
           .toggleFavoriteListener(listenerId: uid, isFavoriteNow: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Removed from saved.')),
-      );
+      showAppToast(context, 'Removed from saved.');
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update. Please try again.')),
-      );
+      showAppToast(context, 'Could not update. Please try again.');
     } finally {
       if (mounted) setState(() => _working.remove(uid));
     }

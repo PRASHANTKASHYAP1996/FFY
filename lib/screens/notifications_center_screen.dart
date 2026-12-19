@@ -9,6 +9,7 @@ import '../repositories/social_repository.dart';
 import 'post_detail_screen.dart';
 import 'profile_screen.dart';
 import 'wallet_details_screen.dart';
+import '../shared/app_toast.dart';
 
 class NotificationsCenterScreen extends StatefulWidget {
   const NotificationsCenterScreen({super.key});
@@ -29,9 +30,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
 
   void _showSnack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    showAppToast(context, text);
   }
 
   void _retryNotifications() {
@@ -48,7 +47,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
       _showSnack('Notifications marked as read.');
     } catch (_) {
       if (!mounted) return;
-      _showSnack('Could not mark notifications read.');
+      _showSnack('Couldn\'t mark notifications as read. Please try again.');
     } finally {
       if (mounted) setState(() => _markingAllRead = false);
     }
@@ -133,7 +132,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
       _showSnack('Notification dismissed.');
     } catch (_) {
       if (!mounted) return;
-      _showSnack('Could not dismiss notification.');
+      _showSnack('Couldn\'t remove this notification. Please try again.');
     } finally {
       if (mounted) {
         setState(() => _deletingNotificationIds.remove(item.notificationId));

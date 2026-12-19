@@ -147,7 +147,7 @@ class LegalPolicyScreen extends StatelessWidget {
           const _PolicySection(
             title: 'How to request deletion',
             body:
-                'Open Profile > Delete Account Request, add a short reason, and submit the request. The app records a request for review instead of deleting the account instantly from the device.',
+                'Open Settings > Delete account, add a short reason, and send the request. Our team reviews it, then deletes the account and its data.',
           ),
           const _PolicySection(
             title: 'What may be retained',
