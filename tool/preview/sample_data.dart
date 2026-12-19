@@ -231,8 +231,14 @@ class _PreviewUserRepository extends UserRepository {
   Future<AppUserModel?> getMe() async => _meNow;
 
   @override
-  Stream<AppUserModel?> watchUser(String uid) =>
-      Stream<AppUserModel?>.value(_find(uid));
+  Stream<AppUserModel?> watchUser(String uid) {
+    final u = _find(uid);
+    if (previewBareProfile && u != null && uid != sampleMyUid) {
+      return Stream<AppUserModel?>.value(
+          u.copyWith(bio: '', ratingAvg: 0, ratingCount: 0, followersCount: 1));
+    }
+    return Stream<AppUserModel?>.value(u);
+  }
 
   @override
   Future<AppUserModel?> getUser(String uid) async => _find(uid);
@@ -249,6 +255,9 @@ class _PreviewUserRepository extends UserRepository {
     String listenerId, {
     int limit = 20,
   }) {
+    if (previewBareProfile) {
+      return Stream<List<Map<String, dynamic>>>.value(const []);
+    }
     return Stream<List<Map<String, dynamic>>>.value(const [
       {
         'stars': 5,
@@ -358,6 +367,9 @@ class _PreviewCallRepository extends CallRepository {
 /// When true the signed-in sample user has Receive calls switched on.
 bool previewMeReceivesCalls = false;
 
+/// When true profile previews show someone with no posts, bio or reviews.
+bool previewBareProfile = false;
+
 /// When true the Home feed preview shows no posts (empty state).
 bool previewEmptyFeed = false;
 
@@ -410,7 +422,9 @@ class _PreviewSocialRepository extends SocialRepository {
   @override
   Stream<List<SocialPostModel>> watchUserPosts(String ownerId,
       {int limit = 60}) {
-    if (previewNewUser) return Stream<List<SocialPostModel>>.value(const []);
+    if (previewNewUser || previewBareProfile) {
+      return Stream<List<SocialPostModel>>.value(const []);
+    }
     const captions = [
       'A small win today. I finally said no.',
       'Breathing for 2 minutes really helps.',

@@ -434,11 +434,13 @@ class ProfileAboutSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(bio,
-              style: AppType.body.copyWith(color: AppPalette.textSecondary)),
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppPalette.divider),
-          const SizedBox(height: 12),
+          if (bio.trim().isNotEmpty) ...[
+            Text(bio,
+                style: AppType.body.copyWith(color: AppPalette.textSecondary)),
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppPalette.divider),
+            const SizedBox(height: 12),
+          ],
           const Text('Basic info',
               style: TextStyle(
                   fontSize: 14,
@@ -525,7 +527,6 @@ class ProfilePostsSection extends StatelessWidget {
     required this.posts,
     required this.ownerName,
     this.onNew,
-    this.emptyText,
   });
 
   final List<SocialPostModel> posts;
@@ -533,9 +534,6 @@ class ProfilePostsSection extends StatelessWidget {
 
   /// Your own profile: shows "+ New".
   final VoidCallback? onNew;
-
-  /// Shown when there are no posts (own profile). Null hides the card.
-  final String? emptyText;
 
   static const List<Color> _tints = [
     AppPalette.blueTint,
@@ -548,7 +546,6 @@ class ProfilePostsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (posts.isEmpty && emptyText == null) return const SizedBox.shrink();
     return ProfileSection(
       key: const ValueKey('profile_posts'),
       title: posts.isEmpty ? 'Posts' : 'Posts  \u00B7  ${posts.length}',
@@ -582,10 +579,9 @@ class ProfilePostsSection extends StatelessWidget {
         ],
       ),
       child: posts.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(emptyText!, style: AppType.bodySmall),
-            )
+          ? (onNew != null
+              ? _OwnPostsPlaceholder(onNew: onNew!)
+              : _OtherPostsPlaceholder(ownerName: ownerName))
           : ProfilePostsGrid(posts: posts.take(6).toList(), tints: _tints),
     );
   }
@@ -787,6 +783,289 @@ class ProfileStrengthCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Soft row with a round icon, a title and a short line.
+class ProfileEmptyNote extends StatelessWidget {
+  const ProfileEmptyNote({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.iconColor = AppPalette.blue,
+    this.iconBackground = AppPalette.blueTint,
+    this.background = AppPalette.pageBg,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color iconColor;
+  final Color iconBackground;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration:
+                BoxDecoration(color: iconBackground, shape: BoxShape.circle),
+            child: Icon(icon, size: 22, color: iconColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.textPrimary)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: AppType.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dashed rounded border.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          Offset.zero & size, const Radius.circular(14)));
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 7), paint);
+        d += 12;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter old) => old.color != color;
+}
+
+/// Your profile with no posts: "Add first post" plus two guide tiles.
+class _OwnPostsPlaceholder extends StatelessWidget {
+  const _OwnPostsPlaceholder({required this.onNew});
+
+  final VoidCallback onNew;
+
+  Widget _tile({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required bool main,
+  }) {
+    return Expanded(
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: CustomPaint(
+          foregroundPainter: _DashedBorderPainter(
+            main ? AppPalette.blue.withValues(alpha: 0.45) : AppPalette.border,
+          ),
+          child: Material(
+            color: main ? AppPalette.blueTint : AppPalette.pageBg,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: key,
+              onTap: onNew,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (main)
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                            color: AppPalette.blue, shape: BoxShape.circle),
+                        child: Icon(icon, color: Colors.white, size: 24),
+                      )
+                    else
+                      Icon(icon, color: AppPalette.textMuted, size: 28),
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.2,
+                        fontWeight: main ? FontWeight.w600 : FontWeight.w500,
+                        color:
+                            main ? AppPalette.blue : AppPalette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('profile_posts_empty_own'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _tile(
+              key: const ValueKey('profile_add_first_post'),
+              icon: Icons.add_rounded,
+              label: 'Add first post',
+              main: true,
+            ),
+            const SizedBox(width: 8),
+            _tile(
+              key: const ValueKey('profile_post_photo_hint'),
+              icon: Icons.image_outlined,
+              label: 'Share a photo',
+              main: false,
+            ),
+            const SizedBox(width: 8),
+            _tile(
+              key: const ValueKey('profile_post_thought_hint'),
+              icon: Icons.format_quote_rounded,
+              label: 'Write a thought',
+              main: false,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        const Text('Profiles with posts get more followers.',
+            style: AppType.bodySmall),
+      ],
+    );
+  }
+}
+
+/// Someone else's profile with no posts: faded tiles with a note.
+class _OtherPostsPlaceholder extends StatelessWidget {
+  const _OtherPostsPlaceholder({required this.ownerName});
+
+  final String ownerName;
+
+  Widget _ghost() {
+    return Expanded(
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+          decoration: BoxDecoration(
+            color: AppPalette.pageBg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FractionallySizedBox(
+                widthFactor: 0.8,
+                child: Container(
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: AppPalette.divider,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FractionallySizedBox(
+                widthFactor: 0.55,
+                child: Container(
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: AppPalette.divider,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final who = ownerName.trim().isEmpty ? 'They' : ownerName.trim();
+    return Column(
+      key: const ValueKey('profile_posts_empty_other'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  _ghost(),
+                  const SizedBox(width: 8),
+                  _ghost(),
+                  const SizedBox(width: 8),
+                  _ghost(),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppPalette.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppPalette.border),
+                  boxShadow: AppPalette.cardShadow,
+                ),
+                child: const ProfileEmptyNote(
+                  icon: Icons.add_photo_alternate_outlined,
+                  title: 'No posts yet',
+                  subtitle: 'Follow to see them first',
+                  background: Colors.transparent,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text('$who hasn\u2019t shared anything yet.', style: AppType.bodySmall),
+      ],
     );
   }
 }

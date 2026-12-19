@@ -1126,8 +1126,6 @@ class _MePageState extends State<_MePage> {
                       ownerName: name,
                       onNew: () =>
                           showMyProfileSheet(context, MyProfileSheet.compose),
-                      emptyText: 'Share a thought or a photo so people can '
-                          'get to know you.',
                     ),
                     if (me != null) ...[
                       ProfileStrengthCard(

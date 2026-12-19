@@ -1293,9 +1293,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     final hasRating = ratingCount > 0;
     final ratingCountLabel = formatCompactCount(ratingCount);
 
-    final bio = user.bio.trim().isEmpty
-        ? 'This listener has not added a bio yet.'
-        : user.bio.trim();
     final tags = _safeStringList(user.topics).isEmpty
         ? const <String>[]
         : _safeStringList(user.topics).toList(growable: false);
@@ -1522,7 +1519,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                         const SizedBox(height: AppSpace.md),
                         ProfileInCommonCard(items: inCommon),
                       ],
-                      ProfileAboutSection(user: user, bio: bio),
+                      ProfileAboutSection(user: user, bio: user.bio.trim()),
                       ProfileInterestsSection(
                         topics: tags,
                         languages: _safeStringList(user.languages),
@@ -1755,12 +1752,13 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                 const SizedBox(height: 12),
               ],
               if (reviews.isEmpty)
-                const Text(
-                  'No reviews yet.',
-                  style: TextStyle(
-                    color: AppPalette.textSecondary,
-                    fontWeight: FontWeight.w400,
-                  ),
+                const ProfileEmptyNote(
+                  key: ValueKey('profile_reviews_empty'),
+                  icon: Icons.star_rounded,
+                  iconColor: AppPalette.star,
+                  iconBackground: Color(0xFFFDF0D6),
+                  title: 'No reviews yet',
+                  subtitle: 'Reviews show up after calls.',
                 )
               else
                 ...reviews.take(2).map(_reviewCard),

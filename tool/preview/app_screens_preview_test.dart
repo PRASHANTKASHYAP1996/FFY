@@ -201,6 +201,18 @@ void main() {
     },
   );
   screen('call_history', () => const CallHistoryScreen());
+  screen('you_bare_full', () {
+    previewBareProfile = true;
+    addTearDown(() => previewBareProfile = false);
+    return const RedesignShell();
+  },
+      size: const Size(390, 2000),
+      after: (tester) async => tester.tap(find.text('You').last));
+  screen('listener_bare_full', () {
+    previewBareProfile = true;
+    addTearDown(() => previewBareProfile = false);
+    return const ListenerProfileScreen(listenerId: 'l-meera');
+  }, size: const Size(390, 1900));
   for (final key in const ['you_edit_profile', 'profile_new_post']) {
     screen(
       'you_sheet_${key.split('_').last}',
