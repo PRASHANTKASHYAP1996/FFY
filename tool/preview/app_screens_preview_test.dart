@@ -82,7 +82,7 @@ void main() {
   screen(
     'listener_profile_full',
     () => const ListenerProfileScreen(listenerId: 'l-meera'),
-    size: const Size(390, 1300),
+    size: const Size(390, 1700),
   );
   screen('wallet', () => const WalletDetailsScreen());
   screen('post_detail', () => PostDetailScreen(initialPost: samplePost));

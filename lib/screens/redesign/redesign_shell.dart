@@ -810,6 +810,16 @@ class _ListenerCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppType.title,
                       ),
+                      if (_cardDetails(user).isNotEmpty)
+                        Text(
+                          _cardDetails(user),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppPalette.textSecondary,
+                          ),
+                        ),
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 12,
@@ -3325,3 +3335,13 @@ class _ReceiveCallsPillState extends State<_ReceiveCallsPill> {
     );
   }
 }
+
+/// "28 yrs · Leo · Mumbai" for Explore cards (no job, to stay short).
+String _cardDetails(AppUserModel u) => ProfileBasics.profileLine(
+      birthDate: u.birthDate,
+      age: u.publicAge,
+      zodiac: u.zodiac,
+      occupation: '',
+      city: u.city,
+      country: '',
+    );

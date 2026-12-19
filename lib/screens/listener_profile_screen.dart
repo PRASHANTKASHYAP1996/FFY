@@ -19,6 +19,7 @@ import '../shared/user_safety_actions.dart';
 import 'caller_waiting_screen.dart';
 import 'chat_conversation_screen.dart';
 import 'crisis_help_screen.dart';
+import 'profile_sections.dart';
 import 'voice_call_screen.dart';
 import 'wallet_details_screen.dart';
 import '../shared/wallet_amount_formatter.dart';
@@ -1244,57 +1245,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     );
   }
 
-  Widget _smallActionTile({
-    required IconData icon,
-    required String label,
-    required VoidCallback? onTap,
-    bool selected = false,
-    bool working = false,
-  }) {
-    final color = selected ? AppPalette.blue : AppPalette.textPrimary;
-    return Expanded(
-      child: InkWell(
-        onTap: working ? null : onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          height: 56,
-          decoration: BoxDecoration(
-            color: AppPalette.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? AppPalette.blue : AppPalette.border,
-            ),
-            boxShadow: AppPalette.cardShadow,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (working)
-                const SizedBox(
-                  width: 17,
-                  height: 17,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                Icon(icon, color: color, size: 20),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppPalette.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _profileMenuButton(AppUserModel user) {
     return PopupMenuButton<UserSafetyAction>(
       tooltip: 'Profile actions',
@@ -1397,7 +1347,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
         : user.bio.trim();
     final tags = _safeStringList(user.topics).isEmpty
         ? const <String>[]
-        : _safeStringList(user.topics).take(3).toList(growable: false);
+        : _safeStringList(user.topics).toList(growable: false);
 
     final safetyBlocked = _sessionBlocked(effectiveSession);
     final callCtaLabel = callWorking
@@ -1539,6 +1489,105 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       ],
                     ),
                   ),
+                  if (!isMyOwnProfile) ...[
+                    const SizedBox(height: 16),
+                    // Follow first: the main choice on someone's profile.
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: SizedBox(
+                            height: 48,
+                            child: isFollowing
+                                ? OutlinedButton.icon(
+                                    key: const ValueKey('profile_follow'),
+                                    onPressed:
+                                        canUseProfileActions && !followWorking
+                                            ? () => _toggleFollow(
+                                                  listenerId: user.uid,
+                                                  isFollowing: true,
+                                                )
+                                            : null,
+                                    icon: followWorking
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2),
+                                          )
+                                        : const Icon(Icons.check_rounded,
+                                            size: 18),
+                                    label: const Text('Following'),
+                                  )
+                                : FilledButton.icon(
+                                    key: const ValueKey('profile_follow'),
+                                    onPressed:
+                                        canUseProfileActions && !followWorking
+                                            ? () => _toggleFollow(
+                                                  listenerId: user.uid,
+                                                  isFollowing: false,
+                                                )
+                                            : null,
+                                    icon: followWorking
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white),
+                                          )
+                                        : const Icon(Icons.add_rounded,
+                                            size: 20),
+                                    label: const Text('Follow'),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: SizedBox(
+                            height: 48,
+                            child: OutlinedButton(
+                              key: const ValueKey('profile_chat'),
+                              onPressed: canRequestAccess && !requestWorking
+                                  ? () => _openChat(me: me, user: user)
+                                  : null,
+                              child: Text(requestWorking ? 'Wait' : 'Chat'),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton(
+                            key: const ValueKey('profile_save'),
+                            tooltip: isFavorite ? 'Saved' : 'Save',
+                            onPressed: canUseProfileActions && !favoriteWorking
+                                ? () => _toggleFavorite(
+                                      listenerId: user.uid,
+                                      isFavorite: isFavorite,
+                                    )
+                                : null,
+                            icon: Icon(
+                              isFavorite
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: AppPalette.rose,
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppPalette.card,
+                              side: BorderSide(
+                                color: isFavorite
+                                    ? AppPalette.rose.withValues(alpha: 0.5)
+                                    : AppPalette.border,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Container(
                     width: double.infinity,
@@ -1569,67 +1618,28 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                       ],
                     ),
                   ),
+                  if (!isMyOwnProfile &&
+                      profileInCommon(me, user).isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    ProfileInCommonCard(items: profileInCommon(me, user)),
+                  ],
                   const SizedBox(height: AppSpace.xxl),
                   const Text('About', style: AppType.h2),
                   const SizedBox(height: 6),
                   Text(bio, style: AppType.body),
+                  const SizedBox(height: 14),
+                  ProfileFactsGrid(user: user),
                   if (tags.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpace.lg),
+                    const Text('Talks about', style: AppType.h2),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: tags.map((tag) => _pillChip(tag)).toList(),
                     ),
                   ],
-                  if (!isMyOwnProfile) ...[
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        _smallActionTile(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          label: requestWorking ? 'Wait' : 'Chat',
-                          working: requestWorking,
-                          onTap: canRequestAccess
-                              ? () => _openChat(me: me, user: user)
-                              : null,
-                        ),
-                        const SizedBox(width: 10),
-                        _smallActionTile(
-                          icon: isFollowing
-                              ? Icons.person_remove_alt_1_rounded
-                              : Icons.person_add_alt_1_rounded,
-                          label: followWorking
-                              ? 'Wait'
-                              : (isFollowing ? 'Following' : 'Follow'),
-                          selected: isFollowing,
-                          working: followWorking,
-                          onTap: canUseProfileActions && !followWorking
-                              ? () => _toggleFollow(
-                                    listenerId: user.uid,
-                                    isFollowing: isFollowing,
-                                  )
-                              : null,
-                        ),
-                        const SizedBox(width: 10),
-                        _smallActionTile(
-                          icon: isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          label: favoriteWorking
-                              ? 'Wait'
-                              : (isFavorite ? 'Saved' : 'Favorite'),
-                          selected: isFavorite,
-                          working: favoriteWorking,
-                          onTap: canUseProfileActions && !favoriteWorking
-                              ? () => _toggleFavorite(
-                                    listenerId: user.uid,
-                                    isFavorite: isFavorite,
-                                  )
-                              : null,
-                        ),
-                      ],
-                    ),
-                  ],
+                  ProfileRecentPosts(ownerId: user.uid),
                   if (!isMyOwnProfile && !askInChat) ...[
                     const SizedBox(height: 4),
                     Center(
