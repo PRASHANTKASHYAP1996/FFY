@@ -195,23 +195,13 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
     });
   }
 
-  String get _placeLabel {
-    if (_city.isEmpty) return '';
-    final rest =
-        [_state, _country].where((e) => e.isNotEmpty && e != _city).join(', ');
-    return rest.isEmpty ? _city : '$_city, $rest';
-  }
+  String get _placeLabel => placeLabel(_city, _state, _country);
 
   // ------------------------------------------------------------ popups
 
   Future<void> _openBirthDate() async {
     FocusScope.of(context).unfocus();
-    final picked = await showFloatingPopup<DateTime>(
-      context: context,
-      title: 'Date of birth',
-      popupKey: const ValueKey('create_profile_dob_popup'),
-      child: _BirthDateWheels(initial: _birthDate),
-    );
+    final picked = await pickBirthDate(context, _birthDate);
     if (picked == null || !mounted) return;
     setState(() {
       _birthDate = picked;
@@ -227,13 +217,7 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
 
   Future<void> _openPlace() async {
     FocusScope.of(context).unfocus();
-    final picked = await showFloatingPopup<Place>(
-      context: context,
-      title: 'Place',
-      popupKey: const ValueKey('create_profile_place_popup'),
-      alignTop: true,
-      child: const _PlaceSearch(),
-    );
+    final picked = await pickPlace(context);
     if (picked == null || !mounted) return;
     setState(() {
       _city = picked.city;
@@ -244,82 +228,28 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
 
   Future<void> _openZodiac() async {
     FocusScope.of(context).unfocus();
-    final dob = _birthDate;
-    final picked = await showFloatingPopup<String>(
-      context: context,
-      title: 'Zodiac sign',
-      popupKey: const ValueKey('create_profile_zodiac_popup'),
-      child: _TileGrid(
-        options: ProfileBasics.zodiacSigns,
-        subtitles: ProfileBasics.zodiacRanges,
-        selected: _zodiac,
-        tileHeight: 54,
-        footer: dob == null
-            ? null
-            : '${ProfileBasics.zodiacFor(dob)} is suggested from your date of birth.',
-      ),
-    );
+    final picked =
+        await pickZodiac(context, selected: _zodiac, birthDate: _birthDate);
     if (picked == null || !mounted) return;
     setState(() => _zodiac = picked);
   }
 
   Future<void> _openGender() async {
     FocusScope.of(context).unfocus();
-    final picked = await showFloatingPopup<String>(
-      context: context,
-      title: 'Gender',
-      popupKey: const ValueKey('create_profile_gender_popup'),
-      child: _TileGrid(
-        options: const [...ProfileBasics.genders, ProfileBasics.preferNotToSay],
-        icons: const [
-          Icons.male_rounded,
-          Icons.female_rounded,
-          Icons.transgender_rounded,
-          Icons.visibility_off_rounded,
-        ],
-        columns: 2,
-        selected: !_genderChosen
-            ? ''
-            : (_gender.isEmpty ? ProfileBasics.preferNotToSay : _gender),
-        tileHeight: 60,
-      ),
-    );
+    final picked =
+        await pickGender(context, current: _gender, chosen: _genderChosen);
     if (picked == null || !mounted) return;
     setState(() {
       _genderChosen = true;
-      _gender = picked == ProfileBasics.preferNotToSay ? '' : picked;
+      _gender = picked;
     });
   }
 
   Future<void> _openOccupation() async {
     FocusScope.of(context).unfocus();
-    final picked = await showFloatingPopup<String>(
-      context: context,
-      title: 'I am a',
-      popupKey: const ValueKey('create_profile_occupation_popup'),
-      child: _TileGrid(
-        options: ProfileBasics.occupations,
-        icons: const [
-          Icons.school_rounded,
-          Icons.work_rounded,
-          Icons.storefront_rounded,
-          Icons.laptop_mac_rounded,
-          Icons.medical_services_rounded,
-          Icons.menu_book_rounded,
-          Icons.palette_rounded,
-          Icons.account_balance_rounded,
-          Icons.home_rounded,
-          Icons.travel_explore_rounded,
-          Icons.elderly_rounded,
-          Icons.more_horiz_rounded,
-        ],
-        selected: _occupation,
-        tileHeight: 76,
-      ),
-    );
+    final picked = await pickOccupation(context, selected: _occupation);
     if (picked == null || !mounted) return;
-    // Tapping the chosen tile again clears it.
-    setState(() => _occupation = picked == _occupation ? '' : picked);
+    setState(() => _occupation = picked);
   }
 
   // ------------------------------------------------------------ actions
@@ -466,89 +396,11 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
     );
   }
 
-  Widget _row({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required String hint,
-    required String value,
-    required VoidCallback onTap,
-    required double height,
-    bool missing = false,
-  }) {
-    final hasValue = value.isNotEmpty;
-    return Semantics(
-      button: true,
-      label: hasValue ? '$label, $value' : '$label, $hint',
-      excludeSemantics: true,
-      child: InkWell(
-        key: key,
-        onTap: _saving ? null : onTap,
-        child: SizedBox(
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: missing
-                        ? _missingRed.withValues(alpha: 0.1)
-                        : AppPalette.blueTint,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon,
-                      size: 18, color: missing ? _missingRed : AppPalette.blue),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color:
-                              missing ? _missingRed : AppPalette.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        hasValue ? value : hint,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight:
-                              hasValue ? FontWeight.w600 : FontWeight.w400,
-                          color: hasValue
-                              ? AppPalette.textPrimary
-                              : AppPalette.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded,
-                    size: 22, color: AppPalette.textMuted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _detailsCard(double rowHeight) {
     final dob = _birthDate;
     final age = dob == null ? null : ProfileBasics.ageOn(dob, DateTime.now());
     final rows = <Widget>[
-      _row(
+      ProfileDetailRow(
         key: const ValueKey('create_profile_birth_date'),
         icon: Icons.cake_rounded,
         label: 'Date of birth',
@@ -556,70 +408,48 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
         value: dob == null
             ? ''
             : '${ProfileBasics.showDateShort(dob)}  \u00B7  $age yrs',
-        onTap: _openBirthDate,
+        onTap: _saving ? null : _openBirthDate,
         height: rowHeight,
         missing: _dobMissing,
       ),
-      _row(
+      ProfileDetailRow(
         key: const ValueKey('create_profile_place'),
         icon: Icons.location_on_outlined,
         label: 'Place',
         hint: 'Search your city (optional)',
         value: _placeLabel,
-        onTap: _openPlace,
+        onTap: _saving ? null : _openPlace,
         height: rowHeight,
       ),
-      _row(
+      ProfileDetailRow(
         key: const ValueKey('create_profile_zodiac'),
         icon: Icons.auto_awesome_rounded,
         label: 'Zodiac sign',
         hint: 'Choose your sign',
         value: _zodiac,
-        onTap: _openZodiac,
+        onTap: _saving ? null : _openZodiac,
         height: rowHeight,
       ),
-      _row(
+      ProfileDetailRow(
         key: const ValueKey('create_profile_gender'),
         icon: Icons.wc_rounded,
         label: 'Gender',
         hint: 'Choose (optional)',
-        value: !_genderChosen
-            ? ''
-            : (_gender.isEmpty ? ProfileBasics.preferNotToSay : _gender),
-        onTap: _openGender,
+        value: genderLabel(_gender, chosen: _genderChosen),
+        onTap: _saving ? null : _openGender,
         height: rowHeight,
       ),
-      _row(
+      ProfileDetailRow(
         key: const ValueKey('create_profile_occupation'),
         icon: Icons.work_rounded,
         label: 'I am a',
         hint: 'Choose (optional)',
         value: _occupation,
-        onTap: _openOccupation,
+        onTap: _saving ? null : _openOccupation,
         height: rowHeight,
       ),
     ];
-    return Material(
-      color: AppPalette.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        side: const BorderSide(color: AppPalette.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 60,
-                  color: AppPalette.divider),
-            rows[i],
-          ],
-        ],
-      ),
-    );
+    return ProfileDetailsCard(children: rows);
   }
 
   Widget _photo({double size = 72}) {
@@ -872,6 +702,235 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
 }
 
 // ---------------------------------------------------------------- popups
+
+/// One tap row: icon, small label, value (or hint), chevron.
+class ProfileDetailRow extends StatelessWidget {
+  const ProfileDetailRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.value,
+    required this.onTap,
+    this.height = 58,
+    this.missing = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String hint;
+  final String value;
+  final VoidCallback? onTap;
+  final double height;
+  final bool missing;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasValue = value.isNotEmpty;
+    return Semantics(
+      button: true,
+      label: hasValue ? '$label, $value' : '$label, $hint',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: missing
+                        ? _missingRed.withValues(alpha: 0.1)
+                        : AppPalette.blueTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon,
+                      size: 18, color: missing ? _missingRed : AppPalette.blue),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color:
+                              missing ? _missingRed : AppPalette.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        hasValue ? value : hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight:
+                              hasValue ? FontWeight.w600 : FontWeight.w400,
+                          color: hasValue
+                              ? AppPalette.textPrimary
+                              : AppPalette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded,
+                    size: 22, color: AppPalette.textMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White rounded card holding [ProfileDetailRow]s with thin dividers.
+class ProfileDetailsCard extends StatelessWidget {
+  const ProfileDetailsCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppPalette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: AppPalette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 60,
+                  color: AppPalette.divider),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Day / Month / Year wheels in a floating popup.
+Future<DateTime?> pickBirthDate(BuildContext context, DateTime? initial) =>
+    showFloatingPopup<DateTime>(
+      context: context,
+      title: 'Date of birth',
+      popupKey: const ValueKey('create_profile_dob_popup'),
+      child: _BirthDateWheels(initial: initial),
+    );
+
+/// City search over the built-in list.
+Future<Place?> pickPlace(BuildContext context) => showFloatingPopup<Place>(
+      context: context,
+      title: 'Place',
+      popupKey: const ValueKey('create_profile_place_popup'),
+      alignTop: true,
+      child: const _PlaceSearch(),
+    );
+
+/// 12 zodiac tiles; the sign for [birthDate] is noted as suggested.
+Future<String?> pickZodiac(BuildContext context,
+        {required String selected, DateTime? birthDate}) =>
+    showFloatingPopup<String>(
+      context: context,
+      title: 'Zodiac sign',
+      popupKey: const ValueKey('create_profile_zodiac_popup'),
+      child: _TileGrid(
+        options: ProfileBasics.zodiacSigns,
+        subtitles: ProfileBasics.zodiacRanges,
+        selected: selected,
+        tileHeight: 54,
+        footer: birthDate == null
+            ? null
+            : '${ProfileBasics.zodiacFor(birthDate)} is suggested from your date of birth.',
+      ),
+    );
+
+/// Gender tiles. Returns the stored value ('' for Prefer not to say).
+Future<String?> pickGender(BuildContext context,
+    {required String current, required bool chosen}) async {
+  final picked = await showFloatingPopup<String>(
+    context: context,
+    title: 'Gender',
+    popupKey: const ValueKey('create_profile_gender_popup'),
+    child: _TileGrid(
+      options: const [...ProfileBasics.genders, ProfileBasics.preferNotToSay],
+      icons: const [
+        Icons.male_rounded,
+        Icons.female_rounded,
+        Icons.transgender_rounded,
+        Icons.visibility_off_rounded,
+      ],
+      columns: 2,
+      selected: !chosen
+          ? ''
+          : (current.isEmpty ? ProfileBasics.preferNotToSay : current),
+      tileHeight: 60,
+    ),
+  );
+  if (picked == null) return null;
+  return picked == ProfileBasics.preferNotToSay ? '' : picked;
+}
+
+/// Shown text for a stored gender ('' after a choice = Prefer not to say).
+String genderLabel(String gender, {required bool chosen}) =>
+    !chosen ? '' : (gender.isEmpty ? ProfileBasics.preferNotToSay : gender);
+
+/// "I am a" tiles. Tapping the chosen tile again returns '' (cleared).
+Future<String?> pickOccupation(BuildContext context,
+    {required String selected}) async {
+  final picked = await showFloatingPopup<String>(
+    context: context,
+    title: 'I am a',
+    popupKey: const ValueKey('create_profile_occupation_popup'),
+    child: _TileGrid(
+      options: ProfileBasics.occupations,
+      icons: const [
+        Icons.school_rounded,
+        Icons.work_rounded,
+        Icons.storefront_rounded,
+        Icons.laptop_mac_rounded,
+        Icons.medical_services_rounded,
+        Icons.menu_book_rounded,
+        Icons.palette_rounded,
+        Icons.account_balance_rounded,
+        Icons.home_rounded,
+        Icons.travel_explore_rounded,
+        Icons.elderly_rounded,
+        Icons.more_horiz_rounded,
+      ],
+      selected: selected,
+      tileHeight: 76,
+    ),
+  );
+  if (picked == null) return null;
+  return picked == selected ? '' : picked;
+}
+
+/// "New Delhi, Delhi, India" from stored parts.
+String placeLabel(String city, String state, String country) {
+  if (city.trim().isEmpty) return '';
+  final rest = [state.trim(), country.trim()]
+      .where((e) => e.isNotEmpty && e != city.trim())
+      .join(', ');
+  return rest.isEmpty ? city.trim() : '${city.trim()}, $rest';
+}
 
 /// Floating popup over a dimmed screen. It fades and grows in, and fades
 /// out when a choice is made (Navigator.pop with the value).

@@ -1,3 +1,5 @@
+import 'create_profile_step.dart';
+import '../shared/profile_basics.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -58,6 +60,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final SocialRepository _socialRepository = SocialRepository.instance;
 
   final TextEditingController _name = TextEditingController();
+  final TextEditingController _lastName = TextEditingController();
+  DateTime? _birthDate;
+  String _zodiac = '';
+  String _occupation = '';
+  bool _genderChosen = false;
   final TextEditingController _bio = TextEditingController();
   final TextEditingController _topics = TextEditingController();
   final TextEditingController _languages = TextEditingController();
@@ -80,6 +87,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _lastName.dispose();
     _bio.dispose();
     _topics.dispose();
     _languages.dispose();
@@ -222,8 +230,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_initialized) return;
     _initialized = true;
 
-    _name.text = me.displayName.trim();
+    final nameParts = me.displayName.trim().split(RegExp(r'\s+'));
+    _name.text = nameParts.first;
+    _lastName.text = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
     _bio.text = me.bio.trim();
+    _birthDate = ProfileBasics.parseStored(me.birthDate);
+    _zodiac = me.zodiac.trim();
+    _occupation = me.occupation.trim();
+    _genderChosen = me.gender.trim().isNotEmpty;
     _topics.text = me.topics.join(', ');
     _languages.text = me.languages.join(', ');
     _city.text = me.city.trim();
@@ -686,7 +700,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _saveAll() async {
     if (_saving) return;
 
-    final safeName = _name.text.trim();
+    final first = _name.text.trim();
+    final last = _lastName.text.trim();
+    final safeName = last.isEmpty ? first : '$first $last';
     final safeBio = _bio.text.trim();
     final topics = _splitCsv(_topics.text);
     final languages = _splitCsv(_languages.text);
@@ -695,13 +711,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final safeState = _state.text.trim();
     final safeCountry = _country.text.trim();
 
-    if (safeName.isEmpty) {
-      _showSnack('Display name cannot be empty');
+    if (first.isEmpty) {
+      _showSnack('Please enter your first name.');
+      return;
+    }
+
+    if (first.replaceAll(RegExp(r'[0-9.,_\-\s]'), '').length < 2) {
+      _showSnack('First name needs at least 2 letters.');
       return;
     }
 
     if (safeName.length > 40) {
-      _showSnack('Display name is too long');
+      _showSnack('Name is too long');
+      return;
+    }
+
+    final dob = _birthDate;
+    if (dob != null &&
+        ProfileBasics.ageOn(dob, DateTime.now()) < ProfileBasics.minimumAge) {
+      _showSnack('You must be 18 or older to use Friendify.');
       return;
     }
 
@@ -722,6 +750,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         country: safeCountry,
         topics: topics,
         languages: languages,
+      );
+      await _userRepository.saveProfileBasics(
+        displayName: safeName,
+        birthDate: dob == null ? '' : ProfileBasics.storeDate(dob),
+        zodiac: _zodiac,
+        gender: safeGender,
+        occupation: _occupation,
+        country: safeCountry,
+        state: safeState,
+        city: safeCity,
       );
 
       await _userRepository.setListenerRate(_selectedRate);
@@ -900,10 +938,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool _missingProfileItemUsesAccountEditor(String label) {
     switch (label.trim().toLowerCase()) {
-      case 'gender':
-      case 'city':
-      case 'state':
-        return true;
       default:
         return false;
     }
@@ -1771,38 +1805,95 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (!accountOnly) ...[
                         Row(
                           children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: _saving ? null : _pickAndUploadPhoto,
-                                icon: const Icon(Icons.photo_outlined),
-                                label: Text(
-                                  _saving ? 'Please wait...' : 'Upload photo',
-                                ),
-                              ),
+                            CircleAvatar(
+                              radius: 26,
+                              backgroundColor: AppPalette.blueTint,
+                              backgroundImage: me.photoURL.trim().isEmpty
+                                  ? null
+                                  : NetworkImage(me.photoURL.trim()),
+                              child: me.photoURL.trim().isEmpty
+                                  ? Text(
+                                      _name.text.trim().isEmpty
+                                          ? '?'
+                                          : _name.text
+                                              .trim()
+                                              .characters
+                                              .first
+                                              .toUpperCase(),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppPalette.blue,
+                                      ),
+                                    )
+                                  : null,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed:
-                                    (_saving || me.photoURL.trim().isEmpty)
-                                        ? null
-                                        : _removePhoto,
-                                icon: const Icon(Icons.delete_outline_rounded),
-                                label: const Text('Remove'),
-                              ),
+                            const SizedBox(width: 12),
+                            FilledButton(
+                              onPressed: _saving ? null : _pickAndUploadPhoto,
+                              child: Text(_saving
+                                  ? 'Please wait...'
+                                  : me.photoURL.trim().isEmpty
+                                      ? 'Add photo'
+                                      : 'Change photo'),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: (_saving || me.photoURL.trim().isEmpty)
+                                  ? null
+                                  : _removePhoto,
+                              child: const Text('Remove'),
                             ),
                           ],
                         ),
                         const SizedBox(height: 14),
-                        _label('Display name'),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _name,
-                          textInputAction: TextInputAction.next,
-                          maxLength: 40,
-                          decoration: const InputDecoration(
-                            hintText: 'Your name',
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _label('First name'),
+                                  const SizedBox(height: 8),
+                                  TextField(
+                                    key: const ValueKey('edit_first_name'),
+                                    controller: _name,
+                                    textInputAction: TextInputAction.next,
+                                    textCapitalization:
+                                        TextCapitalization.words,
+                                    maxLength: 24,
+                                    decoration: const InputDecoration(
+                                      hintText: 'e.g. Aarav',
+                                      counterText: '',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _label('Last name'),
+                                  const SizedBox(height: 8),
+                                  TextField(
+                                    key: const ValueKey('edit_last_name'),
+                                    controller: _lastName,
+                                    textInputAction: TextInputAction.next,
+                                    textCapitalization:
+                                        TextCapitalization.words,
+                                    maxLength: 24,
+                                    decoration: const InputDecoration(
+                                      hintText: 'e.g. Sharma',
+                                      counterText: '',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         _label('Bio'),
@@ -1817,6 +1908,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
+                        _label('About you'),
+                        const SizedBox(height: 8),
+                        ProfileDetailsCard(children: [
+                          ProfileDetailRow(
+                            key: const ValueKey('edit_birth_date'),
+                            icon: Icons.cake_rounded,
+                            label: 'Date of birth',
+                            hint: 'Day / Month / Year',
+                            value: _birthDate == null
+                                ? ''
+                                : '${ProfileBasics.showDateShort(_birthDate!)}  \u00B7  ${ProfileBasics.ageOn(_birthDate!, DateTime.now())} yrs',
+                            onTap: _saving
+                                ? null
+                                : () async {
+                                    final v = await pickBirthDate(
+                                        sheetContext, _birthDate);
+                                    if (v == null) return;
+                                    setState(() {
+                                      _birthDate = v;
+                                      _zodiac = ProfileBasics.zodiacFor(v);
+                                    });
+                                    setSheetState(() {});
+                                  },
+                          ),
+                          ProfileDetailRow(
+                            key: const ValueKey('edit_place'),
+                            icon: Icons.location_on_outlined,
+                            label: 'Place',
+                            hint: 'Search your city (optional)',
+                            value: placeLabel(
+                                _city.text, _state.text, _country.text),
+                            onTap: _saving
+                                ? null
+                                : () async {
+                                    final v = await pickPlace(sheetContext);
+                                    if (v == null) return;
+                                    setState(() {
+                                      _city.text = v.city;
+                                      _state.text = v.region;
+                                      _country.text = v.country;
+                                    });
+                                    setSheetState(() {});
+                                  },
+                          ),
+                          ProfileDetailRow(
+                            key: const ValueKey('edit_zodiac'),
+                            icon: Icons.auto_awesome_rounded,
+                            label: 'Zodiac sign',
+                            hint: 'Choose your sign',
+                            value: _zodiac,
+                            onTap: _saving
+                                ? null
+                                : () async {
+                                    final v = await pickZodiac(sheetContext,
+                                        selected: _zodiac,
+                                        birthDate: _birthDate);
+                                    if (v == null) return;
+                                    setState(() => _zodiac = v);
+                                    setSheetState(() {});
+                                  },
+                          ),
+                          ProfileDetailRow(
+                            key: const ValueKey('edit_gender'),
+                            icon: Icons.wc_rounded,
+                            label: 'Gender',
+                            hint: 'Choose (optional)',
+                            value: genderLabel(_selectedGender,
+                                chosen: _genderChosen),
+                            onTap: _saving
+                                ? null
+                                : () async {
+                                    final v = await pickGender(sheetContext,
+                                        current: _selectedGender,
+                                        chosen: _genderChosen);
+                                    if (v == null) return;
+                                    setState(() {
+                                      _selectedGender = v;
+                                      _genderChosen = true;
+                                    });
+                                    setSheetState(() {});
+                                  },
+                          ),
+                          ProfileDetailRow(
+                            key: const ValueKey('edit_occupation'),
+                            icon: Icons.work_rounded,
+                            label: 'I am a',
+                            hint: 'Choose (optional)',
+                            value: _occupation,
+                            onTap: _saving
+                                ? null
+                                : () async {
+                                    final v = await pickOccupation(sheetContext,
+                                        selected: _occupation);
+                                    if (v == null) return;
+                                    setState(() => _occupation = v);
+                                    setSheetState(() {});
+                                  },
+                          ),
+                        ]),
+                        const SizedBox(height: 14),
                         _label('Topics'),
                         const SizedBox(height: 8),
                         _suggestionChips(_topics, _suggestedTopics),
@@ -1826,59 +2017,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _suggestionChips(_languages, _suggestedLanguages),
                       ],
                       if (accountOnly) ...[
-                        _label('Gender'),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          initialValue:
-                              _selectedGender.isEmpty ? '' : _selectedGender,
-                          decoration: const InputDecoration(),
-                          items: const [
-                            DropdownMenuItem(
-                              value: '',
-                              child: Text('Prefer not to say'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Male',
-                              child: Text('Male'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Female',
-                              child: Text('Female'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Others',
-                              child: Text('Others'),
-                            ),
-                          ],
-                          onChanged: _saving
-                              ? null
-                              : (value) {
-                                  setState(() => _selectedGender = value ?? '');
-                                  setSheetState(() {});
-                                },
-                        ),
-                        const SizedBox(height: 10),
-                        _label('Location'),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _city,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(hintText: 'City'),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _state,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(hintText: 'State'),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _country,
-                          decoration: const InputDecoration(
-                            hintText: 'Country',
-                          ),
-                        ),
-                        const SizedBox(height: 10),
                         _label('Your call rate'),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<int>(
@@ -1899,6 +2037,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   setState(() => _selectedRate = value);
                                   setSheetState(() {});
                                 },
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Gender and place are now in Edit profile.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppPalette.textSecondary,
+                          ),
                         ),
                       ],
                       const SizedBox(height: 18),

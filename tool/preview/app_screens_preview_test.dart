@@ -133,7 +133,19 @@ void main() {
     'profile_edit',
     () => const ProfileScreen(),
     size: const Size(390, 1500),
-    after: (tester) async => tester.tap(find.text('Profile details')),
+    after: (tester) async => tester.tap(find.text('Edit profile').first),
+  );
+  screen(
+    'profile_edit_place',
+    () => const ProfileScreen(),
+    after: (tester) async {
+      await tester.tap(find.text('Edit profile').first);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('edit_place')));
+      await settle(tester);
+      await tester.enterText(
+          find.byKey(const ValueKey('place_search_field')), 'Pu');
+    },
   );
   screen(
     'account_edit',
