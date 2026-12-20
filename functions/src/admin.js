@@ -1,3 +1,4 @@
+const { deleteUserAccountData } = require("./account_deletion");
 const {
   admin,
   functions,
@@ -711,7 +712,16 @@ exports.adminReviewAccountDeletionRequest_v1 = functions
     const retentionPolicyApplied = data && data.retentionPolicyApplied === true;
     const now = Date.now();
 
-    await admin.firestore().runTransaction(async (tx) => {
+    // An approved request whose data removal did not finish can be retried.
+    const existing = await requestRef.get();
+    const existingData = existing.exists ? existing.data() || {} : {};
+    const retryDeletion = existing.exists
+      && strOr(existingData.status).toLowerCase() === "reviewed"
+      && strOr(existingData.outcome) === "completed"
+      && existingData.dataDeletionOk !== true
+      && outcome === "completed";
+
+    if (!retryDeletion) await admin.firestore().runTransaction(async (tx) => {
       const requestSnap = await tx.get(requestRef);
       if (!requestSnap.exists) {
         throw new functions.https.HttpsError(
@@ -761,15 +771,15 @@ exports.adminReviewAccountDeletionRequest_v1 = functions
           },
           { merge: true }
         );
-        tx.set(notificationRef, moderationNotificationDoc({
-          ref: notificationRef,
-          type: "account_deletion_request_reviewed",
-          actorId: adminMeta.uid,
-          text: outcome === "completed"
-            ? "Your delete-account request has been marked complete by the Friendify team."
-            : (note || "Your delete-account request was reviewed by the Friendify team."),
-          now,
-        }));
+        if (outcome !== "completed") {
+          tx.set(notificationRef, moderationNotificationDoc({
+            ref: notificationRef,
+            type: "account_deletion_request_reviewed",
+            actorId: adminMeta.uid,
+            text: note || "Your delete-account request was reviewed by the Friendify team.",
+            now,
+          }));
+        }
       }
 
       const auditRef = adminActionRef();
@@ -796,6 +806,34 @@ exports.adminReviewAccountDeletionRequest_v1 = functions
       });
     });
 
+    let dataDeletion = null;
+    const targetUserId = strOr(existingData.userId).trim();
+    if (outcome === "completed" && targetUserId) {
+      dataDeletion = await deleteUserAccountData({
+        db: admin.firestore(),
+        auth: admin.auth(),
+        bucket: admin.storage().bucket(),
+        increment: (n) => admin.firestore.FieldValue.increment(n),
+        userId: targetUserId,
+      });
+      await requestRef.set({
+        dataDeletionOk: dataDeletion.ok,
+        dataDeletionErrors: dataDeletion.errors.slice(0, 20),
+        dataDeletedAtMs: Date.now(),
+      }, { merge: true });
+      await adminActionRef().set({
+        actionType: "account_data_deleted",
+        actionCategory: adminActionCategory("account_deletion_request_reviewed"),
+        requestId: requestRef.id,
+        targetUserId,
+        adminUid: adminMeta.uid,
+        ok: dataDeletion.ok,
+        errorCount: dataDeletion.errors.length,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAtMs: Date.now(),
+      });
+    }
+
     return {
       ok: true,
       requestId: requestRef.id,
@@ -803,6 +841,8 @@ exports.adminReviewAccountDeletionRequest_v1 = functions
       outcome,
       retentionPolicyApplied,
       auditLogged: true,
+      dataDeleted: dataDeletion ? dataDeletion.ok : false,
+      dataDeletionErrors: dataDeletion ? dataDeletion.errors : [],
     };
   });
 exports.adminApproveWithdrawal_v1 = functions

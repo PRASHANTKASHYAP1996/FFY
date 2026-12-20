@@ -1056,6 +1056,16 @@ exports.onChatMessageCreated = functions
         .get();
 
       const receiver = receiverSnap.data() || {};
+      const receiverBlocked = Array.isArray(receiver.blocked) ? receiver.blocked : [];
+      const senderBlocked = Array.isArray(sender.blocked) ? sender.blocked : [];
+      if (receiverBlocked.includes(senderId) || senderBlocked.includes(receiverId)) {
+        console.log("onChatMessageCreated: skipped push, pair is blocked", {
+          chatSessionId,
+          messageId,
+        });
+        return null;
+      }
+
       const tokens = validTokens(receiver.fcmTokens);
 
       if (tokens.length === 0) {

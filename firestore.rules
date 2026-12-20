@@ -420,6 +420,16 @@ service cloud.firestore {
       );
     }
 
+    // Nobody can message a person who blocked them, a person they blocked,
+    // or inside a chat that was closed as blocked.
+    function pairNotBlocked(sessionId, receiverId) {
+      return parentSession(sessionId).data.get("status", "") != "blocked"
+        && (!userExists(receiverId)
+          || !(uid() in userDoc(receiverId).data.get("blocked", [])))
+        && (!userExists(uid())
+          || !(receiverId in userDoc(uid()).data.get("blocked", [])));
+    }
+
     function validMessageCreate(sessionId) {
       return signedIn()
         && parentSessionMatchesPath(sessionId)
@@ -428,6 +438,7 @@ service cloud.firestore {
         && request.resource.data.senderId == uid()
         && request.resource.data.receiverId != uid()
         && senderReceiverMatchParent(sessionId, request.resource.data)
+        && pairNotBlocked(sessionId, request.resource.data.receiverId)
         && (!("systemAction" in request.resource.data) || request.resource.data.systemAction == "")
         && !("metadata" in request.resource.data)
         && request.resource.data.seen == false

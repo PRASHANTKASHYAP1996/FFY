@@ -218,3 +218,53 @@ test("message create rejects empty, oversized, non-text, and missing timestamp p
   await assertRejected("missing_created_at_ms", {}, ["createdAtMs"]);
   await assertRejected("invalid_created_at_ms", { createdAtMs: 0 });
 });
+
+async function seedUser(userId, data) {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("users").doc(userId).set(data);
+  });
+}
+
+function sendAsSpeaker(sessionId, id) {
+  return testEnv
+    .authenticatedContext("speaker_a")
+    .firestore()
+    .collection(CHAT_SESSIONS)
+    .doc(sessionId)
+    .collection(MESSAGES)
+    .doc(id)
+    .set(messagePayload({ senderId: "speaker_a", receiverId: "listener_b" }));
+}
+
+test("cannot message someone who blocked you", async () => {
+  const sessionId = "speaker_a_listener_b";
+  await seedSession(sessionId, canonicalSessionDoc({ speakerId: "speaker_a", listenerId: "listener_b" }));
+  await seedUser("speaker_a", { blocked: [] });
+  await seedUser("listener_b", { blocked: ["speaker_a"] });
+  await assertFails(sendAsSpeaker(sessionId, "m_blocked_by_receiver"));
+});
+
+test("cannot message someone you blocked", async () => {
+  const sessionId = "speaker_a_listener_b";
+  await seedSession(sessionId, canonicalSessionDoc({ speakerId: "speaker_a", listenerId: "listener_b" }));
+  await seedUser("speaker_a", { blocked: ["listener_b"] });
+  await seedUser("listener_b", { blocked: [] });
+  await assertFails(sendAsSpeaker(sessionId, "m_sender_blocked"));
+});
+
+test("cannot message in a chat closed as blocked", async () => {
+  const sessionId = "speaker_a_listener_b";
+  await seedSession(sessionId, {
+    ...canonicalSessionDoc({ speakerId: "speaker_a", listenerId: "listener_b" }),
+    status: "blocked",
+  });
+  await assertFails(sendAsSpeaker(sessionId, "m_closed"));
+});
+
+test("unrelated block lists still allow messages", async () => {
+  const sessionId = "speaker_a_listener_b";
+  await seedSession(sessionId, canonicalSessionDoc({ speakerId: "speaker_a", listenerId: "listener_b" }));
+  await seedUser("speaker_a", { blocked: ["someone_else"] });
+  await seedUser("listener_b", { blocked: ["another_person"] });
+  await assertSucceeds(sendAsSpeaker(sessionId, "m_ok"));
+});

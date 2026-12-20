@@ -1049,6 +1049,10 @@ async function endCallAsRejectedIfStillRinging({ db, callRef, reason, endedBy = 
     const rawReason = strOr(reason, "rejected").trim() || "rejected";
     const endedReason = normalizedRejectedEndedReason(rawReason);
 
+    // Firestore transactions must do every read before any write, and the
+    // release helper reads both users, so it has to run first.
+    await safeReleaseReserveAndLockTx(tx, { db, callRef, callData: callNow });
+
     tx.update(callRef, {
       status: "rejected",
       endedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -1060,8 +1064,6 @@ async function endCallAsRejectedIfStillRinging({ db, callRef, reason, endedBy = 
       endedBy,
       endedSeconds: 0,
     });
-
-    await safeReleaseReserveAndLockTx(tx, { db, callRef, callData: callNow });
   });
 }
 

@@ -1446,3 +1446,42 @@ test("serverBillableSeconds returns 0 for non-positive elapsed (clock skew guard
     0
   );
 });
+
+test("expired ringing call is rejected and releases reserve without reading after a write", async () => {
+  const { endCallAsRejectedIfStillRinging } = require("../src/shared");
+  const h = createFakeTxHarness({
+    caller: { reservedCredits: 100, activeCallId: "call_123", isOnCall: true },
+    callee: { activeCallId: "call_123", isOnCall: true },
+    call: {
+      status: "ringing",
+      callerId: "callerA",
+      calleeId: "listenerB",
+      reservedUpfront: 100,
+    },
+  });
+  let wrote = false;
+  const strictTx = {
+    async get(ref) {
+      if (wrote) throw new Error("read after write");
+      const data = h.store.get(ref.path);
+      return { exists: data !== undefined, data: () => ({ ...(data || {}) }) };
+    },
+    async getAll(...refs) {
+      if (wrote) throw new Error("read after write");
+      return h.tx.getAll(...refs);
+    },
+    update(ref, patch) {
+      wrote = true;
+      h.tx.update(ref, patch);
+    },
+  };
+  const db = { ...h.db, runTransaction: async (fn) => fn(strictTx) };
+
+  await endCallAsRejectedIfStillRinging({ db, callRef: h.callRef, reason: "timeout" });
+
+  assert.equal(h.store.get("calls/call_123").status, "rejected");
+  assert.equal(h.store.get("calls/call_123").reserveReleased, true);
+  assert.equal(h.store.get("users/callerA").reservedCredits, 0);
+  assert.equal(h.store.get("users/callerA").activeCallId, "");
+  assert.equal(h.store.get("users/listenerB").isOnCall, false);
+});
