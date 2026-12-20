@@ -16,6 +16,7 @@ import '../shared/wallet_amount_formatter.dart';
 import 'crisis_help_screen.dart';
 import 'rate_call_screen.dart';
 import '../shared/app_toast.dart';
+import '../shared/call_duration.dart';
 
 class VoiceCallScreen extends StatefulWidget {
   static const String routeName = '/voice-call';
@@ -177,7 +178,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
     final wasAnswered = _wasAnswered(finalCall);
     final otherName = _otherPartyNameFromCall(finalCall);
-    final seconds = _bestSeconds(finalCall);
+    final seconds = talkSecondsFromCall(finalCall);
     final speakerRate =
         _safeInt(finalCall[FirestorePaths.fieldSpeakerRate], fallback: 5);
     final listenerRate = _safeInt(
@@ -406,30 +407,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     if (status == FirestorePaths.statusAccepted) return true;
 
     return false;
-  }
-
-  int _bestSeconds(Map<String, dynamic> call) {
-    final explicitEndedSeconds = _safeInt(
-      call[FirestorePaths.fieldEndedSeconds],
-      fallback: -1,
-    );
-    if (explicitEndedSeconds >= 0) {
-      return explicitEndedSeconds;
-    }
-
-    final startedAt = call[FirestorePaths.fieldStartedAt];
-    final endedAt = call[FirestorePaths.fieldEndedAt];
-
-    if (startedAt is Timestamp && endedAt is Timestamp) {
-      final startedMs = startedAt.toDate().millisecondsSinceEpoch;
-      final endedMs = endedAt.toDate().millisecondsSinceEpoch;
-      if (endedMs >= startedMs) {
-        final value = ((endedMs - startedMs) / 1000).floor();
-        return value < 0 ? 0 : value;
-      }
-    }
-
-    return 0;
   }
 
   String _durationLabel(int seconds) {

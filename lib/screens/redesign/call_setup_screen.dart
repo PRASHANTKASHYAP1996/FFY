@@ -75,7 +75,9 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
         return;
       }
 
-      await Navigator.push<bool>(
+      // Replace this setup step, so after the call (and rating) the caller
+      // lands back where they started the call, not on the setup page.
+      await Navigator.pushReplacement<bool, void>(
         context,
         MaterialPageRoute(
           builder: (_) => CallerWaitingScreen(

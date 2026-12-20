@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../app.dart' show rootNavigatorKey;
 import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
@@ -72,8 +73,13 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
         binding.transientCallbackCount > 0;
   }
 
+  // This overlay sits above the app's navigator (MaterialApp.builder), so
+  // Navigator.of(context) finds nothing there: fall back to the root one.
+  NavigatorState? get _navigator =>
+      Navigator.maybeOf(context) ?? rootNavigatorKey.currentState;
+
   Future<bool> _waitForNavigatorToSettle() async {
-    final navigator = Navigator.maybeOf(context);
+    final navigator = _navigator;
     if (navigator == null) return false;
 
     var stableFrames = 0;
@@ -319,10 +325,10 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
 
     try {
       final settled = await _waitForNavigatorToSettle();
-      if (!settled || !mounted) return;
+      final navigator = _navigator;
+      if (!settled || !mounted || navigator == null) return;
 
-      await Navigator.push(
-        context,
+      await navigator.push(
         MaterialPageRoute(
           settings: const RouteSettings(name: VoiceCallScreen.routeName),
           builder: (_) => const VoiceCallScreen(),

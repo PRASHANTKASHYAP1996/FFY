@@ -1274,15 +1274,30 @@ class _ChatsPageState extends State<_ChatsPage> {
   String _str(dynamic v) => v is String ? v : '';
 
   void _openChat(Map<String, dynamic> s, AppUserModel? other) {
-    final speakerId = _str(s['speakerId']);
-    final listenerId = _str(s['listenerId']);
+    var speakerId = _str(s['speakerId']);
+    var listenerId = _str(s['listenerId']);
     if (speakerId.isEmpty || listenerId.isEmpty) return;
+    // The stored pair order is not always who called whom: use the saved
+    // real listener, the same way the chat screen checks it. Otherwise the
+    // listener lands on an "Existing conversation found" screen.
+    final resolved = CallRepository.instance.resolveSessionDirectionForUser(
+      session: s,
+      myUid: _myUid,
+      fallbackSpeakerId: speakerId,
+      fallbackListenerId: listenerId,
+    );
+    if (resolved.isResolved) {
+      speakerId = resolved.actualSpeakerId;
+      listenerId = resolved.actualListenerId;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChatConversationScreen(
           speakerId: speakerId,
           listenerId: listenerId,
-          actualListenerId: _str(s['actualListenerId']),
+          actualListenerId: resolved.isResolved
+              ? resolved.actualListenerId
+              : _str(s['actualListenerId']),
           iAmListener: _myUid == listenerId,
           initialOtherUser: other,
         ),

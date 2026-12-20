@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_palette.dart';
 import '../services/firestore_service.dart';
 import '../shared/app_toast.dart';
+import '../shared/call_duration.dart';
 
 class RateCallScreen extends StatefulWidget {
   final DocumentReference<Map<String, dynamic>> callDocRef;
@@ -57,7 +58,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
   }
 
   String _durationLabel(Map<String, dynamic> call) {
-    final seconds = _safeInt(call['endedSeconds']);
+    final seconds = talkSecondsFromCall(call);
     final safeSeconds = seconds < 0 ? 0 : seconds;
 
     if (safeSeconds <= 0) return '0s';
