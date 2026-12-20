@@ -44,12 +44,21 @@ async function deleteUserAccountData({ db, auth, bucket, increment, userId }) {
   const userRef = db.collection("users").doc(uid);
   const publicRef = db.collection("public_users").doc(uid);
 
+  // A marker that stops the old sign-in from re-creating the profile.
+  await safeStep(summary, "markerWritten", async () => {
+    await db.collection("deleted_accounts").doc(uid).set({
+      deletedAtMs: Date.now(),
+    });
+    return true;
+  });
+
   // Emptying "following" lets the follower trigger remove this person from
-  // everyone else's follower list and fix their follower counts.
+  // everyone else's follower list and fix their follower counts; "deleted"
+  // makes the public-profile trigger remove the public copy.
   await safeStep(summary, "followingCleared", async () => {
     const snap = await userRef.get();
     if (!snap.exists) return false;
-    await userRef.set({ following: [], discoverable: false }, { merge: true });
+    await userRef.set({ following: [], deleted: true }, { merge: true });
     return true;
   });
 
@@ -138,4 +147,20 @@ async function deleteUserAccountData({ db, auth, bucket, increment, userId }) {
   return summary;
 }
 
-module.exports = { deleteUserAccountData };
+// Things that must be settled before an account is removed: a live call,
+// credits held for a call, or a withdrawal still being paid. Returns short
+// reasons; empty means it is safe to go ahead. Wallet balance and unpaid
+// earnings do not block, but are written into the audit record.
+function deletionBlockers(user = {}, pendingWithdrawals = 0) {
+  const out = [];
+  if (String(user.activeCallId || "").trim() || user.isOnCall === true) {
+    out.push("the person is on a call");
+  }
+  if (Number(user.reservedCredits || 0) > 0) {
+    out.push("credits are held for a call");
+  }
+  if (pendingWithdrawals > 0) out.push("a withdrawal is still pending");
+  return out;
+}
+
+module.exports = { deleteUserAccountData, deletionBlockers };

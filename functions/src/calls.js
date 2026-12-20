@@ -36,6 +36,7 @@ const {
   callShouldKeepBusyLock,
   safeReleaseReserveAndLockTx,
   endCallAsRejectedIfStillRinging,
+  assertAdultPair,
   normalizedRejectedEndedReason,
   shortLogId,
   logEvent,
@@ -1942,6 +1943,8 @@ exports.speakerRequestChatAccess_v1 = functions
         );
       }
 
+      assertAdultPair({ selfUser: speaker, otherUser: listener });
+
       const speakerBlockedUsers = Array.isArray(speaker.blocked)
         ? speaker.blocked
         : [];
@@ -2168,6 +2171,8 @@ exports.listenerRespondToChatRequest_v1 = functions
           "Speaker not available"
         );
       }
+
+      assertAdultPair({ selfUser: listener, otherUser: speaker });
 
       if (action === "allow_call") {
         if (onlyChatModeEnabled(listener)) {
@@ -3364,6 +3369,8 @@ exports.startCall_v2 = functions
           "Your account is blocked"
         );
       }
+
+      assertAdultPair({ selfUser: caller, otherUser: listener });
 
       const callerBlocked = Array.isArray(caller.blocked) ? caller.blocked : [];
       const listenerBlocked = Array.isArray(listener.blocked)

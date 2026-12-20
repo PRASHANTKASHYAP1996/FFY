@@ -1485,3 +1485,25 @@ test("expired ringing call is rejected and releases reserve without reading afte
   assert.equal(h.store.get("users/callerA").activeCallId, "");
   assert.equal(h.store.get("users/listenerB").isOnCall, false);
 });
+
+test("releasing a call skips a deleted caller and still frees the listener", async () => {
+  const h = createFakeTxHarness({
+    callee: { activeCallId: "call_123", isOnCall: true },
+    call: { status: "rejected", callerId: "callerA", calleeId: "listenerB", reservedUpfront: 100 },
+  });
+  h.store.delete("users/callerA");
+  await safeReleaseReserveAndLockTx(h.tx, { db: h.db, callRef: h.callRef, callData: h.store.get("calls/call_123") });
+  assert.equal(h.store.has("users/callerA"), false);
+  assert.equal(h.store.get("users/listenerB").isOnCall, false);
+});
+
+test("under-18 accounts are kept out of calls", () => {
+  const { isStoredUnderAge, assertAdultPair } = require("../src/shared");
+  const now = new Date(Date.UTC(2026, 11, 21));
+  assert.equal(isStoredUnderAge({ birthDate: "2009-12-22" }, now), true);
+  assert.equal(isStoredUnderAge({ birthDate: "2008-12-21" }, now), false);
+  assert.equal(isStoredUnderAge({ birthDate: "" }, now), false);
+  assert.throws(() => assertAdultPair({ selfUser: { birthDate: "2015-01-01" }, otherUser: {} }));
+  assert.throws(() => assertAdultPair({ selfUser: {}, otherUser: { birthDate: "2015-01-01" } }));
+  assert.doesNotThrow(() => assertAdultPair({ selfUser: { birthDate: "1990-01-01" }, otherUser: {} }));
+});

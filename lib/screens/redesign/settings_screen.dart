@@ -18,6 +18,7 @@ import 'about_screen.dart';
 import 'blocked_users_screen.dart';
 import 'saved_listeners_screen.dart';
 import '../../shared/app_toast.dart';
+import '../../shared/safe_sign_out.dart';
 
 /// Opens the Settings hub as a bottom sheet (matches the prototype). Holds
 /// account, money, saved people, history, safety, and support — plus admin
@@ -64,7 +65,20 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     );
     if (!confirmed || !mounted) return;
     final nav = Navigator.of(context);
-    await UserRepository.instance.signOut();
+    final result = await safeSignOut();
+    if (result == SignOutResult.blockedByCall) {
+      if (mounted) {
+        showAppToast(context, 'End the current call before logging out.');
+      }
+      return;
+    }
+    if (result == SignOutResult.failed) {
+      if (mounted) {
+        showAppToast(
+            context, 'Couldn\'t log out. Check your internet and try again.');
+      }
+      return;
+    }
     // The auth-state listener may already have torn down this route; only pop
     // the sheet if we're still mounted and there is something to pop.
     if (mounted && nav.canPop()) nav.pop();

@@ -14,6 +14,7 @@ import 'services/app_log.dart';
 import 'widgets/friendify_mark.dart';
 import 'widgets/offline_banner.dart';
 import 'shared/full_screen_call_prompt.dart';
+import 'shared/safe_sign_out.dart';
 import 'shared/models/app_user_model.dart';
 import 'widgets/incoming_call_overlay.dart';
 
@@ -473,6 +474,9 @@ class _SignedInGateState extends State<_SignedInGate> {
     }
 
     try {
+      // A missing profile can mean the account was just deleted: never
+      // re-create it for a login that no longer exists.
+      if (await _checkAccountStillExists()) return;
       await UserRepository.instance.ensureProfile(
         email: user.email?.trim() ?? '',
         displayName: user.displayName?.trim(),
@@ -500,30 +504,32 @@ class _SignedInGateState extends State<_SignedInGate> {
   /// Asks the server whether this account still exists. If it was deleted
   /// or turned off, sign out instead of showing the saved copy. Offline or
   /// any other error: stay signed in.
-  Future<void> _checkAccountStillExists() async {
+  /// Returns true when it signed the person out.
+  Future<bool> _checkAccountStillExists() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    if (user == null) return false;
     try {
       await user.reload();
     } on FirebaseAuthException catch (e) {
-      const gone = {
-        'user-not-found',
-        'user-token-expired',
-        'invalid-user-token'
+      final String? notice = switch (e.code) {
+        'user-not-found' => 'This account was deleted.',
+        'user-disabled' =>
+          'This account is turned off. Contact support for help.',
+        'user-token-expired' ||
+        'invalid-user-token' =>
+          'Your sign-in expired. Please log in again.',
+        _ => null,
       };
-      final String? notice = gone.contains(e.code)
-          ? 'This account was removed. Please sign up again.'
-          : e.code == 'user-disabled'
-              ? 'This account is turned off. Contact support for help.'
-              : null;
-      if (notice == null) return;
+      if (notice == null) return false;
       AppLog.trace('auth.account_gone',
           area: 'auth', fields: <String, Object?>{'code': e.code});
       AuthScreen.showNoticeOnNextOpen(notice);
-      await UserRepository.instance.signOut();
+      await safeSignOut(allowDuringCall: true);
+      return true;
     } catch (_) {
       // Offline or unknown: keep the session.
     }
+    return false;
   }
 
   @override

@@ -950,6 +950,35 @@ async function acquireExecutionLock({
   });
 }
 
+// Friendify is for adults. A saved date of birth ("YYYY-MM-DD") under 18
+// keeps that person out of calls and discovery. No date: not judged here
+// (the app asks for it before anything else).
+function isStoredUnderAge(user = {}, now = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(user.birthDate || "").trim());
+  if (!m) return false;
+  const y = Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
+  let age = now.getUTCFullYear() - y;
+  const beforeBirthday = now.getUTCMonth() + 1 < mo
+    || (now.getUTCMonth() + 1 === mo && now.getUTCDate() < d);
+  if (beforeBirthday) age -= 1;
+  return age < 18;
+}
+
+function assertAdultPair({ selfUser = {}, otherUser = {} }) {
+  if (isStoredUnderAge(selfUser)) {
+    throw new functions.https.HttpsError(
+      "permission-denied",
+      "Friendify is for adults 18 and over"
+    );
+  }
+  if (isStoredUnderAge(otherUser)) {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "Listener not available"
+    );
+  }
+}
+
 async function safeReleaseReserveAndLockTx(tx, { db, callRef, callData }) {
   if (callNeedsSettlementCleanup(callData)) {
     return;
@@ -979,7 +1008,12 @@ async function safeReleaseReserveAndLockTx(tx, { db, callRef, callData }) {
   const caller = callerSnap && callerSnap.exists ? callerSnap.data() || {} : {};
   const callee = calleeSnap && calleeSnap.exists ? calleeSnap.data() || {} : {};
 
-  if (callerRef && reservedUpfront > 0 && callData.reserveReleased !== true) {
+  const callerExists = Boolean(callerSnap && callerSnap.exists);
+  const calleeExists = Boolean(calleeSnap && calleeSnap.exists);
+
+  // A deleted account has no user doc: skip it instead of failing the
+  // whole cleanup, so the other person is still released.
+  if (callerRef && callerExists && reservedUpfront > 0 && callData.reserveReleased !== true) {
     const reserved = intOr(caller.reservedCredits, 0);
     const newReserved = Math.max(0, reserved - reservedUpfront);
 
@@ -993,7 +1027,7 @@ async function safeReleaseReserveAndLockTx(tx, { db, callRef, callData }) {
     });
   }
 
-  if (callerRef) {
+  if (callerRef && callerExists) {
     const callerActiveCallId = strOr(caller.activeCallId);
     if (callerActiveCallId === callRef.id) {
       tx.update(callerRef, {
@@ -1005,7 +1039,7 @@ async function safeReleaseReserveAndLockTx(tx, { db, callRef, callData }) {
     }
   }
 
-  if (calleeRef) {
+  if (calleeRef && calleeExists) {
     const calleeActiveCallId = strOr(callee.activeCallId);
     if (calleeActiveCallId === callRef.id) {
       tx.update(calleeRef, {
@@ -1178,5 +1212,7 @@ module.exports = {
   callShouldKeepBusyLock,
   safeReleaseReserveAndLockTx,
   endCallAsRejectedIfStillRinging,
+  isStoredUnderAge,
+  assertAdultPair,
   applyFollowerDelta,
 };

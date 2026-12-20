@@ -603,7 +603,10 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isMe(userId) || isAdmin();
-      allow create: if isMe(userId) && validCreateUserDoc(userId);
+      // A deleted account can never be re-created with an old sign-in.
+      allow create: if isMe(userId)
+        && validCreateUserDoc(userId)
+        && !exists(/databases/$(database)/documents/deleted_accounts/$(userId));
       allow update: if isMe(userId) && isAllowedSelfUserUpdate();
       allow delete: if false;
 
@@ -667,6 +670,11 @@ service cloud.firestore {
 
     match /reviews/{reviewId} {
       allow read: if isAdmin() || isReviewOwnerByResource();
+      // The app checks for its own review (id "<callId>_<uid>") before the
+      // first rating, when the doc does not exist yet.
+      allow get: if signedIn()
+        && resource == null
+        && reviewId.matches("^.+_" + uid() + "$");
       allow create: if validReviewCreate(reviewId);
       allow update, delete: if isAdmin();
     }

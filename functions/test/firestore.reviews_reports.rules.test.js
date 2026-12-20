@@ -176,3 +176,16 @@ test("report from a chat or profile works without a call, for a real user", asyn
   await assertFails(db.collection(REPORTS).doc("r_ghost").set({...base, context: "chat", reportedUserId: "ghost_z"}));
   await assertFails(db.collection(REPORTS).doc("r_self").set({...base, context: "chat", reportedUserId: "caller_a"}));
 });
+
+test("rating flow: the app can check its own review before writing it", async () => {
+  await seedEndedCall();
+  const db = testEnv.authenticatedContext("caller_a").firestore();
+  const ref = db.collection(REVIEWS).doc("call_1_caller_a");
+  // The app reads the (not yet existing) review inside a transaction first.
+  await assertSucceeds(ref.get());
+  await assertSucceeds(ref.set(reviewPayload({reviewedUserId: "callee_b"})));
+  await assertSucceeds(ref.get());
+  // Someone else's missing review is still not readable.
+  const other = testEnv.authenticatedContext("stranger_c").firestore();
+  await assertFails(other.collection(REVIEWS).doc("call_1_caller_a").get());
+});

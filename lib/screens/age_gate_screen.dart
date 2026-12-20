@@ -8,6 +8,7 @@ import '../shared/app_toast.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/profile_basics.dart';
 import 'create_profile_step.dart';
+import '../shared/safe_sign_out.dart';
 
 /// True when [me] has a valid stored date of birth.
 bool hasStoredBirthDate(AppUserModel me) =>
@@ -239,7 +240,7 @@ class UnderAgeScreen extends StatelessWidget {
                 height: 50,
                 child: FilledButton(
                   key: const ValueKey('under_age_log_out'),
-                  onPressed: () => UserRepository.instance.signOut(),
+                  onPressed: () => safeSignOut(allowDuringCall: true),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppPalette.blue,
                     shape: const StadiumBorder(),

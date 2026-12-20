@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { deleteUserAccountData } = require("../src/account_deletion");
+const { deleteUserAccountData, deletionBlockers } = require("../src/account_deletion");
 
 // Tiny in-memory Firestore: enough for the deletion helper.
 function fakeDb(seed) {
@@ -96,6 +96,7 @@ test("approved deletion removes the person's data and keeps payment and safety r
   const left = [...db.store.keys()].sort();
   assert.deepEqual(left, [
     "calls/call1",
+    "deleted_accounts/u1",
     "reports/rep1",
     "social_posts/p2",
     "social_posts/p2/comments/c3",
@@ -119,4 +120,11 @@ test("a missing login is not treated as a failure", async () => {
   });
   assert.equal(res.ok, true);
   assert.equal(res.loginDeleted, "already-gone");
+});
+
+test("deletion waits for a live call, held credits or a pending withdrawal", () => {
+  assert.deepEqual(deletionBlockers({ credits: 200, earningsCredits: 50 }, 0), []);
+  assert.equal(deletionBlockers({ activeCallId: "c1" }, 0).length, 1);
+  assert.equal(deletionBlockers({ reservedCredits: 30 }, 0).length, 1);
+  assert.equal(deletionBlockers({}, 1).length, 1);
 });

@@ -1,4 +1,4 @@
-const { deleteUserAccountData } = require("./account_deletion");
+const { deleteUserAccountData, deletionBlockers } = require("./account_deletion");
 const {
   admin,
   functions,
@@ -700,6 +700,7 @@ exports.requestAccountDeletion_v1 = functions
 
 exports.adminReviewAccountDeletionRequest_v1 = functions
   .region(REGION)
+  .runWith({ timeoutSeconds: 540 })
   .https.onCall(async (data, context) => {
     assertCallableAppCheck(context, "adminReviewAccountDeletionRequest_v1");
     const adminMeta = await requireAdmin(context);
@@ -720,6 +721,33 @@ exports.adminReviewAccountDeletionRequest_v1 = functions
       && strOr(existingData.outcome) === "completed"
       && existingData.dataDeletionOk !== true
       && outcome === "completed";
+
+    // Don't remove someone mid-call or while money is moving; ask the admin
+    // to try again once it is settled.
+    let balancesAtDeletion = null;
+    const pendingUserId = strOr(existingData.userId).trim();
+    if (outcome === "completed" && pendingUserId) {
+      const userSnap = await admin.firestore()
+        .collection("users").doc(pendingUserId).get();
+      const user = userSnap.exists ? userSnap.data() || {} : {};
+      const pendingSnap = await admin.firestore()
+        .collection("withdrawal_requests")
+        .where("userId", "==", pendingUserId)
+        .where("status", "==", "pending")
+        .limit(1)
+        .get();
+      const blockers = deletionBlockers(user, pendingSnap.size);
+      if (blockers.length > 0) {
+        throw new functions.https.HttpsError(
+          "failed-precondition",
+          `Can't delete yet: ${blockers.join(", ")}. Try again later.`
+        );
+      }
+      balancesAtDeletion = {
+        credits: intOr(user.credits, 0),
+        earningsCredits: intOr(user.earningsCredits, 0),
+      };
+    }
 
     if (!retryDeletion) await admin.firestore().runTransaction(async (tx) => {
       const requestSnap = await tx.get(requestRef);
@@ -820,6 +848,7 @@ exports.adminReviewAccountDeletionRequest_v1 = functions
         dataDeletionOk: dataDeletion.ok,
         dataDeletionErrors: dataDeletion.errors.slice(0, 20),
         dataDeletedAtMs: Date.now(),
+        balancesAtDeletion,
       }, { merge: true });
       await adminActionRef().set({
         actionType: "account_data_deleted",

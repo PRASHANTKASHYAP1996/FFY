@@ -620,3 +620,15 @@ test("money, call and chat rules remain closed to clients", async () => {
     user.collection("users").doc(uid).collection("notifications").doc("n1").set({ seen: true })
   );
 });
+
+test("a deleted account cannot be re-created with its old sign-in", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("deleted_accounts").doc("gone_user").set({deletedAtMs: 1});
+  });
+  const db = testEnv.authenticatedContext("gone_user").firestore();
+  await assertFails(db.collection("users").doc("gone_user").set(baseUserDoc("gone_user")));
+  const ok = testEnv.authenticatedContext("new_user").firestore();
+  await assertSucceeds(ok.collection("users").doc("new_user").set(baseUserDoc("new_user")));
+  // Nobody can read or write the markers from the app.
+  await assertFails(db.collection("deleted_accounts").doc("gone_user").get());
+});

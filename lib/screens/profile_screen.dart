@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,19 +15,15 @@ import '../core/theme/app_palette.dart';
 import '../core/theme/app_type.dart';
 import '../repositories/social_repository.dart';
 import '../repositories/user_repository.dart';
-import '../services/auth_scoped_subscriptions.dart';
-import '../services/call_latency_tracker.dart';
-import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
-import '../services/notifications_service.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/models/social_post_model.dart';
-import 'auth_screen.dart';
 import 'help_support_screen.dart';
 import 'legal_policy_screen.dart';
 import 'post_detail_screen.dart';
 import '../shared/wallet_amount_formatter.dart';
 import '../shared/app_toast.dart';
+import '../shared/safe_sign_out.dart';
 
 enum _ProfileMenuAction {
   editProfile,
@@ -275,43 +270,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showAppToast(context, text);
   }
 
-  bool _hasBlockingCallStateForSignOut() {
-    if (CallLatencyTracker.hasPendingStarts) return true;
-
-    final callSession = CallSessionManager.instance;
-    if (callSession.active) return true;
-
-    return switch (callSession.state) {
-      CallState.preparing ||
-      CallState.joining ||
-      CallState.connected ||
-      CallState.reconnecting ||
-      CallState.ending =>
-        true,
-      CallState.idle || CallState.ended || CallState.failed => false,
-    };
-  }
-
   Future<void> _signOut() async {
     if (_signingOut) return;
 
-    if (_hasBlockingCallStateForSignOut()) {
-      debugPrint('auth.signout_blocked_call_active');
+    if (callBlocksSignOut()) {
       _showSnack('End the current call before logging out.');
       return;
     }
 
-    final oldUid = FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
     setState(() => _signingOut = true);
-
-    try {
-      await WidgetsBinding.instance.endOfFrame;
-      await AuthScopedSubscriptions.instance.disposeForUid(oldUid);
-      await NotificationsService.instance.detachCurrentTokenForSignOut();
-      AuthScreen.clearNextFormOnOpen();
-      await _userRepository.signOut();
-    } catch (_) {
-      if (!mounted) return;
+    final result = await safeSignOut();
+    if (result == SignOutResult.failed && mounted) {
       _showSnack('Couldn\'t log out. Check your internet and try again.');
       setState(() => _signingOut = false);
     }

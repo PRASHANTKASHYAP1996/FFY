@@ -17,6 +17,7 @@
   sanitizeListenerRateForFollowers,
   shouldSendMissedCall,
   endCallAsRejectedIfStillRinging,
+  isStoredUnderAge,
 } = require("./shared");
 const { requireAdmin } = require("./admin");
 
@@ -462,7 +463,8 @@ function shouldProjectUserPublicly(data) {
     data.disabled === true ||
     data.adminDeleted === true ||
     data.adminBlocked === true ||
-    data.hiddenFromDiscovery === true
+    data.hiddenFromDiscovery === true ||
+    isStoredUnderAge(data)
   );
 }
 
