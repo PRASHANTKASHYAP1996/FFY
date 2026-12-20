@@ -46,9 +46,7 @@ class SocialRepository {
     required bool hasImage,
   }) {
     final safeCaption = normalizePostCaption(caption);
-    if (!hasImage) {
-      return 'Add a photo before uploading.';
-    }
+    // A photo is optional; words are not.
     if (safeCaption.isEmpty) {
       return 'Write a caption before uploading.';
     }
@@ -246,7 +244,7 @@ class SocialRepository {
 
   Future<SocialPostModel> createPost({
     required AppUserModel owner,
-    required File imageFile,
+    File? imageFile,
     required String caption,
     bool isStory = false,
   }) async {
@@ -259,13 +257,13 @@ class SocialRepository {
     if (!isStory) {
       final validationMessage = postDraftValidationMessage(
         caption: safeCaption,
-        hasImage: true,
+        hasImage: imageFile != null,
       );
       if (validationMessage != null) {
         throw StateError(validationMessage);
       }
     }
-    await _validateSocialImageFile(imageFile);
+    if (imageFile != null) await _validateSocialImageFile(imageFile);
 
     final doc = _posts.doc();
     final storagePath = StoragePaths.socialPostImage(
@@ -277,25 +275,29 @@ class SocialRepository {
     var uploaded = false;
     var serverCreateCompleted = false;
     try {
-      final uploadSnapshot = await ref.putFile(
-        imageFile,
-        SettableMetadata(
-          contentType: _socialImageContentType(imageFile),
-          customMetadata: {
-            'ownerId': uid,
-            'kind': isStory ? 'story' : 'post',
-          },
-        ),
-      );
-      uploaded = true;
-      final imageUrl = await uploadSnapshot.ref.getDownloadURL();
+      // A text-only "thought" has no photo to upload.
+      var imageUrl = '';
+      if (imageFile != null) {
+        final uploadSnapshot = await ref.putFile(
+          imageFile,
+          SettableMetadata(
+            contentType: _socialImageContentType(imageFile),
+            customMetadata: {
+              'ownerId': uid,
+              'kind': isStory ? 'story' : 'post',
+            },
+          ),
+        );
+        uploaded = true;
+        imageUrl = await uploadSnapshot.ref.getDownloadURL();
+      }
 
       final result =
           await _functions.httpsCallable('createSocialPost_v1').call({
         'postId': doc.id,
         'caption': safeCaption,
         'imageURL': imageUrl,
-        'imagePath': storagePath,
+        'imagePath': imageFile != null ? storagePath : '',
         'isStory': isStory,
       });
       serverCreateCompleted = true;

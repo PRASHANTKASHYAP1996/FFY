@@ -12,6 +12,7 @@ import '../shared/user_safety_actions.dart';
 import 'listener_profile_screen.dart';
 import 'profile_screen.dart';
 import '../shared/app_toast.dart';
+import '../widgets/thought_card.dart';
 
 class PostDetailScreen extends StatefulWidget {
   const PostDetailScreen({
@@ -363,48 +364,56 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 const SizedBox(height: 12),
                 GestureDetector(
                   onDoubleTap: () => _toggleLike(post, liked: false),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Image.network(
-                      post.imageURL,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        decoration: const BoxDecoration(
-                          color: AppPalette.blue,
+                  child: post.imageURL.trim().isEmpty
+                      ? ThoughtCard(
+                          text: post.caption,
+                          ownerName: post.ownerName,
+                          aspectRatio: 1,
+                        )
+                      : AspectRatio(
+                          aspectRatio: 1,
+                          child: Image.network(
+                            post.imageURL,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              decoration: const BoxDecoration(
+                                color: AppPalette.blue,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                color: Colors.white,
+                                size: 48,
+                              ),
+                            ),
+                          ),
                         ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.image_not_supported_outlined,
-                          color: Colors.white,
-                          size: 48,
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                   child: _engagement(post),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Text.rich(
-                    TextSpan(
-                      style: const TextStyle(
-                        color: AppPalette.textPrimary,
-                        fontSize: 15,
-                        height: 1.35,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: '${post.ownerName} ',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                // A thought already shows its words in the card.
+                if (post.imageURL.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Text.rich(
+                      TextSpan(
+                        style: const TextStyle(
+                          color: AppPalette.textPrimary,
+                          fontSize: 15,
+                          height: 1.35,
                         ),
-                        TextSpan(text: post.caption),
-                      ],
+                        children: [
+                          TextSpan(
+                            text: '${post.ownerName} ',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(text: post.caption),
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(height: 18),
                 _comments(post),
               ],

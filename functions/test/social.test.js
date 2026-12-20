@@ -185,3 +185,12 @@ test("spam limit: comments stop after the per-minute cap and reset next minute",
   const hourFull = { minute: -1, minuteCount: 0, hour: Math.floor(t0 / 3600000), hourCount: limits.perHour };
   assert.equal(nextSocialRateState(hourFull, t0, limits).allowed, false);
 });
+
+test("social post draft allows a text-only thought, but still needs words", () => {
+  const draft = _requireCreatePostDraft({ postId: "post_9", caption: "Breathing helps." }, "user_123");
+  assert.equal(draft.imageURL, "");
+  assert.equal(draft.imagePath, "");
+  assert.throws(() => _requireCreatePostDraft({ postId: "post_9", caption: "" }, "user_123"));
+  assert.throws(() => _requireCreatePostDraft(
+    { postId: "post_9", caption: "x", imageURL: "https://a/b.jpg" }, "user_123"));
+});

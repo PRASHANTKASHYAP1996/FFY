@@ -5,25 +5,32 @@ class ActiveChatSessionTracker {
 
   static final ActiveChatSessionTracker instance = ActiveChatSessionTracker._();
 
-  String _activeSessionId = '';
+  // Counts open screens per chat. A chat screen that replaces another for
+  // the same chat opens before the old one closes; a plain "last opened"
+  // value got wiped by that late close, and the new-message banner then
+  // showed inside the open chat.
+  final Map<String, int> _openCounts = <String, int>{};
 
   void markVisible(String sessionId) {
     final safeSessionId = sessionId.trim();
     if (safeSessionId.isEmpty) return;
-    _activeSessionId = safeSessionId;
+    _openCounts[safeSessionId] = (_openCounts[safeSessionId] ?? 0) + 1;
   }
 
   void clearVisible(String sessionId) {
     final safeSessionId = sessionId.trim();
     if (safeSessionId.isEmpty) return;
-    if (_activeSessionId == safeSessionId) {
-      _activeSessionId = '';
+    final next = (_openCounts[safeSessionId] ?? 0) - 1;
+    if (next <= 0) {
+      _openCounts.remove(safeSessionId);
+    } else {
+      _openCounts[safeSessionId] = next;
     }
   }
 
   bool isActive(String sessionId) {
     final safeSessionId = sessionId.trim();
-    return safeSessionId.isNotEmpty && _activeSessionId == safeSessionId;
+    return safeSessionId.isNotEmpty && (_openCounts[safeSessionId] ?? 0) > 0;
   }
 }
 

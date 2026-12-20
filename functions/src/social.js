@@ -55,10 +55,13 @@ function requireCreatePostDraft(data, uid) {
     );
   }
 
-  if (!imageURL || !/^https?:\/\//.test(imageURL)) {
+  // A photo is optional (text-only "thought" posts). If one is sent, both
+  // the link and this person's own storage path must be valid.
+  const hasImage = Boolean(imageURL || imagePath);
+  if (hasImage && (!imageURL || !/^https?:\/\//.test(imageURL))) {
     throw new functions.https.HttpsError("invalid-argument", "invalid_image");
   }
-  if (imagePath !== expectedImagePath) {
+  if (hasImage && imagePath !== expectedImagePath) {
     throw new functions.https.HttpsError(
       "invalid-argument",
       "invalid_image_path"

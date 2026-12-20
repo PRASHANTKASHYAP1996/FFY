@@ -2159,7 +2159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               try {
                 await _socialRepository.createPost(
                   owner: me,
-                  imageFile: File(imagePath),
+                  imageFile: imagePath.isEmpty ? null : File(imagePath),
                   caption: caption,
                 );
                 if (!mounted || !sheetContext.mounted) return;
@@ -2218,10 +2218,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             clipBehavior: Clip.antiAlias,
                             child: pickedImage == null
                                 ? const Center(
-                                    child: Icon(
-                                      Icons.add_photo_alternate_outlined,
-                                      color: AppPalette.blue,
-                                      size: 42,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.add_photo_alternate_outlined,
+                                          color: AppPalette.blue,
+                                          size: 42,
+                                        ),
+                                        SizedBox(height: 8),
+                                        Text(
+                                          'Add a photo (optional)',
+                                          style: TextStyle(
+                                            color: AppPalette.textSecondary,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   )
                                 : Image.file(

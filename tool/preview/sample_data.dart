@@ -373,6 +373,9 @@ bool previewBareProfile = false;
 /// When true the Home feed preview shows no posts (empty state).
 bool previewEmptyFeed = false;
 
+/// When true sample posts are text-only "thoughts" (no photo).
+bool previewThoughtPosts = false;
+
 class _PreviewSocialRepository extends SocialRepository {
   _PreviewSocialRepository() : super.forTesting();
 
@@ -384,7 +387,7 @@ class _PreviewSocialRepository extends SocialRepository {
       ownerName: owner.displayName,
       ownerPhotoURL: '',
       caption: caption,
-      imageURL: 'https://preview.invalid/photo.png',
+      imageURL: previewThoughtPosts ? '' : 'https://preview.invalid/photo.png',
       imagePath: '',
       isStory: false,
       likeCount: likes,
@@ -759,7 +762,7 @@ SocialPostModel get samplePost => SocialPostModel(
       ownerName: 'Meera',
       ownerPhotoURL: '',
       caption: 'Small reminder: you do not have to fix everything today.',
-      imageURL: 'https://preview.invalid/photo.png',
+      imageURL: previewThoughtPosts ? '' : 'https://preview.invalid/photo.png',
       imagePath: '',
       isStory: false,
       likeCount: 48,

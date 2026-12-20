@@ -32,6 +32,7 @@ import 'saved_listeners_screen.dart';
 import 'settings_screen.dart';
 import '../../shared/wallet_amount_formatter.dart';
 import '../../shared/app_toast.dart';
+import '../../widgets/thought_card.dart';
 
 /// The app's main shell: a 5-tab IndexedStack (Discover, Chats, Call center,
 /// Feed, Me) on the light-blue theme. Reached via MainShellScreen once the
@@ -2808,42 +2809,52 @@ class _FeedPostCardState extends State<_FeedPostCard> {
           Semantics(
               button: true,
               image: true,
-              label: 'Photo by ${_post.ownerName}',
+              label: _post.imageURL.trim().isEmpty
+                  ? 'Thought by ${_post.ownerName}: ${_post.caption}'
+                  : 'Photo by ${_post.ownerName}',
               onTap: _openDetail,
               excludeSemantics: true,
               child: GestureDetector(
                 onTap: _openDetail,
                 excludeFromSemantics: true,
-                child: AspectRatio(
-                  aspectRatio: 4 / 3,
-                  child: Image.network(
-                    _post.imageURL,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: AppPalette.feedBg,
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.image_not_supported_outlined,
-                          color: AppPalette.textMuted, size: 30),
-                    ),
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null
-                            ? child
-                            : Container(
-                                color: AppPalette.feedBg,
-                                alignment: Alignment.center,
-                                child: const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    color: AppPalette.blue,
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              ),
-                  ),
-                ),
+                child: _post.imageURL.trim().isEmpty
+                    ? ThoughtCard(
+                        text: _post.caption,
+                        ownerName: _post.ownerName,
+                      )
+                    : AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: Image.network(
+                          _post.imageURL,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: AppPalette.feedBg,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                color: AppPalette.textMuted,
+                                size: 30),
+                          ),
+                          loadingBuilder: (context, child, progress) =>
+                              progress == null
+                                  ? child
+                                  : Container(
+                                      color: AppPalette.feedBg,
+                                      alignment: Alignment.center,
+                                      child: const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          color: AppPalette.blue,
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    ),
+                        ),
+                      ),
               )),
-          if (_post.caption.isNotEmpty)
+          // A thought already shows its words in the card.
+          if (_post.caption.isNotEmpty && _post.imageURL.trim().isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
               child: Text(

@@ -94,6 +94,16 @@ void main() {
   );
   screen('wallet', () => const WalletDetailsScreen());
   screen('post_detail', () => PostDetailScreen(initialPost: samplePost));
+  screen('post_detail_thought', () {
+    previewThoughtPosts = true;
+    addTearDown(() => previewThoughtPosts = false);
+    return PostDetailScreen(initialPost: samplePost);
+  });
+  screen('home_feed_thought', () {
+    previewThoughtPosts = true;
+    addTearDown(() => previewThoughtPosts = false);
+    return const RedesignShell();
+  }, size: const Size(390, 1100));
   screen(
     'offline_banner',
     () => const OfflineBanner(forceOffline: true, child: RedesignShell()),
