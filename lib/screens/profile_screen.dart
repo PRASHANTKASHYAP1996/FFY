@@ -286,61 +286,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showInfoSheet({
-    required String title,
-    required String body,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              MediaQuery.of(sheetContext).viewInsets.bottom + 20,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF243440),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    body,
-                    style: const TextStyle(
-                      color: Color(0xFF243440),
-                      fontWeight: FontWeight.w600,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: const Text('Close'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   String _deletionErrorText(Object error) {
     if (error is FirebaseFunctionsException) {
       final message = (error.message ?? '').trim();
@@ -515,6 +460,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final reasonController = TextEditingController();
     final noteController = TextEditingController();
+    // Set when the request went through: true if one was already pending.
+    bool? sentAlreadyPending;
 
     try {
       await showModalBottomSheet<void>(
@@ -558,14 +505,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Navigator.of(sheetContext).pop();
                   }
 
-                  _showInfoSheet(
-                    title: alreadyPending
-                        ? 'Delete request already pending'
-                        : 'Delete request submitted',
-                    body: alreadyPending
-                        ? 'A delete-account request is already pending for this account.\n\nThis screen submits a request for review. Your account is not deleted instantly from the device.'
-                        : 'Your delete-account request has been recorded.\n\nThis screen submits a request for review. Your account is not deleted instantly from the device.',
-                  );
+                  sentAlreadyPending = alreadyPending;
                 } catch (error) {
                   _showSnack(_deletionErrorText(error));
                 } finally {
@@ -666,6 +606,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
         },
       );
+      // Shown after the form closes and before this screen goes away, so
+      // the person always sees that the request went through.
+      final pending = sentAlreadyPending;
+      if (pending != null && mounted) {
+        await showDeleteRequestSentDialog(context, alreadyPending: pending);
+      }
     } finally {
       reasonController.dispose();
       noteController.dispose();
@@ -2868,4 +2814,72 @@ class _SavedPostsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Confirms a delete-account request went through.
+Future<void> showDeleteRequestSentDialog(BuildContext context,
+    {required bool alreadyPending}) {
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: const ValueKey('delete_request_sent'),
+      backgroundColor: AppPalette.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircleAvatar(
+            radius: 26,
+            backgroundColor: AppPalette.blueTint,
+            child: Icon(Icons.check_rounded, color: AppPalette.blue, size: 30),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            alreadyPending ? 'Already requested' : 'Request sent',
+            style: const TextStyle(
+              color: AppPalette.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            alreadyPending
+                ? 'We already have your request. We\u2019ll review it, then '
+                    'delete your account and its data.'
+                : 'We\u2019ll review it, then delete your account and its '
+                    'data. You\u2019ll get a notice in the app when it\u2019s '
+                    'done.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppPalette.textSecondary,
+              fontSize: 14,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+      actions: [
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: FilledButton(
+            key: const ValueKey('delete_request_sent_ok'),
+            onPressed: () => Navigator.pop(dialogContext),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppPalette.blue,
+              shape: const StadiumBorder(),
+            ),
+            child: const Text(
+              'OK',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

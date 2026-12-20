@@ -590,8 +590,8 @@ class _WithdrawHowTo extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'Tap Withdraw and add your UPI ID. Friendify support checks the '
-            'request and sends the money. This can take a few days.',
+            'Withdrawals open soon. Then you tap Withdraw, add your UPI ID, '
+            'and Friendify support sends the money within a few days.',
             style: TextStyle(
               color: AppPalette.textSecondary,
               fontSize: 12.5,

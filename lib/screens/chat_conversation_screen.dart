@@ -2583,6 +2583,22 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     return '';
   }
 
+  Widget _safetyMenuRow(IconData icon, String label, {Color? color}) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: color ?? AppPalette.textSecondary),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: TextStyle(
+            color: color ?? AppPalette.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _openHelpResources() async {
     _dismissComposerFocus();
     if (!mounted) return;
@@ -4428,33 +4444,27 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                       PopupMenuItem<UserSafetyAction>(
                                         value: UserSafetyAction.reportUser,
                                         enabled: !_reportingUser,
-                                        child: const Text(
+                                        child: _safetyMenuRow(
+                                          Icons.flag_outlined,
                                           'Report user',
-                                          style: TextStyle(
-                                            color: AppPalette.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                          color: null,
                                         ),
                                       ),
                                       PopupMenuItem<UserSafetyAction>(
                                         value: UserSafetyAction.blockUser,
                                         enabled: !_blockingUser,
-                                        child: const Text(
+                                        child: _safetyMenuRow(
+                                          Icons.block,
                                           'Block user',
-                                          style: TextStyle(
-                                            color: AppPalette.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                          color: const Color(0xFFD64550),
                                         ),
                                       ),
-                                      const PopupMenuItem<UserSafetyAction>(
+                                      PopupMenuItem<UserSafetyAction>(
                                         value: UserSafetyAction.help,
-                                        child: Text(
-                                          'Help / Crisis resources',
-                                          style: TextStyle(
-                                            color: AppPalette.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                        child: _safetyMenuRow(
+                                          Icons.support_rounded,
+                                          'Get help now',
+                                          color: null,
                                         ),
                                       ),
                                     ],

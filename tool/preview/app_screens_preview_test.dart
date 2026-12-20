@@ -283,6 +283,16 @@ void main() {
   screen('age_gate', () => AgeGateScreen(me: sampleMe));
   screen('under_age', () => const UnderAgeScreen());
   screen(
+    'delete_request_sent',
+    () => const RedesignShell(),
+    after: (tester) async {
+      await tester.tap(find.text('You').last);
+      await tester.pump(const Duration(milliseconds: 600));
+      final ctx = tester.element(find.byType(RedesignShell));
+      showDeleteRequestSentDialog(ctx, alreadyPending: false);
+    },
+  );
+  screen(
     'full_screen_call_sheet',
     () => const RedesignShell(),
     after: (tester) async {

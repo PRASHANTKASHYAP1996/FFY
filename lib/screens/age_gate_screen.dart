@@ -8,6 +8,7 @@ import '../shared/app_toast.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/profile_basics.dart';
 import 'create_profile_step.dart';
+import 'profile_screen.dart';
 import '../shared/safe_sign_out.dart';
 
 /// True when [me] has a valid stored date of birth.
@@ -154,6 +155,20 @@ class _AgeGateScreenState extends State<AgeGateScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 6),
+              TextButton(
+                key: const ValueKey('age_gate_log_out'),
+                onPressed:
+                    _saving ? null : () => safeSignOut(allowDuringCall: true),
+                child: const Text(
+                  'Log out',
+                  style: TextStyle(
+                    color: AppPalette.blue,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -248,6 +263,20 @@ class UnderAgeScreen extends StatelessWidget {
                   child: const Text(
                     'Log out',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                key: const ValueKey('under_age_delete'),
+                onPressed: () =>
+                    showMyProfileSheet(context, MyProfileSheet.deleteAccount),
+                child: const Text(
+                  'Delete my account',
+                  style: TextStyle(
+                    color: _red,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
