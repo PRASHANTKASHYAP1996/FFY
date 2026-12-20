@@ -599,16 +599,8 @@ class NotificationsService {
         );
       }
 
-      try {
-        final canUse = await FlutterCallkitIncoming.canUseFullScreenIntent();
-        if (canUse != true) {
-          await FlutterCallkitIncoming.requestFullIntentPermission();
-        }
-      } catch (e) {
-        debugPrint(
-          'Full screen intent permission failed: ${e.runtimeType}',
-        );
-      }
+      // Full-screen calls are asked about once, after sign-in, with an
+      // explanation (see full_screen_call_prompt.dart), never at launch.
 
       _permissionsInitialized = true;
     } finally {

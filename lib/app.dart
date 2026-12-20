@@ -5,6 +5,7 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'core/theme/app_palette.dart';
 import 'core/theme/app_type.dart';
 import 'repositories/user_repository.dart';
+import 'screens/age_gate_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -12,6 +13,7 @@ import 'screens/quick_setup_screen.dart';
 import 'services/app_log.dart';
 import 'widgets/friendify_mark.dart';
 import 'widgets/offline_banner.dart';
+import 'shared/full_screen_call_prompt.dart';
 import 'shared/models/app_user_model.dart';
 import 'widgets/incoming_call_overlay.dart';
 
@@ -538,6 +540,18 @@ class _SignedInGateState extends State<_SignedInGate> {
     });
   }
 
+  bool _fullScreenAsked = false;
+
+  /// Once per app run, a little after the home screen shows.
+  void _askFullScreenCallsOnce() {
+    if (_fullScreenAsked) return;
+    _fullScreenAsked = true;
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) maybeAskFullScreenCalls(ctx);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<AppUserModel?>(
@@ -575,6 +589,11 @@ class _SignedInGateState extends State<_SignedInGate> {
           );
         }
 
+        // 18+ only: every account needs a date of birth, on every device.
+        if (!hasStoredBirthDate(me)) return AgeGateScreen(me: me);
+        if (isStoredUnderAge(me)) return const UnderAgeScreen();
+
+        _askFullScreenCallsOnce();
         return const MainShellScreen();
       },
     );

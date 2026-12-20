@@ -372,6 +372,9 @@ class AgoraService {
 
       await FlutterForegroundTask.startService(
         serviceId: 2001,
+        // Only the microphone type: keeps the voice call running in the
+        // background and matches what is declared for Google Play.
+        serviceTypes: [ForegroundServiceTypes.microphone],
         notificationTitle: 'Friendify call active',
         notificationText: 'Voice call is running in background',
       );

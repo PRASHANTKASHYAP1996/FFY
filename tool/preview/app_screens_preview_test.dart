@@ -26,6 +26,8 @@ import 'fake_firestore.dart';
 import 'preview_harness.dart';
 import 'sample_data.dart';
 import 'package:friendify/shared/app_toast.dart';
+import 'package:friendify/screens/age_gate_screen.dart';
+import 'package:friendify/shared/full_screen_call_prompt.dart';
 
 void main() {
   final outDir = Platform.environment['PREVIEW_OUT'] ?? 'build/preview';
@@ -274,6 +276,16 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Report user'));
   });
+  screen('age_gate', () => AgeGateScreen(me: sampleMe));
+  screen('under_age', () => const UnderAgeScreen());
+  screen(
+    'full_screen_call_sheet',
+    () => const RedesignShell(),
+    after: (tester) async {
+      final ctx = tester.element(find.byType(RedesignShell));
+      showFullScreenCallSheet(ctx);
+    },
+  );
   screen('voice_call', () {
     // Swap in a fixed connected call for this screen only.
     final real = CallSessionManager.instance;
