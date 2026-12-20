@@ -47,41 +47,75 @@ bool userSafetyBlockApplies({
   return meBlockedOther || otherBlockedMe;
 }
 
+/// Lets the person pick why they are reporting. Fits small phones: the list
+/// scrolls inside the sheet instead of running off the screen.
 Future<String?> showUserSafetyReportReasonSheet(
   BuildContext context, {
   String title = 'Report user',
+  String subtitle = 'Tell us what happened. They won\u2019t know it was you.',
 }) {
+  const ink = Color(0xFF243440);
+  const grey = Color(0xFF5F6C74);
   return showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF243440),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: Column(
+            key: const ValueKey('report_reason_sheet'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: ink,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            ...kUserSafetyReportReasons.map(
-              (reason) => ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: Text(reason),
-                onTap: () => Navigator.pop(sheetContext, reason),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: const TextStyle(fontSize: 13, color: grey),
               ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.pop(sheetContext),
-              child: const Text('Cancel'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              ...kUserSafetyReportReasons.map(
+                (reason) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  minVerticalPadding: 10,
+                  leading: const Icon(Icons.flag_outlined, color: grey),
+                  title: Text(
+                    reason,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: ink,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right, color: grey),
+                  onTap: () => Navigator.pop(sheetContext, reason),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),

@@ -1472,10 +1472,13 @@ class FirestoreService {
     return future;
   }
 
+  /// Sends a report to the Friendify team. [callId] may be empty when the
+  /// report comes from a chat or a profile; then [context] says which.
   static Future<void> report({
     required String reportedUserId,
     required String callId,
     required String reason,
+    String context = '',
   }) async {
     final safeReporterId = safeUidOrNull();
     if (safeReporterId == null) return;
@@ -1484,11 +1487,9 @@ class FirestoreService {
     final safeCallId = callId.trim();
     final safeReason = reason.trim();
 
-    if (safeReportedUserId.isEmpty ||
-        safeCallId.isEmpty ||
-        safeReason.isEmpty) {
-      return;
-    }
+    final safeContext = context.trim();
+    if (safeReportedUserId.isEmpty || safeReason.isEmpty) return;
+    if (safeCallId.isEmpty && safeContext.isEmpty) return;
 
     if (safeReportedUserId == safeReporterId) return;
 
@@ -1496,6 +1497,7 @@ class FirestoreService {
       FirestorePaths.fieldReporterId: safeReporterId,
       'reportedUserId': safeReportedUserId,
       FirestorePaths.fieldCallId: safeCallId,
+      if (safeCallId.isEmpty) 'context': safeContext,
       FirestorePaths.fieldReason: safeReason,
       FirestorePaths.fieldCreatedAt: FieldValue.serverTimestamp(),
     });

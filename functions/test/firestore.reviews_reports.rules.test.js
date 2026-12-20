@@ -155,3 +155,24 @@ test("raw reports are not readable by the reported user", async () => {
       .collection(REPORTS).doc("report_1").get(),
   );
 });
+
+test("report from a chat or profile works without a call, for a real user", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("users").doc("callee_b").set({displayName: "B"});
+  });
+  const db = testEnv.authenticatedContext("caller_a").firestore();
+  const base = {
+    reporterId: "caller_a",
+    reportedUserId: "callee_b",
+    callId: "",
+    reason: "Harassment",
+    createdAt: new Date(),
+  };
+  await assertSucceeds(db.collection(REPORTS).doc("r_chat").set({...base, context: "chat"}));
+  await assertSucceeds(db.collection(REPORTS).doc("r_profile").set({...base, context: "profile"}));
+  // No context, an unknown context, a missing user or yourself are refused.
+  await assertFails(db.collection(REPORTS).doc("r_none").set(base));
+  await assertFails(db.collection(REPORTS).doc("r_bad").set({...base, context: "anything"}));
+  await assertFails(db.collection(REPORTS).doc("r_ghost").set({...base, context: "chat", reportedUserId: "ghost_z"}));
+  await assertFails(db.collection(REPORTS).doc("r_self").set({...base, context: "chat", reportedUserId: "caller_a"}));
+});

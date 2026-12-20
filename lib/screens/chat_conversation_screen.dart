@@ -2607,7 +2607,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     final reason = await showUserSafetyReportReasonSheet(
       context,
-      title: 'Report user',
+      title: 'Report ${userSafetyDisplayName(otherUser, fallback: 'user')}',
+      subtitle:
+          'Tell us what happened. ${userSafetyDisplayName(otherUser, fallback: 'They')} won\u2019t know it was you.',
     );
     if (!mounted) return;
     if (reason == null || reason.trim().isEmpty) return;
@@ -2616,18 +2618,14 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     try {
       final callId = await _recentSharedCallId(otherUserId);
-      if (callId.isEmpty) {
-        _showSnack('Report is available after you have a call with this user.');
-        return;
-      }
-
       await FirestoreService.report(
         reportedUserId: otherUserId,
         callId: callId,
         reason: reason,
+        context: 'chat',
       );
 
-      _showSnack('Report submitted.');
+      _showSnack('Report sent. Thanks, our team will look into it.');
     } catch (e) {
       _showSnack(
           'Couldn\'t send your report. Check your internet and try again.');

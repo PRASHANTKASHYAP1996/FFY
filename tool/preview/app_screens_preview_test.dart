@@ -246,6 +246,34 @@ void main() {
       initialOtherUser: sampleListeners.first,
     );
   });
+  screen('chat_safety_menu', () {
+    ChatConversationScreen.debugFirestore =
+        FakeFirestore(messages: sampleMessages.reversed.toList());
+    addTearDown(() => ChatConversationScreen.debugFirestore = null);
+    return ChatConversationScreen(
+      speakerId: sampleMyUid,
+      listenerId: 'l-meera',
+      actualListenerId: 'l-meera',
+      initialOtherUser: sampleListeners.first,
+    );
+  }, after: (tester) async {
+    await tester.tap(find.byTooltip('Safety actions'));
+  });
+  screen('chat_report_sheet', () {
+    ChatConversationScreen.debugFirestore =
+        FakeFirestore(messages: sampleMessages.reversed.toList());
+    addTearDown(() => ChatConversationScreen.debugFirestore = null);
+    return ChatConversationScreen(
+      speakerId: sampleMyUid,
+      listenerId: 'l-meera',
+      actualListenerId: 'l-meera',
+      initialOtherUser: sampleListeners.first,
+    );
+  }, after: (tester) async {
+    await tester.tap(find.byTooltip('Safety actions'));
+    await settle(tester);
+    await tester.tap(find.text('Report user'));
+  });
   screen('voice_call', () {
     // Swap in a fixed connected call for this screen only.
     final real = CallSessionManager.instance;

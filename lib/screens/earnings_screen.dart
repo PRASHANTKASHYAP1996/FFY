@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_palette.dart';
@@ -7,8 +8,10 @@ import '../repositories/user_repository.dart';
 import '../services/call_session_manager.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/models/call_model.dart';
+import '../shared/app_toast.dart';
 import '../shared/wallet_amount_formatter.dart';
 import 'voice_call_screen.dart';
+import 'wallet_details_screen.dart';
 
 class EarningsScreen extends StatelessWidget {
   const EarningsScreen({super.key});
@@ -186,95 +189,6 @@ class EarningsScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionCard({
-    required String title,
-    String? subtitle,
-    required List<Widget> children,
-  }) {
-    return Container(
-      decoration: AppPalette.cardDecoration(radius: 20),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppPalette.textPrimary,
-            ),
-          ),
-          if (subtitle != null && subtitle.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _statTile({
-    required String label,
-    required String value,
-    String? subtitle,
-    bool highlight = false,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: highlight ? AppPalette.blueTint : AppPalette.feedBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: highlight
-              ? AppPalette.blue.withValues(alpha: 0.24)
-              : AppPalette.border,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: highlight ? 24 : 20,
-              fontWeight: FontWeight.w600,
-              color: AppPalette.textPrimary,
-            ),
-          ),
-          if (subtitle != null && subtitle.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: AppPalette.textSecondary,
-                fontWeight: FontWeight.w400,
-                height: 1.3,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _callCard(CallModel call) {
     final callerName =
         call.callerName.trim().isEmpty ? 'Unknown' : call.callerName.trim();
@@ -403,83 +317,58 @@ class EarningsScreen extends StatelessWidget {
                     children: [
                       _activeCallBanner(context, session),
                       if (session.active) const SizedBox(height: 12),
-                      _sectionCard(
-                        title: 'Earnings overview',
-                        subtitle:
-                            'What you have earned from calls as a listener.',
+                      _EarningsHero(
+                        amount: formatWalletAmount(me.earningsCredits),
+                        onWithdraw: () => _openWithdraw(context),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
                         children: [
-                          _statTile(
-                            label: 'Available earnings',
-                            value: formatWalletAmount(me.earningsCredits),
-                            subtitle: 'Your current earnings balance',
-                            highlight: true,
+                          Expanded(
+                            child: _EarningsStat(
+                              label: 'Paid to you',
+                              value: formatWalletAmount(totalCredited),
+                              note: 'Added to your balance',
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _statTile(
-                                  label: 'Credited',
-                                  value: formatWalletAmount(totalCredited),
-                                  subtitle: 'Already added to your balance',
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _statTile(
-                                  label: 'Pending',
-                                  value: formatWalletAmount(totalPending),
-                                  subtitle: 'Still being processed',
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            endedCalls.isEmpty
-                                ? 'No calls yet. Turn on Receive calls to earn.'
-                                : '${endedCalls.length} calls · $paidCalls paid'
-                                    ' · $freeCalls free · $settledCalls settled',
-                            style: const TextStyle(
-                              color: AppPalette.textSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _EarningsStat(
+                              label: 'On the way',
+                              value: formatWalletAmount(totalPending),
+                              note: 'Still being processed',
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      _sectionCard(
-                        title: 'Withdrawals',
-                        subtitle: 'How to take your earnings out.',
-                        children: [
-                          const Text(
-                            'Withdrawal requests are handled by Friendify '
-                            'support. Processing times can vary.',
-                            style: TextStyle(
-                              color: AppPalette.textSecondary,
-                              fontWeight: FontWeight.w400,
-                              height: 1.35,
-                            ),
+                      if (endedCalls.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          '${endedCalls.length} calls \u00b7 $paidCalls paid'
+                          ' \u00b7 $freeCalls free \u00b7 $settledCalls settled',
+                          style: const TextStyle(
+                            color: AppPalette.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
                           ),
-                        ],
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      const Text(
+                        'Calls you earned from',
+                        style: TextStyle(
+                          color: AppPalette.textPrimary,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      _sectionCard(
-                        title: 'Recent earning calls',
-                        subtitle: 'Latest listener-side earning outcomes.',
-                        children: endedCalls.isEmpty
-                            ? const [
-                                Text(
-                                  'No completed calls yet.',
-                                  style: TextStyle(
-                                    color: AppPalette.textSecondary,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                              ]
-                            : endedCalls.take(12).map(_callCard).toList(),
-                      ),
+                      const SizedBox(height: 10),
+                      if (endedCalls.isEmpty)
+                        const _EarningsEmpty()
+                      else
+                        ...endedCalls.take(12).map(_callCard),
+                      const SizedBox(height: 16),
+                      const _WithdrawHowTo(),
                     ],
                   ),
                 ),
@@ -488,6 +377,229 @@ class EarningsScreen extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+/// Withdrawals are handled in the Wallet; until they open, say so plainly.
+void _openWithdraw(BuildContext context) {
+  if (kDebugMode) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const WalletDetailsScreen()),
+    );
+    return;
+  }
+  showAppToast(
+    context,
+    'Withdrawals aren\u2019t open yet. We\u2019ll let you know here when they are.',
+    kind: AppToastKind.info,
+  );
+}
+
+class _EarningsHero extends StatelessWidget {
+  const _EarningsHero({required this.amount, required this.onWithdraw});
+
+  final String amount;
+  final VoidCallback onWithdraw;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('earnings_hero'),
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E8A70), AppPalette.blue, Color(0xFF0A3A31)],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'READY TO WITHDRAW',
+            style: TextStyle(
+              color: AppPalette.callAccent,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            amount,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Earned from calls you took as a listener',
+            style: TextStyle(color: AppPalette.callAccent, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 38,
+            child: FilledButton(
+              key: const ValueKey('earnings_withdraw'),
+              onPressed: onWithdraw,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppPalette.blue,
+                padding: const EdgeInsets.symmetric(horizontal: 26),
+                shape: const StadiumBorder(),
+              ),
+              child: const Text(
+                'Withdraw',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarningsStat extends StatelessWidget {
+  const _EarningsStat({
+    required this.label,
+    required this.value,
+    required this.note,
+  });
+
+  final String label;
+  final String value;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppPalette.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppPalette.textSecondary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppPalette.textPrimary,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            note,
+            style: const TextStyle(
+              color: AppPalette.textSecondary,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarningsEmpty extends StatelessWidget {
+  const _EarningsEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+      decoration: BoxDecoration(
+        color: AppPalette.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.border),
+      ),
+      child: const Column(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: AppPalette.blueTint,
+            child: Icon(
+              Icons.currency_rupee_rounded,
+              color: AppPalette.blue,
+              size: 22,
+            ),
+          ),
+          SizedBox(height: 10),
+          Text(
+            'Your paid calls will show here',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppPalette.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Turn on Receive calls in Settings to earn.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppPalette.textSecondary, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WithdrawHowTo extends StatelessWidget {
+  const _WithdrawHowTo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: AppPalette.blueWash,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How withdrawals work',
+            style: TextStyle(
+              color: AppPalette.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Tap Withdraw and add your UPI ID. Friendify support checks the '
+            'request and sends the money. This can take a few days.',
+            style: TextStyle(
+              color: AppPalette.textSecondary,
+              fontSize: 12.5,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

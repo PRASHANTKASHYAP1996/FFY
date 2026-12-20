@@ -556,6 +556,7 @@ service cloud.firestore {
           "reporterId",
           "reportedUserId",
           "callId",
+          "context",
           "reason",
           "createdAt"
         ])
@@ -563,11 +564,23 @@ service cloud.firestore {
         && request.resource.data.reportedUserId is string
         && request.resource.data.reportedUserId != uid()
         && request.resource.data.callId is string
-        && callExists(request.resource.data.callId)
-        && isParticipant(request.resource.data.callId)
-        && isOtherCallParticipant(
-          request.resource.data.callId,
-          request.resource.data.reportedUserId
+        && (
+          // Report about a call both people were on.
+          (
+            request.resource.data.callId != ""
+            && callExists(request.resource.data.callId)
+            && isParticipant(request.resource.data.callId)
+            && isOtherCallParticipant(
+              request.resource.data.callId,
+              request.resource.data.reportedUserId
+            )
+          )
+          // Report from a chat or a profile, with no call needed.
+          || (
+            request.resource.data.callId == ""
+            && request.resource.data.get("context", "") in ["chat", "profile"]
+            && userExists(request.resource.data.reportedUserId)
+          )
         )
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0

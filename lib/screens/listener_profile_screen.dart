@@ -397,7 +397,9 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
     final reason = await showUserSafetyReportReasonSheet(
       context,
-      title: 'Report user',
+      title: 'Report ${userSafetyDisplayName(user, fallback: 'user')}',
+      subtitle:
+          'Tell us what happened. ${userSafetyDisplayName(user, fallback: 'They')} won\u2019t know it was you.',
     );
     if (!mounted) return;
     if (reason == null || reason.trim().isEmpty) return;
@@ -406,18 +408,14 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
     try {
       final callId = await _recentSharedCallId(user.uid);
-      if (callId.isEmpty) {
-        _showSnack('Report is available after you have a call with this user.');
-        return;
-      }
-
       await FirestoreService.report(
         reportedUserId: user.uid,
         callId: callId,
         reason: reason,
+        context: 'profile',
       );
 
-      _showSnack('Report submitted.');
+      _showSnack('Report sent. Thanks, our team will look into it.');
     } catch (e) {
       _showSnack(
           'Couldn\'t send your report. Check your internet and try again.');
