@@ -107,6 +107,19 @@ class AppLog {
     );
   }
 
+  /// Store builds: keep only APP_TRACE lines (their values are already
+  /// cleaned by safeValue). Every other log line, which can hold raw error
+  /// text, emails or IDs, is dropped. Debug builds are unchanged.
+  static void limitReleaseLogs({bool release = kReleaseMode}) {
+    if (!release) return;
+    final original = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {
+      if (message != null && message.startsWith('APP_TRACE ')) {
+        original(message, wrapWidth: wrapWidth);
+      }
+    };
+  }
+
   static void debug(String message) {
     debugPrint(message);
   }

@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -219,9 +220,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     try {
       await _socialRepository.addComment(postId: post.postId, text: text);
       _removeLocalComment(post.postId, text);
-    } catch (_) {
+    } catch (e) {
       _removeLocalComment(post.postId, text);
-      _showSnack('Couldn\'t post your comment. Please try again.');
+      _showSnack(
+          e is FirebaseFunctionsException && e.code == 'resource-exhausted'
+              ? 'You\'re commenting very fast. Try again in a minute.'
+              : 'Couldn\'t post your comment. Please try again.');
     }
   }
 

@@ -444,24 +444,28 @@ async function seedPublicReview(uid, reviewId = "review_1", data = PUBLIC_REVIEW
   });
 }
 
-test("public review mirror is readable by unauthenticated clients", async () => {
+test("public review mirror is readable only after sign-in", async () => {
   const uid = "reviewed_listener";
   await seedPublicUser(uid);
   await seedPublicReview(uid);
 
-  const db = testEnv.unauthenticatedContext().firestore();
+  await assertFails(
+    testEnv.unauthenticatedContext().firestore()
+      .collection("public_users").doc(uid).collection("reviews").doc("review_1").get()
+  );
+  const db = testEnv.authenticatedContext("any_reader").firestore();
   await assertSucceeds(
     db.collection("public_users").doc(uid).collection("reviews").doc("review_1").get()
   );
 });
 
-test("public review mirror is listable by unauthenticated clients", async () => {
+test("public review mirror is listable after sign-in", async () => {
   const uid = "reviewed_listener_list";
   await seedPublicUser(uid);
   await seedPublicReview(uid, "review_1");
   await seedPublicReview(uid, "review_2");
 
-  const db = testEnv.unauthenticatedContext().firestore();
+  const db = testEnv.authenticatedContext("any_reader").firestore();
   await assertSucceeds(
     db.collection("public_users").doc(uid).collection("reviews").get()
   );
@@ -562,12 +566,16 @@ test("public review mirror rejects client deletes from every role", async () => 
   }
 });
 
-test("parent public_users doc keeps public read and denies client writes", async () => {
+test("public_users needs sign-in to read and denies client writes", async () => {
   const uid = "parent_public_user";
   await seedPublicUser(uid);
 
   const anon = testEnv.unauthenticatedContext().firestore();
-  await assertSucceeds(anon.collection("public_users").doc(uid).get());
+  await assertFails(anon.collection("public_users").doc(uid).get());
+  await assertSucceeds(
+    testEnv.authenticatedContext("any_reader").firestore()
+      .collection("public_users").doc(uid).get()
+  );
   await assertFails(
     anon.collection("public_users").doc(uid).update({ displayName: "nope" })
   );
@@ -631,4 +639,20 @@ test("a deleted account cannot be re-created with its old sign-in", async () => 
   await assertSucceeds(ok.collection("users").doc("new_user").set(baseUserDoc("new_user")));
   // Nobody can read or write the markers from the app.
   await assertFails(db.collection("deleted_accounts").doc("gone_user").get());
+});
+
+test("profile text has length limits and photos must be the person's own upload", async () => {
+  const uid = "limits_user";
+  await seedUser(uid);
+  const db = testEnv.authenticatedContext(uid).firestore();
+  const me = db.collection(USERS).doc(uid);
+  const own = `https://firebasestorage.googleapis.com/v0/b/friendify-ef682.firebasestorage.app/o/profile_photos%2F${uid}%2Fprofile.jpg?alt=media&token=abc`;
+  await assertSucceeds(me.update({ photoURL: own }));
+  await assertSucceeds(me.update({ photoURL: "" }));
+  await assertFails(me.update({ photoURL: "https://evil.example/track.gif" }));
+  await assertFails(me.update({ photoURL: own.replace(uid, "someone_else") }));
+  await assertSucceeds(me.update({ displayName: "Aarav Sharma", bio: "x".repeat(280) }));
+  await assertFails(me.update({ displayName: "x".repeat(61) }));
+  await assertFails(me.update({ bio: "x".repeat(301) }));
+  await assertFails(me.update({ city: "x".repeat(81) }));
 });

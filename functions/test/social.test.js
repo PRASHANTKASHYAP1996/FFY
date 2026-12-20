@@ -169,3 +169,19 @@ test("public review mirror cannot copy client-supplied extra fields", () => {
   // The comment is sanitized and length-capped rather than passed through raw.
   assert.ok(block.includes("slice("), "comment must be length-capped");
 });
+
+test("spam limit: comments stop after the per-minute cap and reset next minute", () => {
+  const { nextSocialRateState, SOCIAL_RATE_LIMITS } = require("../src/social");
+  const limits = SOCIAL_RATE_LIMITS.comment;
+  const t0 = 1_800_000_000_000;
+  let state = null;
+  for (let i = 0; i < limits.perMinute; i += 1) {
+    const next = nextSocialRateState(state, t0 + i, limits);
+    assert.equal(next.allowed, true);
+    state = next.state;
+  }
+  assert.equal(nextSocialRateState(state, t0 + 100, limits).allowed, false);
+  assert.equal(nextSocialRateState(state, t0 + 60_000, limits).allowed, true);
+  const hourFull = { minute: -1, minuteCount: 0, hour: Math.floor(t0 / 3600000), hourCount: limits.perHour };
+  assert.equal(nextSocialRateState(hourFull, t0, limits).allowed, false);
+});

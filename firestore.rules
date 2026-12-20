@@ -142,6 +142,21 @@ service cloud.firestore {
         );
     }
 
+    // Empty, or this person's own photo in Friendify storage (no outside
+    // links, which could track who views the profile).
+    function validPhotoUrl(value, userId) {
+      return value is string
+        && value.size() <= 600
+        && (value == ""
+          || value.matches("^https://firebasestorage[.]googleapis[.]com/v0/b/friendify-ef682[.]firebasestorage[.]app/o/profile_photos%2F" + userId + "%2F[^/]*$"));
+    }
+
+    function validAffectedPhotoUrl(userId) {
+      return !affects("photoURL") ||
+        ("photoURL" in request.resource.data
+          && validPhotoUrl(request.resource.data.photoURL, userId));
+    }
+
     function validAffectedShortString(fieldName, maxLen) {
       return !affects(fieldName) ||
         (
@@ -225,6 +240,7 @@ service cloud.firestore {
         && request.resource.data.uid == userId
         && request.resource.data.email is string
         && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 60
         && request.resource.data.credits is int
         // Starting balance: 0, or the temporary 200 testing balance. Nothing
         // else can be self-assigned. Remove 200 when testing credit ends.
@@ -236,12 +252,17 @@ service cloud.firestore {
         && request.resource.data.earningsCredits == 0
         && request.resource.data.platformRevenueCredits is int
         && request.resource.data.platformRevenueCredits == 0
-        && request.resource.data.photoURL is string
+        && validPhotoUrl(request.resource.data.photoURL, userId)
         && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 300
         && request.resource.data.gender is string
+        && request.resource.data.gender.size() <= 30
         && request.resource.data.city is string
+        && request.resource.data.city.size() <= 80
         && request.resource.data.state is string
+        && request.resource.data.state.size() <= 80
         && request.resource.data.country is string
+        && request.resource.data.country.size() <= 80
         && request.resource.data.topics is list
         && request.resource.data.languages is list
         && request.resource.data.isListener is bool
@@ -301,13 +322,13 @@ service cloud.firestore {
           "favoriteListeners",
           "callAvailability"
         ])
-        && validAffectedOptionalString("displayName")
-        && validAffectedOptionalString("photoURL")
-        && validAffectedOptionalString("bio")
-        && validAffectedOptionalString("gender")
-        && validAffectedOptionalString("city")
-        && validAffectedOptionalString("state")
-        && validAffectedOptionalString("country")
+        && validAffectedShortString("displayName", 60)
+        && validAffectedPhotoUrl(uid())
+        && validAffectedShortString("bio", 300)
+        && validAffectedShortString("gender", 30)
+        && validAffectedShortString("city", 80)
+        && validAffectedShortString("state", 80)
+        && validAffectedShortString("country", 80)
         && validAffectedBirthDate("birthDate")
         && validAffectedShortString("zodiac", 20)
         && validAffectedShortString("occupation", 40)
@@ -622,31 +643,31 @@ service cloud.firestore {
     }
 
     match /public_users/{userId} {
-      allow read: if true;
+      allow read: if signedIn();
       allow create, update: if false;
       allow delete: if false;
 
       // Anonymized review mirror (stars + comment + date, no reviewer identity).
       // Written server-side by aggregateReviewToUser_v2.
       match /reviews/{reviewId} {
-        allow read: if true;
+        allow read: if signedIn();
         allow create, update, delete: if false;
       }
     }
 
     match /social_posts/{postId} {
-      allow read: if true;
+      allow read: if signedIn();
       allow create: if false;
       allow update: if false;
       allow delete: if false;
 
       match /likes/{likeUserId} {
-        allow read: if true;
+        allow read: if signedIn();
         allow create, update, delete: if false;
       }
 
       match /comments/{commentId} {
-        allow read: if true;
+        allow read: if signedIn();
         allow create, update, delete: if false;
       }
 

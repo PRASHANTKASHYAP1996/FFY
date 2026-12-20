@@ -2124,13 +2124,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             Future<void> pickImage() async {
               if (uploading) return;
-              final picked = await ImagePicker().pickImage(
-                source: ImageSource.gallery,
-                imageQuality: 84,
-                maxWidth: 1800,
-                maxHeight: 1800,
-              );
-              if (picked == null) return;
+              final XFile? picked;
+              try {
+                picked = await ImagePicker().pickImage(
+                  source: ImageSource.gallery,
+                  imageQuality: 84,
+                  maxWidth: 1800,
+                  maxHeight: 1800,
+                );
+              } catch (_) {
+                _showSnack('Couldn\'t open your photos. Check the app\'s '
+                    'photo permission.');
+                return;
+              }
+              // The sheet may have been closed while the gallery was open.
+              if (picked == null || !sheetContext.mounted) return;
               setSheetState(() => pickedImage = picked);
             }
 
@@ -2161,10 +2169,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (!mounted || !sheetContext.mounted) return;
                 setSheetState(() => uploading = false);
                 _showSnack(e.message);
-              } catch (_) {
+              } catch (e) {
                 if (!mounted || !sheetContext.mounted) return;
                 setSheetState(() => uploading = false);
-                _showSnack('Could not upload post. Try again.');
+                _showSnack(e is FirebaseFunctionsException &&
+                        e.code == 'resource-exhausted'
+                    ? 'You\'re posting very fast. Try again in a minute.'
+                    : 'Could not upload post. Try again.');
               }
             }
 

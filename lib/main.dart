@@ -414,6 +414,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppLog.limitReleaseLogs();
 
   AppLog.trace('startup.critical_init_begin', area: 'startup');
   debugPrint('startup.critical_init_begin');

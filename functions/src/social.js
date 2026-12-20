@@ -297,6 +297,52 @@ function socialNotificationDoc({
   };
 }
 
+// Spam limits per person. Generous for real use, but stops scripts from
+// flooding posts with comments, shares or new posts.
+const SOCIAL_RATE_LIMITS = {
+  post: { perMinute: 3, perHour: 20 },
+  comment: { perMinute: 10, perHour: 120 },
+  share: { perMinute: 10, perHour: 60 },
+};
+
+// Pure: given the saved counters and the time, says whether one more action
+// is allowed and what to save.
+function nextSocialRateState(prev, nowMs, limits) {
+  const minute = Math.floor(nowMs / 60000);
+  const hour = Math.floor(nowMs / 3600000);
+  const p = prev || {};
+  const minuteCount = p.minute === minute ? Number(p.minuteCount || 0) : 0;
+  const hourCount = p.hour === hour ? Number(p.hourCount || 0) : 0;
+  if (minuteCount >= limits.perMinute || hourCount >= limits.perHour) {
+    return { allowed: false, state: p };
+  }
+  return {
+    allowed: true,
+    state: {
+      minute,
+      minuteCount: minuteCount + 1,
+      hour,
+      hourCount: hourCount + 1,
+      updatedAtMs: nowMs,
+    },
+  };
+}
+
+async function enforceSocialRateLimit(uid, action) {
+  const limits = SOCIAL_RATE_LIMITS[action];
+  const ref = admin.firestore()
+    .collection("rate_limits").doc(`social_${action}_${uid}`);
+  await admin.firestore().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const next = nextSocialRateState(
+      snap.exists ? snap.data() : null, Date.now(), limits);
+    if (!next.allowed) {
+      throw new functions.https.HttpsError("resource-exhausted", "slow_down");
+    }
+    tx.set(ref, next.state);
+  });
+}
+
 async function assertPostExists(tx, postRef) {
   const postSnap = await tx.get(postRef);
   if (!postSnap.exists) {
@@ -310,6 +356,7 @@ const createSocialPost_v1 = functions.region(REGION).https.onCall(
     assertCallableAppCheck(context, "createSocialPost_v1");
     const uid = requireUid(context);
     const draft = requireCreatePostDraft(data, uid);
+    await enforceSocialRateLimit(uid, "post");
     const postRef = postRefFor(draft.postId);
     const owner = await profileFor(uid);
     const now = Date.now();
@@ -518,6 +565,7 @@ const shareSocialPost_v1 = functions.region(REGION).https.onCall(
     assertCallableAppCheck(context, "shareSocialPost_v1");
     const uid = requireUid(context);
     const postId = requirePostId(data);
+    await enforceSocialRateLimit(uid, "share");
     const postRef = postRefFor(postId);
     const shareRef = postRef.collection(SOCIAL_SHARES).doc();
     const actor = await profileFor(uid);
@@ -561,6 +609,7 @@ const addSocialPostComment_v1 = functions.region(REGION).https.onCall(
     const uid = requireUid(context);
     const postId = requirePostId(data);
     const text = requireCommentText(data);
+    await enforceSocialRateLimit(uid, "comment");
     const postRef = postRefFor(postId);
     const commentRef = postRef.collection(SOCIAL_COMMENTS).doc();
     const commenter = await commenterProfileFor(uid);
@@ -823,6 +872,8 @@ const reportSocialPostComment_v1 = functions.region(REGION).https.onCall(
 
 module.exports = {
   createSocialPost_v1,
+  nextSocialRateState,
+  SOCIAL_RATE_LIMITS,
   likeSocialPost_v1,
   saveSocialPost_v1,
   unsaveSocialPost_v1,
