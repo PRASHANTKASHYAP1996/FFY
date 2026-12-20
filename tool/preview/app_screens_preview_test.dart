@@ -42,6 +42,10 @@ void main() {
     previewErrors = Platform.environment['PREVIEW_ERRORS'] == '1';
     previewLoading = Platform.environment['PREVIEW_LOADING'] == '1';
     if (Platform.environment['PREVIEW_LONG'] == '1') applyLongContent();
+    // Store screenshots use a neutral sample name.
+    if (Platform.environment['PREVIEW_STORE'] == '1') {
+      sampleMe = sampleMe.copyWith(displayName: 'Aarav', city: 'Pune');
+    }
     previewNetworkPhoto =
         await File('tool/preview/sample_photo.png').readAsBytes();
     // Plugins have no native side in a test run; answer their calls with null.
