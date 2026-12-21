@@ -39,6 +39,12 @@ object NativeCallNotificationHelper {
     private val INCOMING_VIBRATION_PATTERN = longArrayOf(0L, 450L, 250L, 450L, 250L, 700L)
     private val MISSED_VIBRATION_PATTERN = longArrayOf(0L, 220L, 160L, 220L)
 
+    // Names from recent call alerts, so the app can show who is calling the
+    // moment the call is answered.
+    private val callerNames = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun callerNameFor(callId: String): String = callerNames[callId.trim()].orEmpty()
+
     fun parseIncoming(data: Map<String, String>): NativeIncomingCallData? {
         val callId = data["callId"]?.trim().orEmpty()
         if (callId.isEmpty()) return null
@@ -46,6 +52,9 @@ object NativeCallNotificationHelper {
         val callerName = data["callerName"]?.trim().orEmpty().ifEmpty {
             "Friendify caller"
         }
+
+        if (callerNames.size > 20) callerNames.clear()
+        callerNames[callId] = callerName
 
         return NativeIncomingCallData(
             callId = callId,

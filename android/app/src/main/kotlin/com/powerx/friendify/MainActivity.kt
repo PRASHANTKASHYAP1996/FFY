@@ -188,6 +188,7 @@ class MainActivity : FlutterActivity() {
             pendingActions[key] = hashMapOf(
                 "action" to action,
                 EXTRA_CALL_ID to callId,
+                EXTRA_CALLER_NAME to NativeCallNotificationHelper.callerNameFor(callId),
                 EXTRA_SOURCE to source,
                 KEY_STORED_AT_MS to System.currentTimeMillis().toString()
             )
@@ -293,6 +294,7 @@ class MainActivity : FlutterActivity() {
                     pendingActions[key] = hashMapOf(
                         "action" to action,
                         EXTRA_CALL_ID to callId,
+                        EXTRA_CALLER_NAME to item.optString(EXTRA_CALLER_NAME).trim(),
                         EXTRA_SOURCE to source,
                         KEY_STORED_AT_MS to storedAtMs.toString()
                     )
@@ -312,6 +314,7 @@ class MainActivity : FlutterActivity() {
                 actions.put(JSONObject().apply {
                     put("action", action["action"].orEmpty())
                     put(EXTRA_CALL_ID, action[EXTRA_CALL_ID].orEmpty())
+                    put(EXTRA_CALLER_NAME, action[EXTRA_CALLER_NAME].orEmpty())
                     put(EXTRA_SOURCE, action[EXTRA_SOURCE].orEmpty())
                     put(KEY_STORED_AT_MS, action[KEY_STORED_AT_MS].orEmpty())
                 })

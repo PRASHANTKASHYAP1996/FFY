@@ -16,6 +16,7 @@ import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/constants/ui_copy.dart';
 import '../repositories/call_repository.dart';
+import '../screens/call_connecting_screen.dart';
 import '../screens/voice_call_screen.dart';
 import 'app_log.dart';
 import 'call_latency_tracker.dart';
@@ -60,6 +61,11 @@ class CallManager {
   final Set<String> _incomingUiOpsInProgress = <String>{};
   final Set<String> _acceptOpsInProgress = <String>{};
   final Set<String> _nativeActionKeys = <String>{};
+
+  // The "Connecting…" screen between tapping Answer and the call screen.
+  Route<void>? _connectingRoute;
+  String _connectingCallId = '';
+  final Set<String> _endedWhileConnecting = <String>{};
 
   String _voiceScreenOpeningCallId = '';
   String _voiceScreenVisibleCallId = '';
@@ -155,7 +161,10 @@ class CallManager {
 
     switch (actionName) {
       case 'answer_call':
-        await handleAcceptFromCallkit(callId);
+        await handleAcceptFromCallkit(
+          callId,
+          callerName: _asString(action['callerName']),
+        );
         break;
       case 'reject_call':
         await handleDeclineFromCallkit(
@@ -893,7 +902,120 @@ class CallManager {
     return state == AppLifecycleState.resumed;
   }
 
-  Future<void> handleAcceptFromCallkit(String callId) async {
+  bool get _connectingScreenUp => _connectingRoute?.isActive ?? false;
+
+  void _showConnecting(String callId, String callerName) {
+    if (_connectingScreenUp) return;
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null || !nav.mounted) return;
+
+    final name = ValueNotifier<String>(callerName.trim());
+    _connectingCallId = callId;
+    final route = PageRouteBuilder<void>(
+      settings: const RouteSettings(name: CallConnectingScreen.routeName),
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (_, __, ___) => CallConnectingScreen(
+        callerName: name,
+        onEnd: () => _endWhileConnecting(callId),
+      ),
+      transitionsBuilder: (_, animation, __, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+    _connectingRoute = route;
+    unawaited(nav.push<void>(route));
+    if (callerName.trim().isEmpty) unawaited(_loadConnectingName(callId, name));
+  }
+
+  /// Only needed when the call alert didn't bring the caller's name along.
+  Future<void> _loadConnectingName(
+    String callId,
+    ValueNotifier<String> name,
+  ) async {
+    try {
+      if ((await _waitForSignedInUid()).isEmpty) return;
+      final snap = await FirebaseFirestore.instance
+          .collection('calls')
+          .doc(callId)
+          .get();
+      name.value = _asString(snap.data()?[FirestorePaths.fieldCallerName]);
+    } catch (_) {
+      // The screen simply keeps its general title.
+    }
+  }
+
+  void _hideConnecting() {
+    final route = _connectingRoute;
+    _connectingRoute = null;
+    _connectingCallId = '';
+    if (route == null || !route.isActive) return;
+    final nav = route.navigator;
+    if (nav == null) return;
+    if (route.isCurrent) {
+      nav.pop();
+    } else {
+      nav.removeRoute(route);
+    }
+  }
+
+  void _endWhileConnecting(String callId) {
+    if (!_endedWhileConnecting.add(callId)) return;
+    CallLatencyTracker.trace(
+      'call.connecting_end_tap',
+      callId: callId,
+      actorRole: 'callee',
+    );
+    // The answer may still be on its way to the server, so the accept flow
+    // does the hang-up once it knows where the call stands.
+    _hideConnecting();
+  }
+
+  /// Closes the connecting screen when the call never opened, and says why.
+  Future<void> _finishFailedConnect(String callId) async {
+    if (!_connectingScreenUp || _connectingCallId != callId) return;
+    if (_callSession.active) {
+      // The call is live and another screen already took over.
+      _hideConnecting();
+      return;
+    }
+    final sessionStatus = _callSession.status;
+    var ended = false;
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('calls')
+          .doc(callId)
+          .get()
+          .timeout(const Duration(seconds: 2));
+      final status = _asString(snap.data()?[FirestorePaths.fieldStatus]);
+      ended = !snap.exists || status == 'ended' || status == 'rejected';
+    } catch (_) {
+      // Fall through to the general message.
+    }
+    // End call may have been tapped during that check.
+    if (!_connectingScreenUp || _connectingCallId != callId) return;
+    _hideConnecting();
+    showAppToast(
+      null,
+      connectFailureMessage(callEnded: ended, sessionStatus: sessionStatus),
+    );
+  }
+
+  @visibleForTesting
+  static String connectFailureMessage({
+    required bool callEnded,
+    required String sessionStatus,
+  }) {
+    if (callEnded) return 'This call has ended.';
+    if (sessionStatus.toLowerCase().contains('microphone')) {
+      return 'Allow the microphone to take calls.';
+    }
+    return 'Call could not connect. Please try again.';
+  }
+
+  Future<void> handleAcceptFromCallkit(
+    String callId, {
+    String callerName = '',
+  }) async {
     final safeCallId = callId.trim();
     if (safeCallId.isEmpty) return;
     if (_acceptOpsInProgress.contains(safeCallId)) return;
@@ -912,9 +1034,12 @@ class CallManager {
     );
     _cancelPendingShow(safeCallId);
     _markIncomingState(safeCallId, _stateAccepting);
+    _endedWhileConnecting.remove(safeCallId);
+    if (!_callSession.active) _showConnecting(safeCallId, callerName);
 
     try {
       if (AgoraClientConfig.resolvedAppId.isEmpty) {
+        _hideConnecting();
         showAppToast(null, UiCopy.callSetupNotReady);
         if (kDebugMode) {
           debugPrint(AgoraClientConfig.developerRunCommandMessage);
@@ -956,6 +1081,17 @@ class CallManager {
         return;
       }
 
+      if (_endedWhileConnecting.contains(safeCallId)) {
+        _markIncomingState(safeCallId, _stateEnded);
+        await _callRepository.requestEndById(
+          callId: safeCallId,
+          seconds: 0,
+          reason: FirestorePaths.reasonUserEnd,
+        );
+        await clearIncomingUi(safeCallId);
+        return;
+      }
+
       _markRecentlyAccepted(safeCallId);
       unawaited(_cleanupOtherRingingCalls(
         acceptedCallId: safeCallId,
@@ -980,14 +1116,25 @@ class CallManager {
       final networkFailure = failureReason == 'service_unavailable' ||
           failureReason == 'deadline_exceeded' ||
           failureReason == 'timeout';
-      showAppToast(
-          null,
-          networkFailure
-              ? 'No internet connection. Check your network and try again.'
-              : 'Call could not connect. Please try again.');
+      final alreadyEnded = e is FirebaseFunctionsException &&
+          (e.code == 'not-found' ||
+              e.message == 'Only ringing calls can be accepted');
+      _hideConnecting();
+      if (!_endedWhileConnecting.contains(safeCallId)) {
+        showAppToast(
+            null,
+            networkFailure
+                ? 'No internet connection. Check your network and try again.'
+                : connectFailureMessage(
+                    callEnded: alreadyEnded,
+                    sessionStatus: '',
+                  ));
+      }
       _markIncomingState(safeCallId, _stateEnded);
       await clearIncomingUi(safeCallId);
     } finally {
+      await _finishFailedConnect(safeCallId);
+      _endedWhileConnecting.remove(safeCallId);
       _acceptOpsInProgress.remove(safeCallId);
     }
   }
@@ -1273,12 +1420,21 @@ class CallManager {
         extra: <String, Object?>{'source': source},
       );
 
-      final routeFuture = nav.push<void>(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: VoiceCallScreen.routeName),
-          builder: (_) => const VoiceCallScreen(),
-        ),
+      final voiceRoute = MaterialPageRoute<void>(
+        settings: const RouteSettings(name: VoiceCallScreen.routeName),
+        builder: (_) => const VoiceCallScreen(),
       );
+      final connecting = _connectingRoute;
+      final Future<void> routeFuture;
+      if (connecting != null && connecting.isActive) {
+        // Swap in place, so "Connecting…" simply becomes the live call.
+        _connectingRoute = null;
+        _connectingCallId = '';
+        routeFuture = voiceRoute.popped;
+        nav.replace<void>(oldRoute: connecting, newRoute: voiceRoute);
+      } else {
+        routeFuture = nav.push<void>(voiceRoute);
+      }
       CallLatencyTracker.trace(
         'call.active_call_reopen_push_success',
         callId: safeCallId,
@@ -1352,6 +1508,16 @@ class CallManager {
     await _openActiveVoiceScreen(callId: callId, source: source);
   }
 
+  Future<bool> _hangUpIfEndedWhileConnecting(String callId) async {
+    if (!_endedWhileConnecting.contains(callId)) return false;
+    _markIncomingState(callId, _stateEnded);
+    if (_callSession.active && _callSession.callDocRef?.id == callId) {
+      await _callSession.endCall(reason: FirestorePaths.reasonUserEnd);
+    }
+    await clearIncomingUi(callId);
+    return true;
+  }
+
   Future<void> openAcceptedCall(
     String callId, {
     String initialChannelId = '',
@@ -1394,6 +1560,8 @@ class CallManager {
         } else {
           await _callSession.syncWithServer();
         }
+
+        if (await _hangUpIfEndedWhileConnecting(safeCallId)) return;
 
         if (_callSession.active) {
           await clearIncomingUi(safeCallId);
@@ -1444,6 +1612,8 @@ class CallManager {
           } else {
             await _callSession.syncWithServer();
           }
+
+          if (await _hangUpIfEndedWhileConnecting(safeCallId)) return;
 
           if (!_callSession.active) {
             _markIncomingState(safeCallId, _stateEnded);

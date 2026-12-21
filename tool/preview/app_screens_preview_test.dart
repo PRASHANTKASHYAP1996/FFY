@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:friendify/screens/call_connecting_screen.dart';
 import 'package:friendify/screens/call_history_screen.dart';
 import 'package:friendify/screens/caller_waiting_screen.dart';
 import 'package:friendify/screens/chat_conversation_screen.dart';
@@ -320,6 +321,13 @@ void main() {
       final ctx = tester.element(find.byType(RedesignShell));
       showFullScreenCallSheet(ctx);
     },
+  );
+  screen(
+    'call_connecting',
+    () => CallConnectingScreen(
+      callerName: ValueNotifier<String>('Ladki Hu'),
+      onEnd: () {},
+    ),
   );
   screen('voice_call', () {
     // Swap in a fixed connected call for this screen only.
