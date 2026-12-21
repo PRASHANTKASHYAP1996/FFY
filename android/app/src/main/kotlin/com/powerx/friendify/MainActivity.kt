@@ -79,6 +79,11 @@ class MainActivity : FlutterActivity() {
                     result.success(false)
                 }
             }
+            "refreshOngoingCall" -> {
+                val args = mapFrom(call.arguments)
+                val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
+                result.success(NativeCallNotificationHelper.refreshOngoingCallActive(this, callId))
+            }
             "stopOngoingCallNotification" -> {
                 val args = mapFrom(call.arguments)
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()

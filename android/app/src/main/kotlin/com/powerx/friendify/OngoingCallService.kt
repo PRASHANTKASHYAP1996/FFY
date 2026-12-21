@@ -5,10 +5,26 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.util.Log
 
 class OngoingCallService : Service() {
+    private val staleCheckHandler = Handler(Looper.getMainLooper())
+    private val staleCheck = object : Runnable {
+        override fun run() {
+            // The app stopped confirming the call, so it no longer runs one.
+            if (NativeCallNotificationHelper.activeOngoingCallId(this@OngoingCallService).isEmpty()) {
+                Log.d(TAG, "native_call.ongoing_stale_stopped")
+                stopForegroundCompat()
+                stopSelf()
+                return
+            }
+            staleCheckHandler.postDelayed(this, STALE_CHECK_MS)
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action.orEmpty()
         val callId = intent?.getStringExtra(MainActivity.EXTRA_CALL_ID)?.trim().orEmpty()
@@ -41,6 +57,8 @@ class OngoingCallService : Service() {
 
             NativeCallNotificationHelper.markOngoingCallActive(this, callId)
             NativeCallNotificationHelper.cancelIncomingCall(this, callId)
+            staleCheckHandler.removeCallbacks(staleCheck)
+            staleCheckHandler.postDelayed(staleCheck, STALE_CHECK_MS)
             Log.d(TAG, "native_call.ongoing_started callIdShort=${shortId(callId)}")
             return START_STICKY
         } catch (error: Throwable) {
@@ -56,6 +74,7 @@ class OngoingCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        staleCheckHandler.removeCallbacks(staleCheck)
         super.onDestroy()
         Log.d(TAG, "native_call.ongoing_stopped")
     }
@@ -80,6 +99,7 @@ class OngoingCallService : Service() {
         private const val ACTION_START = "com.powerx.friendify.ACTION_START_ONGOING_CALL"
         private const val ACTION_STOP = "com.powerx.friendify.ACTION_STOP_ONGOING_CALL"
         private const val EXTRA_DISPLAY_NAME = "displayName"
+        private const val STALE_CHECK_MS = 30_000L
 
         fun start(context: Context, callId: String, displayName: String): Boolean {
             val safeCallId = callId.trim()

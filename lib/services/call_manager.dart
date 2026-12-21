@@ -71,6 +71,9 @@ class CallManager {
   String _voiceScreenVisibleCallId = '';
   String _nativeOngoingCallId = '';
   String _nativeOngoingState = '';
+  // Tells the phone every 20 s that the call is still running. If this stops,
+  // the phone drops its "busy" mark after 90 s so new calls can ring.
+  Timer? _nativeOngoingHeartbeat;
   bool _nativeBridgeStarted = false;
   bool _nativeOngoingSyncScheduled = false;
   bool _nativeOngoingStartupCleanupDone = false;
@@ -245,6 +248,8 @@ class CallManager {
             state == CallState.reconnecting);
 
     if (!shouldShow) {
+      _nativeOngoingHeartbeat?.cancel();
+      _nativeOngoingHeartbeat = null;
       if (_nativeOngoingCallId.isNotEmpty) {
         await _stopNativeOngoingNotification(_nativeOngoingCallId);
         _nativeOngoingCallId = '';
@@ -275,6 +280,10 @@ class CallManager {
       if (started != true) return;
       _nativeOngoingCallId = callId;
       _nativeOngoingState = nextState;
+      _nativeOngoingHeartbeat ??= Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => _refreshNativeOngoing(),
+      );
       CallLatencyTracker.trace(
         'native_call.ongoing_started',
         callId: callId,
@@ -286,6 +295,22 @@ class CallManager {
         'Native ongoing notification start failed for '
         '${AppLog.safeId(callId)}: ${e.runtimeType}',
       );
+    }
+  }
+
+  Future<void> _refreshNativeOngoing() async {
+    final callId = _nativeOngoingCallId;
+    if (callId.isEmpty || _callSession.callDocRef?.id.trim() != callId) {
+      _scheduleNativeOngoingSync();
+      return;
+    }
+    try {
+      await _nativeBridgeChannel.invokeMethod<bool>(
+        'refreshOngoingCall',
+        <String, Object?>{'callId': callId},
+      );
+    } catch (_) {
+      // The next refresh tries again.
     }
   }
 

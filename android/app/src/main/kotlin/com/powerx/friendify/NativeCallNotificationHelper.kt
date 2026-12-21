@@ -36,7 +36,10 @@ object NativeCallNotificationHelper {
     private const val CALL_STATE_PREFS = "friendify_native_call_state"
     private const val KEY_ACTIVE_CALL_ID = "activeCallId"
     private const val KEY_ACTIVE_CALL_UPDATED_AT_MS = "activeCallUpdatedAtMs"
-    private const val ACTIVE_CALL_GUARD_WINDOW_MS = 2L * 60L * 60L * 1000L
+    // The app refreshes this every 20 seconds while a call is really running.
+    // If the refresh stops (the app lost track of the call), the phone stops
+    // counting itself as busy after this long, so new calls ring again.
+    private const val ACTIVE_CALL_GUARD_WINDOW_MS = 90L * 1000L
     private val INCOMING_VIBRATION_PATTERN = longArrayOf(0L, 450L, 250L, 450L, 250L, 700L)
     private val MISSED_VIBRATION_PATTERN = longArrayOf(0L, 220L, 160L, 220L)
 
@@ -261,6 +264,21 @@ object NativeCallNotificationHelper {
             .putString(KEY_ACTIVE_CALL_ID, safeCallId)
             .putLong(KEY_ACTIVE_CALL_UPDATED_AT_MS, System.currentTimeMillis())
             .apply()
+    }
+
+    fun refreshOngoingCallActive(context: Context, callId: String): Boolean {
+        val safeCallId = callId.trim()
+        if (safeCallId.isEmpty()) return false
+        val prefs = context.applicationContext.getSharedPreferences(
+            CALL_STATE_PREFS,
+            Context.MODE_PRIVATE
+        )
+        val activeCallId = prefs.getString(KEY_ACTIVE_CALL_ID, "")?.trim().orEmpty()
+        if (activeCallId != safeCallId) return false
+        prefs.edit()
+            .putLong(KEY_ACTIVE_CALL_UPDATED_AT_MS, System.currentTimeMillis())
+            .apply()
+        return true
     }
 
     fun clearOngoingCallActive(context: Context, callId: String) {
