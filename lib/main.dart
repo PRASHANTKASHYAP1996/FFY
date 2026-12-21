@@ -23,6 +23,7 @@ import 'services/call_latency_tracker.dart';
 import 'services/call_session_manager.dart';
 import 'services/notification_channels.dart';
 import 'services/notifications_service.dart';
+import 'services/presence_service.dart';
 
 final Map<String, DateTime> _bgHandledEvents = <String, DateTime>{};
 bool _backgroundHandlerRegistered = false;
@@ -438,6 +439,7 @@ Future<void> main() async {
   AppLog.trace('startup.critical_init_success', area: 'startup');
   debugPrint('startup.critical_init_success');
   DeviceRegistration.start();
+  PresenceService.start();
   runApp(const FriendifyBootstrapApp());
 }
 

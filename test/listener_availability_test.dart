@@ -20,6 +20,24 @@ void main() {
     expect(result.isOnline, isTrue);
   });
 
+  test('stays callable for 12 hours after the app was last open', () {
+    final now = DateTime(2026, 4, 21, 12, 0, 0);
+    ListenerAvailabilityResult at(Duration ago) =>
+        ListenerAvailabilityResolver.resolve(
+          isAvailable: true,
+          isOnCall: false,
+          activeCallId: '',
+          lastSeen: now.subtract(ago),
+          now: now,
+        );
+
+    expect(at(const Duration(minutes: 11)).canCallNow, isTrue);
+    expect(at(const Duration(hours: 12)).canCallNow, isTrue);
+    final late = at(const Duration(hours: 12, minutes: 1));
+    expect(late.canCallNow, isFalse);
+    expect(late.label, 'Last seen today');
+  });
+
   test('busy lock wins over availability and shows on another call', () {
     final now = DateTime(2026, 4, 21, 12, 0, 0);
 

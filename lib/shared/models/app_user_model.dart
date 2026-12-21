@@ -1,3 +1,5 @@
+import '../listener_availability.dart';
+
 class AppUserModel {
   final String uid;
   final String email;
@@ -303,6 +305,14 @@ class AppUserModel {
   }
 
   bool get hasActiveCall => isOnCall;
+
+  /// The one rule for every "online" label, dot and call button.
+  bool get canTakeCallsNow => ListenerAvailabilityResolver.resolve(
+        isAvailable: isAvailable,
+        isOnCall: isOnCall,
+        activeCallId: activeCallId,
+        lastSeen: lastSeen,
+      ).canCallNow;
 
   bool get hasCallReference => activeCallId.trim().isNotEmpty;
 

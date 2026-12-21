@@ -611,6 +611,16 @@ class FirestoreService {
     );
   }
 
+  /// Marks me as recently active. An update (not a merge-set), so it can never
+  /// create a half-made profile before sign-up finishes.
+  static Future<void> touchLastSeen() async {
+    final ref = safeMeRefOrNull();
+    if (ref == null) return;
+    await ref.update({
+      FirestorePaths.fieldLastSeen: FieldValue.serverTimestamp(),
+    });
+  }
+
   static Future<void> setOnlyChatMode(bool enabled) async {
     final ref = safeMeRefOrNull();
     final uid = safeUidOrNull();

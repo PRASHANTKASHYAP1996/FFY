@@ -677,7 +677,7 @@ class _ListenerCard extends StatelessWidget {
   final VoidCallback? onToggleFollow;
   final bool followBusy;
 
-  bool get _online => user.isAvailable && !user.isOnCall;
+  bool get _online => user.canTakeCallsNow;
 
   Widget _followButton() {
     const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
@@ -1407,7 +1407,7 @@ class _ChatsPageState extends State<_ChatsPage> {
         final other = snap.data;
         final name = other?.safeDisplayName ?? 'Someone';
         final hasUnread = unread > 0;
-        final online = other?.isAvailable == true && other?.isOnCall == false;
+        final online = other?.canTakeCallsNow == true;
         final rawAt = s['lastMessageAtMs'] ?? s['updatedAtMs'];
         final when = rawAt is num ? RelativeTime.format(rawAt.toInt()) : '';
         return InkWell(
@@ -1786,8 +1786,7 @@ class _CallPageState extends State<_CallPage> {
         .where((u) =>
             u.uid != me?.uid &&
             following.contains(u.uid) &&
-            u.isAvailable &&
-            !u.isOnCall)
+            u.canTakeCallsNow)
         .toList(growable: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2602,7 +2601,7 @@ class _FeedPageState extends State<_FeedPage> {
                     photoUrl: u?.photoURL,
                     initials: _initialsFromName(nm),
                     onTap: () => _openProfile(uid),
-                    online: u?.isAvailable == true && u?.isOnCall == false,
+                    online: u?.canTakeCallsNow == true,
                   );
                 },
               ),

@@ -37,7 +37,9 @@ class ListenerAvailabilityResult {
 class ListenerAvailabilityResolver {
   ListenerAvailabilityResolver._();
 
-  static const Duration onlineWindow = Duration(minutes: 10);
+  /// With "Receiving calls" on, a listener stays callable this long after the
+  /// app was last open, because calls still ring through a notification.
+  static const Duration onlineWindow = Duration(hours: 12);
 
   static ListenerAvailabilityResult resolve({
     required bool isAvailable,

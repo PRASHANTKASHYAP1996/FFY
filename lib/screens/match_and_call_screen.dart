@@ -960,7 +960,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
   List<AppUserModel> _topListeners(List<AppUserModel> users) {
     final out = users
         .where(
-          (u) => u.isAvailable && u.ratingAvg >= 4.0 && u.ratingCount >= 5,
+          (u) => u.canTakeCallsNow && u.ratingAvg >= 4.0 && u.ratingCount >= 5,
         )
         .toList(growable: false);
 

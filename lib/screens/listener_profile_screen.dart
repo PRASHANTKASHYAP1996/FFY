@@ -1379,12 +1379,12 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
                           ProfilePill(
                             color: user.isOnCall
                                 ? AppPalette.star
-                                : user.isAvailable
+                                : user.canTakeCallsNow
                                     ? AppPalette.online
                                     : AppPalette.textMuted,
                             text: user.isOnCall
                                 ? 'On a call'
-                                : user.isAvailable
+                                : user.canTakeCallsNow
                                     ? 'Available now'
                                     : 'Offline',
                           ),
