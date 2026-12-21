@@ -113,6 +113,9 @@ exports.verifyTopupSandbox_v1 = verifyTopupSandbox_v1;
 exports.failTopupOrder_v1 = failTopupOrder_v1;
 exports.createRazorpayOrder_v1 = createRazorpayOrder_v1;
 exports.verifyRazorpayPayment_v1 = verifyRazorpayPayment_v1;
+exports.verifyPlayPurchase_v1 =
+  require("./src/play_billing").verifyPlayPurchase_v1;
+exports.registerDevice_v1 = require("./src/devices").registerDevice_v1;
 exports.requestWithdrawal_v1 = requestWithdrawal_v1;
 exports.createWithdrawalRequest_v1 = requestWithdrawal_v1;
 exports.cancelMyWithdrawal_v1 = cancelMyWithdrawal_v1;

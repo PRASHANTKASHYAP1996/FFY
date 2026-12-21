@@ -199,7 +199,7 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Estimated maximum ${formatWalletAmount(_estMax)}',
+                          'Up to ${formatWalletAmount(_estMax)} for $_minutes min',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -208,8 +208,8 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '$_minutes min × ₹$_rate/min · you only pay for the '
-                          'time used, and can end anytime.\n'
+                          'Under 1 minute is free. After that only full '
+                          'minutes count: 1:00 to 1:59 is ₹$_rate.\n'
                           'Your balance: ${formatWalletAmount(widget.me.usableCredits)}',
                           style: const TextStyle(
                             fontSize: 13,

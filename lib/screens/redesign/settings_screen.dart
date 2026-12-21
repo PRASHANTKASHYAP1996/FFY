@@ -17,6 +17,7 @@ import '../wallet_details_screen.dart';
 import 'about_screen.dart';
 import 'blocked_users_screen.dart';
 import 'saved_listeners_screen.dart';
+import '../../shared/earnings_hold.dart';
 import '../../shared/app_toast.dart';
 import '../../shared/safe_sign_out.dart';
 
@@ -269,7 +270,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           icon: Icons.phone_in_talk_rounded,
           title: 'Receive calls',
           sub: receiving
-              ? 'On. People can call you, you earn ₹$rate/min'
+              ? 'On. Callers pay ₹$rate/min, you earn '
+                  '₹${listenerEarningPerMinute(rate)}/min'
               : 'Off. No incoming calls. You can still call and chat',
           value: receiving,
           onChanged: (v) => _setReceiveCalls(v, me),

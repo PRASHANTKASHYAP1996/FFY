@@ -39,6 +39,11 @@ param(
 
     # Razorpay top-up stays OFF unless explicitly requested.
     [switch]$EnableRazorpayTopup,
+    # Closed-test builds: new accounts start with the Rs 200 testing balance.
+    # Leave off for the public launch (new accounts start at 0).
+    [switch]$TestStartingCredits,
+    # Lets listeners request withdrawals in the release build.
+    [switch]$EnableWithdrawals,
 
     [switch]$SkipUrlReachability,
     [switch]$SkipTests
@@ -126,6 +131,11 @@ if (-not [string]::IsNullOrWhiteSpace($SupportEmail)) {
 # ------------------------------------------------------------------ Feature flags
 $razorpayTopup = 'false'
 if ($EnableRazorpayTopup) { $razorpayTopup = 'true' }
+$startingCredits = '0'
+if ($TestStartingCredits) { $startingCredits = '200' }
+$withdrawals = 'false'
+if ($EnableWithdrawals) { $withdrawals = 'true' }
+Write-Host "Starting balance: Rs $startingCredits; withdrawals: $withdrawals"
 Write-Host ("  Razorpay top-up   : {0}" -f $razorpayTopup) -ForegroundColor Green
 Write-Host ("  App Check mode    : {0}" -f $AppCheckMode) -ForegroundColor Green
 
@@ -172,6 +182,8 @@ $defineArgs = @(
     "--dart-define=FRIENDIFY_AGORA_APP_ID=$AgoraAppId",
     "--dart-define=FRIENDIFY_APP_CHECK_MODE=$AppCheckMode",
     "--dart-define=FRIENDIFY_RAZORPAY_TOPUP=$razorpayTopup",
+    "--dart-define=FRIENDIFY_STARTING_CREDITS=$startingCredits",
+    "--dart-define=FRIENDIFY_WITHDRAWALS=$withdrawals",
     "--dart-define=FRIENDIFY_PRIVACY_URL=$PrivacyUrl",
     "--dart-define=FRIENDIFY_TERMS_URL=$TermsUrl",
     "--dart-define=FRIENDIFY_REFUND_URL=$RefundUrl",

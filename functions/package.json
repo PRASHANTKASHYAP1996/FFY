@@ -7,7 +7,7 @@
   "main": "index.js",
   "scripts": {
     "lint": "eslint .",
-    "check": "node -c index.js && node -c src/shared.js && node -c src/withdrawals.js && node -c src/calls.js && node -c src/triggers.js && node -c src/payments.js && node -c src/admin.js && node -c src/admin_dashboard.js && node -c src/analytics.js && node -c src/social.js",
+    "check": "node -c index.js && node -c src/shared.js && node -c src/withdrawals.js && node -c src/calls.js && node -c src/triggers.js && node -c src/payments.js && node -c src/admin.js && node -c src/admin_dashboard.js && node -c src/analytics.js && node -c src/social.js && node -c src/play_billing.js && node -c src/devices.js",
     "check:reset": "node --check scripts/reset-friendify-project.js",
     "check:agora": "node scripts/check-agora-config.js",
     "check:chat-contract": "node --check backfill_chat_session_contract.js",
@@ -16,7 +16,7 @@
     "reset:preview": "node scripts/reset-friendify-project.js",
     "backfill:chat-contract": "node backfill_chat_session_contract.js --dry-run",
     "migrate:chat-docids": "node migrate_chat_session_doc_ids.js --dry-run",
-    "test:behavioral": "node --test test/calls.test.js test/withdrawals.test.js test/payments.test.js test/social.test.js test/admin_dashboard.test.js test/listener_online_alerts.test.js test/account_deletion.test.js",
+    "test:behavioral": "node --test test/calls.test.js test/withdrawals.test.js test/payments.test.js test/social.test.js test/admin_dashboard.test.js test/listener_online_alerts.test.js test/account_deletion.test.js test/play_billing.test.js",
     "test:rules:users": "firebase emulators:exec --only firestore \"node --test test/firestore.users.rules.test.js\"",
     "test:rules:reviews-reports": "firebase emulators:exec --only firestore \"node --test test/firestore.reviews_reports.rules.test.js\"",
     "test:rules:chat-messages": "firebase emulators:exec --only firestore \"node --test test/firestore.chat_messages.rules.test.js\"",
@@ -32,6 +32,7 @@
     "agora-access-token": "^2.0.4",
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.6.0",
+    "google-auth-library": "^9.15.1",
     "razorpay": "^2.9.4"
   },
   "devDependencies": {

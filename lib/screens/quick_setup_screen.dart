@@ -10,6 +10,7 @@ import '../shared/models/app_user_model.dart';
 import '../widgets/ui/app_ui.dart';
 import 'create_profile_step.dart';
 import '../shared/app_toast.dart';
+import '../shared/earnings_hold.dart';
 
 /// Shown right after sign up. Step 1: create profile (name, birth date,
 /// gender, "I am a", country, city). Step 2: receive calls, topics and
@@ -143,7 +144,8 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _receiveCalls
-                      ? 'Listen and earn ₹$rate/min'
+                      ? 'Callers pay ₹$rate/min, you earn '
+                          '₹${listenerEarningPerMinute(rate)}/min'
                       : 'Off. Turn on anytime in Settings',
                   style: AppType.bodySmall,
                 ),

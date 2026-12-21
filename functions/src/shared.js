@@ -23,7 +23,8 @@ const MAX_INSTANCES = 40;
 const regionalFunctions = functions
   .region(REGION)
   .runWith({ maxInstances: MAX_INSTANCES });
-const PLATFORM_PERCENT = 20;
+// Listener keeps 60% of the caller's price; Friendify keeps 40%.
+const PLATFORM_PERCENT = 40;
 
 const RATE_OPTIONS = [5, 10, 20, 50, 100];
 const RINGING_TIMEOUT_SECONDS = 45;
@@ -34,7 +35,9 @@ const MAX_CALLS_PER_HOUR = 12;
 
 const CLEANUP_BATCH_LIMIT = 200;
 
-const MIN_WITHDRAWAL_AMOUNT = 50;
+const MIN_WITHDRAWAL_AMOUNT = 200;
+// New call earnings unlock for withdrawal after this many days.
+const EARNINGS_HOLD_DAYS = 7;
 const MAX_WITHDRAWAL_AMOUNT = 50000;
 
 const MIN_TOPUP_AMOUNT = 10;
@@ -1149,6 +1152,7 @@ module.exports = {
   MAX_CALLS_PER_HOUR,
   CLEANUP_BATCH_LIMIT,
   MIN_WITHDRAWAL_AMOUNT,
+  EARNINGS_HOLD_DAYS,
   MAX_WITHDRAWAL_AMOUNT,
   MIN_TOPUP_AMOUNT,
   MAX_TOPUP_AMOUNT,

@@ -17,6 +17,7 @@ import 'app.dart';
 import 'core/constants/agora_client_config.dart';
 import 'core/constants/legal_links.dart';
 import 'firebase_options.dart';
+import 'services/device_registration.dart';
 import 'services/app_log.dart';
 import 'services/call_latency_tracker.dart';
 import 'services/call_session_manager.dart';
@@ -436,6 +437,7 @@ Future<void> main() async {
 
   AppLog.trace('startup.critical_init_success', area: 'startup');
   debugPrint('startup.critical_init_success');
+  DeviceRegistration.start();
   runApp(const FriendifyBootstrapApp());
 }
 

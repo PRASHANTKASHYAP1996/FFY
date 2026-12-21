@@ -44,7 +44,38 @@ function releaseWithdrawalHoldBalance({
   return Math.max(0, safePendingWithdrawalCredits - safeHeldCredits);
 }
 
+function txMillis(value) {
+  if (!value) return 0;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Earnings from calls in the last `holdDays` days are still on hold.
+ * Returns {held, withdrawable} for the given earnings balance.
+ */
+function computeEarningsHold({
+  earningsCredits = 0,
+  transactions = [],
+  nowMs = Date.now(),
+  holdDays = 7,
+}) {
+  const cutoff = nowMs - holdDays * 24 * 60 * 60 * 1000;
+  let held = 0;
+  for (const tx of transactions || []) {
+    if (!tx || tx.type !== "call_earning") continue;
+    if (txMillis(tx.createdAt) <= cutoff) continue;
+    held += Math.max(0, intOr(tx.amount, 0));
+  }
+  const safeEarnings = Math.max(0, intOr(earningsCredits, 0));
+  held = Math.min(held, safeEarnings);
+  return {held, withdrawable: safeEarnings - held};
+}
+
 module.exports = {
+  computeEarningsHold,
   computeWithdrawalUsableBalance,
   releaseWithdrawalHoldBalance,
 };

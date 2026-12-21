@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_palette.dart';
@@ -8,10 +7,10 @@ import '../repositories/user_repository.dart';
 import '../services/call_session_manager.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/models/call_model.dart';
-import '../shared/app_toast.dart';
+import '../shared/earnings_hold.dart';
 import '../shared/wallet_amount_formatter.dart';
+import '../widgets/withdraw_sheet.dart';
 import 'voice_call_screen.dart';
-import 'wallet_details_screen.dart';
 
 class EarningsScreen extends StatelessWidget {
   const EarningsScreen({super.key});
@@ -289,112 +288,122 @@ class EarningsScreen extends StatelessWidget {
             final allCalls = callsSnap.data ?? const <CallModel>[];
             final endedCalls = walletRepository.endedCalls(allCalls);
 
-            final totalCredited =
-                walletRepository.totalListenerCredited(endedCalls);
-            final totalPending =
-                walletRepository.totalListenerPending(endedCalls);
             final freeCalls = walletRepository.freeCalls(endedCalls).length;
             final paidCalls = walletRepository.paidCalls(endedCalls).length;
             final settledCalls =
                 endedCalls.where((e) => e.settled || e.listenerCredited).length;
 
-            return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: AppPalette.overlayLight,
-              child: Scaffold(
-                backgroundColor: AppPalette.pageBg,
-                appBar: AppBar(
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  backgroundColor: Colors.transparent,
-                  foregroundColor: AppPalette.textPrimary,
-                  surfaceTintColor: Colors.transparent,
-                  title: const Text('Earnings'),
-                ),
-                body: DecoratedBox(
-                  decoration: const BoxDecoration(color: AppPalette.pageBg),
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      _activeCallBanner(context, session),
-                      if (session.active) const SizedBox(height: 12),
-                      _EarningsHero(
-                        amount: formatWalletAmount(me.earningsCredits),
-                        onWithdraw: () => _openWithdraw(context),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _EarningsStat(
-                              label: 'Paid to you',
-                              value: formatWalletAmount(totalCredited),
-                              note: 'Added to your balance',
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _EarningsStat(
-                              label: 'On the way',
-                              value: formatWalletAmount(totalPending),
-                              note: 'Still being processed',
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (endedCalls.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          '${endedCalls.length} calls \u00b7 $paidCalls paid'
-                          ' \u00b7 $freeCalls free \u00b7 $settledCalls settled',
-                          style: const TextStyle(
-                            color: AppPalette.textSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+            return StreamBuilder<List<Map<String, dynamic>>>(
+              stream: walletRepository.watchMyTransactions(limit: 100),
+              builder: (_, txSnap) {
+                return StreamBuilder<List<Map<String, dynamic>>>(
+                  stream: walletRepository.watchMyWithdrawals(limit: 50),
+                  builder: (_, wdSnap) {
+                    final held = heldEarnings(
+                      transactions:
+                          txSnap.data ?? const <Map<String, dynamic>>[],
+                      earningsCredits: me.earningsCredits,
+                    );
+                    final ready = (me.earningsCredits - held).clamp(0, 1 << 31);
+                    var paidOut = 0;
+                    for (final w
+                        in wdSnap.data ?? const <Map<String, dynamic>>[]) {
+                      final status = '${w['status'] ?? ''}'.toLowerCase();
+                      final amount = w['amount'];
+                      if ((status == 'approved' || status == 'paid') &&
+                          amount is num) {
+                        paidOut += amount.toInt();
+                      }
+                    }
+                    return AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: AppPalette.overlayLight,
+                      child: Scaffold(
+                        backgroundColor: AppPalette.pageBg,
+                        appBar: AppBar(
+                          elevation: 0,
+                          scrolledUnderElevation: 0,
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: AppPalette.textPrimary,
+                          surfaceTintColor: Colors.transparent,
+                          title: const Text('Earnings'),
+                        ),
+                        body: DecoratedBox(
+                          decoration:
+                              const BoxDecoration(color: AppPalette.pageBg),
+                          child: ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              _activeCallBanner(context, session),
+                              if (session.active) const SizedBox(height: 12),
+                              _EarningsHero(
+                                amount: formatWalletAmount(ready),
+                                onWithdraw: () =>
+                                    openWithdrawSheet(context, ready: ready),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _EarningsStat(
+                                      label: 'Unlocking soon',
+                                      value: formatWalletAmount(held),
+                                      note: 'Ready in $earningsHoldDays days',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _EarningsStat(
+                                      label: 'Paid to you',
+                                      value: formatWalletAmount(paidOut),
+                                      note: 'Sent to your UPI',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (endedCalls.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  '${endedCalls.length} calls \u00b7 $paidCalls paid'
+                                  ' \u00b7 $freeCalls free \u00b7 $settledCalls settled',
+                                  style: const TextStyle(
+                                    color: AppPalette.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 22),
+                              const Text(
+                                'Calls you earned from',
+                                style: TextStyle(
+                                  color: AppPalette.textPrimary,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              if (endedCalls.isEmpty)
+                                const _EarningsEmpty()
+                              else
+                                ...endedCalls.take(12).map(_callCard),
+                              const SizedBox(height: 16),
+                              const _WithdrawHowTo(),
+                              const SizedBox(height: 12),
+                              const _EarnMore(),
+                            ],
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 22),
-                      const Text(
-                        'Calls you earned from',
-                        style: TextStyle(
-                          color: AppPalette.textPrimary,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
                       ),
-                      const SizedBox(height: 10),
-                      if (endedCalls.isEmpty)
-                        const _EarningsEmpty()
-                      else
-                        ...endedCalls.take(12).map(_callCard),
-                      const SizedBox(height: 16),
-                      const _WithdrawHowTo(),
-                    ],
-                  ),
-                ),
-              ),
+                    );
+                  },
+                );
+              },
             );
           },
         );
       },
     );
   }
-}
-
-/// Withdrawals are handled in the Wallet; until they open, say so plainly.
-void _openWithdraw(BuildContext context) {
-  if (kDebugMode) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const WalletDetailsScreen()),
-    );
-    return;
-  }
-  showAppToast(
-    context,
-    'Withdrawals aren\u2019t open yet. We\u2019ll let you know here when they are.',
-    kind: AppToastKind.info,
-  );
 }
 
 class _EarningsHero extends StatelessWidget {
@@ -590,8 +599,48 @@ class _WithdrawHowTo extends StatelessWidget {
           ),
           SizedBox(height: 6),
           Text(
-            'Withdrawals open soon. Then you tap Withdraw, add your UPI ID, '
-            'and Friendify support sends the money within a few days.',
+            'You earn $listenerSharePercent% of every call. New earnings '
+            'unlock after $earningsHoldDays days. Withdraw from \u20b9'
+            '$minWithdrawalAmount to your UPI ID or bank. Paid every week.',
+            style: TextStyle(
+              color: AppPalette.textSecondary,
+              fontSize: 12.5,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarnMore extends StatelessWidget {
+  const _EarnMore();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: AppPalette.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.border),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Earn more',
+            style: TextStyle(
+              color: AppPalette.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Good ratings bring followers. More followers unlock higher '
+            'prices: \u20b95, \u20b910, \u20b920, \u20b950, up to \u20b9100 a minute.',
             style: TextStyle(
               color: AppPalette.textSecondary,
               fontSize: 12.5,

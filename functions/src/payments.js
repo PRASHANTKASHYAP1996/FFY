@@ -4,6 +4,7 @@
   REGION,
   MAX_INSTANCES,
   MIN_WITHDRAWAL_AMOUNT,
+  EARNINGS_HOLD_DAYS,
   MAX_WITHDRAWAL_AMOUNT,
   MIN_TOPUP_AMOUNT,
   MAX_TOPUP_AMOUNT,
@@ -27,6 +28,7 @@
   logError,
 } = require("./shared");
 const {
+  computeEarningsHold,
   computeWithdrawalUsableBalance,
   releaseWithdrawalHoldBalance,
 } = require("./withdrawals");
@@ -1219,6 +1221,17 @@ exports.requestWithdrawal_v1 = functions.region(REGION).https.onCall(async (data
   const nowMs = Date.now();
   const requestRef = db.collection("withdrawal_requests").doc();
 
+  // Earnings from the last EARNINGS_HOLD_DAYS days stay on hold, so refunds
+  // and fake accounts are caught before money leaves Friendify.
+  const holdCutoff = admin.firestore.Timestamp.fromMillis(
+    nowMs - EARNINGS_HOLD_DAYS * 24 * 60 * 60 * 1000
+  );
+  const recentTxSnap = await db.collection("wallet_transactions")
+    .where("userId", "==", userId)
+    .where("createdAt", ">", holdCutoff)
+    .get();
+  const recentTransactions = recentTxSnap.docs.map((d) => d.data() || {});
+
   await db.runTransaction(async (tx) => {
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) {
@@ -1254,6 +1267,21 @@ exports.requestWithdrawal_v1 = functions.region(REGION).https.onCall(async (data
       throw new functions.https.HttpsError(
         "failed-precondition",
         `You can request up to INR ${earningsCredits}`
+      );
+    }
+
+    const hold = computeEarningsHold({
+      earningsCredits,
+      transactions: recentTransactions,
+      nowMs,
+      holdDays: EARNINGS_HOLD_DAYS,
+    });
+    if (amount > hold.withdrawable) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        `INR ${hold.held} is still unlocking. New earnings can be ` +
+          `withdrawn after ${EARNINGS_HOLD_DAYS} days. You can request ` +
+          `up to INR ${hold.withdrawable} now.`
       );
     }
 

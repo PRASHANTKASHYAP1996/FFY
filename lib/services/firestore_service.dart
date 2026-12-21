@@ -65,16 +65,20 @@ class FirestoreService {
       _db.collection(FirestorePaths.paymentOrders);
 
   static const List<int> rateOptions = <int>[5, 10, 20, 50, 100];
-  static const int platformPercent = 20;
+
+  /// Friendify keeps 40%; the listener keeps 60%. Must match the server.
+  static const int platformPercent = 40;
 
   static const int ringingTimeoutSeconds =
       CallTiming.incomingRingTimeoutSeconds;
   static const int acceptedStaleTimeoutMinutes = 5;
 
-  /// Balance a brand-new account starts with. Temporarily 200 so testers can
-  /// place calls while payments are off; the security rules allow exactly 0
-  /// or 200. Set back to 0 (and tighten the rule) when testing credit ends.
-  static const int defaultStartingCredits = 200;
+  /// Balance a brand-new account starts with. Test builds pass
+  /// --dart-define=FRIENDIFY_STARTING_CREDITS=200 so testers can place calls;
+  /// launch builds leave it out and start at 0. The security rules allow
+  /// exactly 0 or 200; tighten the rule to 0 when testing credit ends.
+  static const int defaultStartingCredits =
+      int.fromEnvironment('FRIENDIFY_STARTING_CREDITS') == 200 ? 200 : 0;
 
   static const int _cleanupPageSize = 20;
   static const Duration _cleanupMyStaleCallsThrottle = Duration(seconds: 12);

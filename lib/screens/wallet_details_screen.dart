@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,13 +12,19 @@ import '../core/theme/app_spacing.dart';
 import '../core/theme/app_type.dart';
 import '../repositories/wallet_repository.dart';
 import '../services/app_log.dart';
+import '../services/play_billing_service.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/wallet_amount_formatter.dart';
 import '../widgets/ui/app_ui.dart';
+import 'earnings_screen.dart';
 import '../shared/app_toast.dart';
 
 const bool _razorpayTopupEnabled =
     bool.fromEnvironment('FRIENDIFY_RAZORPAY_TOPUP');
+
+/// Release builds add money through Google Play billing. Debug builds keep the
+/// test top-up so the flow can be tried without paying.
+const bool _playBillingTopup = !kDebugMode && !_razorpayTopupEnabled;
 
 String walletStatusLabel(String status) {
   final safe = status.trim().toLowerCase();
@@ -83,11 +91,11 @@ class WalletDetailsScreen extends StatefulWidget {
 
 class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
   late final Razorpay _razorpay;
+  StreamSubscription<PlayTopupEvent>? _playEvents;
 
   String? _currentOrderId;
   String? _currentGatewayOrderId;
   bool _topupBusy = false;
-  bool _withdrawSheetOpen = false;
   int _walletRetryToken = 0;
   int _ledgerRetryToken = 0;
   _WalletStatementFilter _statementFilter = _WalletStatementFilter.all;
@@ -99,10 +107,22 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleRazorpaySuccess);
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handleRazorpayError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleRazorpayExternalWallet);
+    if (_playBillingTopup) {
+      _playEvents = PlayBillingService.instance.events.listen((event) {
+        if (!mounted) return;
+        showAppToast(
+          context,
+          event.message,
+          kind: event.ok ? AppToastKind.success : AppToastKind.error,
+        );
+      });
+      unawaited(PlayBillingService.instance.resumeUnfinished());
+    }
   }
 
   @override
   void dispose() {
+    _playEvents?.cancel();
     _razorpay.clear();
     super.dispose();
   }
@@ -172,19 +192,9 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     return '${dt.day} $month ${dt.year}, $hour12:$minute $amPm';
   }
 
-  /// Lets the person pick how much to add. While payments are switched off
-  /// in a release build, says so instead of sending a request that must fail.
+  /// Lets the person pick a pack to add. Release builds pay with Google Play.
   void _showAddMoneySheet(AppUserModel me) {
-    if (!_razorpayTopupEnabled && !kDebugMode) {
-      _showInfoSheet(
-        title: 'Adding money',
-        body: 'Payments are not switched on yet. During testing, new '
-            'accounts start with a balance so you can try calls.',
-      );
-      return;
-    }
-
-    var amount = 500;
+    var amount = 499;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -201,15 +211,16 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                 const Text('Add money', style: AppType.h2),
                 const SizedBox(height: 4),
                 const Text(
-                  'Choose an amount to add to your wallet.',
+                  'Pay with Google Play: UPI or card. GST included.',
                   style: AppType.bodySmall,
                 ),
                 const SizedBox(height: AppSpace.lg),
                 // All four amounts share one row.
                 Row(
                   children: [
-                    for (final option in const [100, 200, 500, 1000]) ...[
-                      if (option != 100) const SizedBox(width: 8),
+                    for (final option in PlayBillingService.packAmounts) ...[
+                      if (option != PlayBillingService.packAmounts.first)
+                        const SizedBox(width: 8),
                       Expanded(
                         child: Material(
                           color: amount == option
@@ -273,65 +284,17 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
     );
   }
 
-  void _showInfoSheet({
-    required String title,
-    required String body,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              MediaQuery.of(sheetContext).viewInsets.bottom + 20,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF243440),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    body,
-                    style: const TextStyle(
-                      color: Color(0xFF243440),
-                      fontWeight: FontWeight.w600,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: const Text('Close'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   Future<void> _startTopup({
     required int amount,
     required AppUserModel me,
   }) async {
+    if (_playBillingTopup) {
+      final error = await PlayBillingService.instance.buy(amount);
+      if (error != null && mounted) {
+        showAppToast(context, error, kind: AppToastKind.error);
+      }
+      return;
+    }
     if (_razorpayTopupEnabled) {
       await _startRazorpayTopup(amount: amount, me: me);
       return;
@@ -632,35 +595,6 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
         _topupBusy = false;
         _currentOrderId = null;
       }
-    }
-  }
-
-  Future<void> _requestWithdrawalSheet(
-    BuildContext context,
-    AppUserModel me,
-  ) async {
-    if (_withdrawSheetOpen) return;
-
-    _withdrawSheetOpen = true;
-
-    try {
-      final bool? result = await showModalBottomSheet<bool>(
-        context: context,
-        useRootNavigator: false,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (sheetContext) {
-          return _WithdrawalRequestSheet(
-            me: me,
-          );
-        },
-      );
-
-      if (result == true && context.mounted) {
-        showAppToast(context, 'Withdrawal request submitted.');
-      }
-    } finally {
-      _withdrawSheetOpen = false;
     }
   }
 
@@ -1171,13 +1105,13 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
                       children: [
                         _walletActionButton(
                           label: 'Withdraw',
-                          onPressed: !kDebugMode
-                              ? () => _showInfoSheet(
-                                    title: 'Withdrawal',
-                                    body:
-                                        'Withdrawals are not open yet. We will let you know here when they become available.',
-                                  )
-                              : () => _requestWithdrawalSheet(context, me),
+                          // Withdrawals live on the Earnings screen, which
+                          // knows what is ready and what is still unlocking.
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const EarningsScreen(),
+                            ),
+                          ),
                           icon: Icons.south_west_rounded,
                         ),
                         const SizedBox(width: 12),
@@ -1229,316 +1163,6 @@ class _WalletDetailsScreenState extends State<WalletDetailsScreen> {
               },
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _WithdrawalRequestSheet extends StatefulWidget {
-  const _WithdrawalRequestSheet({
-    required this.me,
-  });
-
-  final AppUserModel me;
-
-  @override
-  State<_WithdrawalRequestSheet> createState() =>
-      _WithdrawalRequestSheetState();
-}
-
-class _WithdrawalRequestSheetState extends State<_WithdrawalRequestSheet> {
-  late final TextEditingController _amountController;
-  late final TextEditingController _noteController;
-  late final TextEditingController _upiController;
-  late final TextEditingController _holderController;
-  late final TextEditingController _accountController;
-  late final TextEditingController _ifscController;
-  late final TextEditingController _bankNameController;
-
-  String _payoutMethod = 'upi'; // 'upi' | 'bank'
-  bool _submitting = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _amountController = TextEditingController();
-    _noteController = TextEditingController();
-    _upiController = TextEditingController();
-    _holderController = TextEditingController();
-    _accountController = TextEditingController();
-    _ifscController = TextEditingController();
-    _bankNameController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _amountController.dispose();
-    _noteController.dispose();
-    _upiController.dispose();
-    _holderController.dispose();
-    _accountController.dispose();
-    _ifscController.dispose();
-    _bankNameController.dispose();
-    super.dispose();
-  }
-
-  // Builds the payout snapshot the backend requires; returns null (and sets an
-  // inline error) when the chosen method is incomplete/invalid.
-  Map<String, dynamic>? _buildPayoutSnapshot() {
-    if (_payoutMethod == 'upi') {
-      final upi = _upiController.text.trim();
-      if (!RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(upi)) {
-        setState(() => _error = 'Enter a valid UPI ID (e.g. name@bank).');
-        return null;
-      }
-      return {'payoutMethod': 'upi', 'upiId': upi};
-    }
-
-    final holder = _holderController.text.trim();
-    final account = _accountController.text.trim();
-    final ifsc = _ifscController.text.trim();
-    final bankName = _bankNameController.text.trim();
-    if (holder.isEmpty || account.isEmpty || ifsc.isEmpty) {
-      setState(() =>
-          _error = 'Enter account holder name, account number, and IFSC code.');
-      return null;
-    }
-    return {
-      'payoutMethod': 'bank',
-      'accountHolderName': holder,
-      'accountNumber': account,
-      'ifsc': ifsc,
-      if (bankName.isNotEmpty) 'bankName': bankName,
-    };
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) return;
-
-    final amount = int.tryParse(_amountController.text.trim()) ?? 0;
-    final note = _noteController.text.trim();
-
-    if (amount <= 0) {
-      setState(() => _error = 'Enter a valid amount.');
-      return;
-    }
-
-    if (amount < 50) {
-      setState(
-          () => _error = 'Minimum withdrawal is ${formatWalletAmount(50)}.');
-      return;
-    }
-
-    if (amount > widget.me.earningsCredits) {
-      setState(
-        () => _error =
-            'You can request up to ${formatWalletAmount(widget.me.earningsCredits)}.',
-      );
-      return;
-    }
-
-    final payoutAccountSnapshot = _buildPayoutSnapshot();
-    if (payoutAccountSnapshot == null) return;
-
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-
-    try {
-      await FirebaseFunctions.instance
-          .httpsCallable('requestWithdrawal_v1')
-          .call({
-        'amount': amount,
-        'note': note,
-        'payoutMode': 'manual_test',
-        'realMoneyEnabled': false,
-        'payoutAccountSnapshot': payoutAccountSnapshot,
-      });
-
-      debugPrint('wallet.withdrawal.create.success');
-
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } on FirebaseFunctionsException catch (e) {
-      debugPrint(
-        'wallet.withdrawal.create.error code=${e.code}',
-      );
-      if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _error = 'Withdrawal request failed. Please try again.';
-      });
-    } catch (e) {
-      debugPrint(
-        'wallet.withdrawal.create.error unexpected=${e.runtimeType}',
-      );
-      if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _error = 'Withdrawal request failed. Please try again.';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_submitting,
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            8,
-            16,
-            MediaQuery.of(context).viewInsets.bottom + 16,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Request Withdrawal',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Available earnings: ${formatWalletAmount(widget.me.earningsCredits)}\n'
-                  'Withdrawal options depend on what is available for your account.',
-                  style: const TextStyle(
-                    color: Color(0xFF5F6C74),
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: 'Amount',
-                    hintText:
-                        'Enter amount in ${formatWalletAmount(0).replaceAll('0', '')}',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Payout method',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    ChoiceChip(
-                      label: const Text('UPI'),
-                      selected: _payoutMethod == 'upi',
-                      onSelected: _submitting
-                          ? null
-                          : (_) => setState(() => _payoutMethod = 'upi'),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: const Text('Bank account'),
-                      selected: _payoutMethod == 'bank',
-                      onSelected: _submitting
-                          ? null
-                          : (_) => setState(() => _payoutMethod = 'bank'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (_payoutMethod == 'upi')
-                  TextField(
-                    controller: _upiController,
-                    decoration: const InputDecoration(
-                      labelText: 'UPI ID',
-                      hintText: 'name@bank',
-                    ),
-                  )
-                else ...[
-                  TextField(
-                    controller: _holderController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Account holder name',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _accountController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Account number',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _ifscController,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(
-                      labelText: 'IFSC code',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _bankNameController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Bank name (optional)',
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _noteController,
-                  maxLength: 200,
-                  minLines: 2,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Optional note',
-                    hintText: 'Add any helpful detail for this request',
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: Color(0xFFDC2626),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _submitting
-                            ? null
-                            : () => Navigator.of(context).pop(false),
-                        child: const Text('Close'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _submitting ? null : _submit,
-                        child: Text(
-                          _submitting ? 'Submitting...' : 'Request',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

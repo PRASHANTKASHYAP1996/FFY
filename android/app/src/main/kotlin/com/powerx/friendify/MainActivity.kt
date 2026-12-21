@@ -44,9 +44,23 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
+    // A one-way hash of this phone's Android ID. The raw ID never leaves the
+    // phone; the hash only lets the server see two accounts share a phone.
+    private fun deviceKey(): String? {
+        val id = android.provider.Settings.Secure.getString(
+            contentResolver,
+            android.provider.Settings.Secure.ANDROID_ID,
+        )?.trim().orEmpty()
+        if (id.isEmpty()) return null
+        val bytes = java.security.MessageDigest.getInstance("SHA-256")
+            .digest("friendify-device:$id".toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
     private fun handleNativeBridgeCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "consumePendingNativeCallActions" -> result.success(consumePendingActions(this))
+            "deviceKey" -> result.success(deviceKey())
             "getFullScreenCallPermissionStatus" -> {
                 result.success(NativeCallNotificationHelper.fullScreenPermissionStatus(this))
             }

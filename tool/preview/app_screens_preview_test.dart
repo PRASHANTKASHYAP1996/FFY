@@ -22,6 +22,7 @@ import 'package:friendify/services/call_session_manager.dart';
 import 'package:friendify/widgets/offline_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:friendify/widgets/withdraw_sheet.dart';
 import 'fake_firestore.dart';
 import 'preview_harness.dart';
 import 'sample_data.dart';
@@ -251,6 +252,16 @@ void main() {
   screen('earnings', () => const EarningsScreen());
   screen('earnings_full', () => const EarningsScreen(),
       size: const Size(390, 1300));
+  screen(
+    'withdraw_sheet',
+    () => const EarningsScreen(),
+    after: (tester) async {
+      openWithdrawSheet(
+        tester.element(find.byType(EarningsScreen)),
+        ready: 240,
+      );
+    },
+  );
   screen('chat', () {
     ChatConversationScreen.debugFirestore =
         FakeFirestore(messages: sampleMessages.reversed.toList());

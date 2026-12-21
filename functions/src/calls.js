@@ -42,6 +42,7 @@ const {
   logEvent,
   logError,
 } = require("./shared");
+const { sharesDevice } = require("./devices");
 
 const CLEANUP_MAX_BATCH_COUNT = 5;
 const CLEANUP_LEGACY_SCAN_MAX_BATCH_COUNT = 2;
@@ -3304,6 +3305,19 @@ exports.startCall_v2 = functions
         listenerId: shortLogId(listenerId),
       });
 
+      // A listener can't earn from their own second account on one phone.
+      const [callerDevices, listenerDevices] = await Promise.all([
+        db.collection("user_devices").doc(callerId).get(),
+        db.collection("user_devices").doc(listenerId).get(),
+      ]);
+      if (sharesDevice(callerDevices.data(), listenerDevices.data())) {
+        throw callHttpsError(
+          "failed-precondition",
+          "same_device",
+          "You can't call an account that uses the same phone."
+        );
+      }
+
       const transactionStartMs = timingNowMs();
       await db.runTransaction(async (tx) => {
       transactionAttempt += 1;
@@ -4101,7 +4115,7 @@ async function settleEndedCallIfNeeded({
     if (!callerId || !calleeId) return;
 
     const speakerRate = intOr(callNow.speakerRate, 5);
-    const listenerRate = intOr(callNow.listenerRate, 4);
+    const listenerRate = intOr(callNow.listenerRate, 3);
     const reservedUpfront = intOr(callNow.reservedUpfront, speakerRate);
     const maxPrepaidMinutes = intOr(callNow.maxPrepaidMinutes, 0);
 
