@@ -72,7 +72,12 @@ class SocialPostModel {
         : fallbackId.trim();
     final ownerId = safeString(FirestorePaths.fieldSocialOwnerId);
     final imageURL = safeString(FirestorePaths.fieldSocialImageURL);
-    if (postId.isEmpty || ownerId.isEmpty || imageURL.isEmpty) return null;
+    // A post needs a photo or words (text-only "thought" posts).
+    final hasWords =
+        safeString(FirestorePaths.fieldSocialCaption).trim().isNotEmpty;
+    if (postId.isEmpty || ownerId.isEmpty || (imageURL.isEmpty && !hasWords)) {
+      return null;
+    }
 
     return SocialPostModel(
       postId: postId,
