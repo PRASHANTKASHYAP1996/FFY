@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
@@ -377,6 +378,7 @@ object NativeCallNotificationHelper {
         requestOffset: Int
     ): PendingIntent {
         val intent = Intent(context, IncomingCallActivity::class.java).apply {
+            data = callUri(callId, action)
             putExtra(MainActivity.EXTRA_FRIENDIFY_ACTION, actionToBridgeAction(action))
             putExtra(MainActivity.EXTRA_CALL_ID, callId)
             putExtra(MainActivity.EXTRA_SOURCE, "native_notification")
@@ -397,6 +399,7 @@ object NativeCallNotificationHelper {
         requestOffset: Int
     ): PendingIntent {
         val intent = Intent(context, IncomingCallActivity::class.java).apply {
+            data = callUri(callId, action)
             putExtra(MainActivity.EXTRA_FRIENDIFY_ACTION, action)
             putExtra(MainActivity.EXTRA_CALL_ID, callId)
             putExtra(MainActivity.EXTRA_CALLER_NAME, callerName)
@@ -442,6 +445,18 @@ object NativeCallNotificationHelper {
 
     private fun notificationTag(callId: String): String {
         return "friendify_call_${shortId(callId)}"
+    }
+
+    // Each call and button gets its own address. Without it Android treats the
+    // new call's Answer as the old call's (same screen, different extras) and
+    // only brings the old app window forward, which then answers the old call.
+    private fun callUri(callId: String, action: String): Uri {
+        return Uri.Builder()
+            .scheme("friendify")
+            .authority("call")
+            .appendPath(callId)
+            .appendPath(action)
+            .build()
     }
 
     private fun requestCode(callId: String, offset: Int): Int {

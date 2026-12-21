@@ -16,7 +16,12 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         activityStartedInProcess = true
-        storeNativeCallActionFromIntent(intent)
+        // When Android rebuilds this screen (after the app was closed, or from
+        // Recents) it hands back the intent from the last launch. Its call
+        // action already ran then, so it must not run again.
+        val reopened = savedInstanceState != null ||
+            (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (!reopened) storeNativeCallActionFromIntent(intent)
         deliverPendingActions(this)
     }
 
