@@ -20,6 +20,14 @@ import '../shared/app_toast.dart';
 import '../shared/call_duration.dart';
 
 class VoiceCallScreen extends StatefulWidget {
+  /// End call ignores taps this long after the call screen opens or the app
+  /// returns from a system box (like the microphone question).
+  static const Duration endTapGuard = Duration(seconds: 1);
+
+  @visibleForTesting
+  static bool endTapAllowed(DateTime now, DateTime allowedAt) =>
+      !now.isBefore(allowedAt);
+
   static const String routeName = '/voice-call';
 
   const VoiceCallScreen({super.key});
@@ -38,6 +46,12 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   bool _handledEndedFlow = false;
   bool _showingEndedUi = false;
   bool _endedFlowQueued = false;
+
+  // The microphone box's "Only this time" sits where End call appears, so a
+  // quick double tap could land on End call. Ignore End call taps for a moment
+  // after the screen opens or the app comes back from a system box.
+  DateTime _endTapsAllowedAt =
+      DateTime.now().add(VoiceCallScreen.endTapGuard);
 
   DocumentReference<Map<String, dynamic>>? _lastCallRef;
   bool _lastIAmCaller = false;
@@ -68,6 +82,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _endTapsAllowedAt = DateTime.now().add(VoiceCallScreen.endTapGuard);
+    }
     if (!_session.active) return;
 
     switch (state) {
@@ -583,6 +600,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   Future<void> _endCall() async {
     if (_endPressed || _session.ending || !_session.active) return;
+    if (!VoiceCallScreen.endTapAllowed(DateTime.now(), _endTapsAllowedAt)) {
+      return;
+    }
 
     final confirmed = await showAppConfirm(
       context,
