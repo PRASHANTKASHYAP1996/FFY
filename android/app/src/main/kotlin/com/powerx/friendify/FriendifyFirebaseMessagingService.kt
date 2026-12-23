@@ -12,6 +12,18 @@ class FriendifyFirebaseMessagingService : FlutterFirebaseMessagingService() {
         val data = remoteMessage.data
         val type = data["type"]?.trim().orEmpty()
 
+        if (type == "call_cancelled") {
+            // The caller hung up: take the ring and its Answer button away now.
+            val callId = data["callId"]?.trim().orEmpty()
+            if (callId.isNotEmpty()) {
+                cancelledCallIds.add(callId)
+                if (cancelledCallIds.size > 50) cancelledCallIds.clear()
+                NativeCallNotificationHelper.cancelIncomingCall(applicationContext, callId)
+                Log.d(TAG, "native_call.cancelled_by_caller callIdShort=${shortId(callId)}")
+            }
+            return
+        }
+
         if (type != "incoming_call") {
             if (isAppInForeground()) {
                 logOnce("non_call_foreground", "fcm.route=foreground_flutter")
@@ -49,6 +61,11 @@ class FriendifyFirebaseMessagingService : FlutterFirebaseMessagingService() {
             return
         }
 
+        if (cancelledCallIds.contains(call.callId)) {
+            Log.d(TAG, "native_call.incoming_ignored_already_cancelled callIdShort=${shortId(call.callId)}")
+            return
+        }
+
         if (!nativeNotificationPosted.add(call.callId)) {
             Log.d(TAG, "native_call.duplicate_ignored callIdShort=${shortId(call.callId)}")
             return
@@ -83,6 +100,8 @@ class FriendifyFirebaseMessagingService : FlutterFirebaseMessagingService() {
     companion object {
         private const val TAG = "NativeCallFcm"
         private val nativeNotificationPosted =
+            Collections.synchronizedSet(mutableSetOf<String>())
+        private val cancelledCallIds =
             Collections.synchronizedSet(mutableSetOf<String>())
         private val oneShotRouteLogs =
             Collections.synchronizedSet(mutableSetOf<String>())

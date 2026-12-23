@@ -2945,6 +2945,44 @@ exports.rejectIncomingCall_v1 = functions
     return responsePayload;
   });
 
+// Tells the listener's phone straight away that the caller hung up, so the
+// ring and its Answer button go away. Data-only, so it reaches the app even
+// when it is closed; the slower missed-call notice still follows.
+function buildCallCancelledMessage(tokens, callId) {
+  return {
+    tokens,
+    data: { type: "call_cancelled", callId },
+    android: { priority: "high", ttl: 60 * 1000 },
+  };
+}
+exports._buildCallCancelledMessage = buildCallCancelledMessage;
+
+async function sendCallCancelledPush(calleeId, callId) {
+  const safeCalleeId = strOr(calleeId).trim();
+  if (!safeCalleeId || !callId) return;
+  try {
+    const userSnap = await admin
+      .firestore()
+      .collection("users")
+      .doc(safeCalleeId)
+      .get();
+    const raw = (userSnap.data() || {}).fcmTokens;
+    const tokens = Array.isArray(raw)
+      ? raw.filter((t) => typeof t === "string" && t.trim())
+      : [];
+    if (tokens.length === 0) return;
+    await admin
+      .messaging()
+      .sendEachForMulticast(buildCallCancelledMessage(tokens, callId));
+    logEvent("call.cancel.push_sent", { callId, tokenCount: tokens.length });
+  } catch (error) {
+    logEvent("call.cancel.push_failed", {
+      callId,
+      errorCode: strOr(error && error.code) || "unknown",
+    });
+  }
+}
+
 exports.cancelOutgoingCall_v1 = functions
   .region(REGION)
   .https.onCall(async (data, context) => {
@@ -2977,6 +3015,7 @@ exports.cancelOutgoingCall_v1 = functions
 
     const db = admin.firestore();
     let responsePayload = null;
+    let cancelledCalleeId = "";
 
     await db.runTransaction(async (tx) => {
       const transition = await getCallForTransitionTx({
@@ -3029,6 +3068,7 @@ exports.cancelOutgoingCall_v1 = functions
         calleeId: call.calleeId,
       });
 
+      cancelledCalleeId = strOr(call.calleeId);
       tx.update(callRef, {
         status: "ended",
         endedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -3044,6 +3084,10 @@ exports.cancelOutgoingCall_v1 = functions
         status: "ended",
       };
     });
+
+    if (cancelledCalleeId) {
+      await sendCallCancelledPush(cancelledCalleeId, callId);
+    }
 
     logEvent("call.cancel.result", {
       callId,

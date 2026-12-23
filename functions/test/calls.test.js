@@ -25,6 +25,7 @@ const {
   _rejectIncomingAuthorizationError,
   _availableCreditsForCalls,
   _generateAgoraChannelId,
+  _buildCallCancelledMessage,
 } = require("../src/calls");
 const {
   _buildNotificationChatContract,
@@ -1506,4 +1507,21 @@ test("under-18 accounts are kept out of calls", () => {
   assert.throws(() => assertAdultPair({ selfUser: { birthDate: "2015-01-01" }, otherUser: {} }));
   assert.throws(() => assertAdultPair({ selfUser: {}, otherUser: { birthDate: "2015-01-01" } }));
   assert.doesNotThrow(() => assertAdultPair({ selfUser: { birthDate: "1990-01-01" }, otherUser: {} }));
+});
+
+test("caller cancel sends a quick data-only push that clears the ring", () => {
+  const msg = _buildCallCancelledMessage(["t1", "t2"], "call123");
+  assert.deepEqual(msg.tokens, ["t1", "t2"]);
+  assert.deepEqual(msg.data, { type: "call_cancelled", callId: "call123" });
+  assert.equal(msg.android.priority, "high");
+  assert.equal(msg.notification, undefined);
+
+  const callsSource = fs.readFileSync(
+    path.join(__dirname, "..", "src", "calls.js"),
+    "utf8",
+  );
+  const start = callsSource.indexOf("exports.cancelOutgoingCall_v1");
+  const cancelSource = callsSource.slice(start, start + 6000);
+  assert.match(cancelSource, /cancelledCalleeId = strOr\(call\.calleeId\)/);
+  assert.match(cancelSource, /await sendCallCancelledPush\(cancelledCalleeId, callId\)/);
 });
