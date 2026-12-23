@@ -12,6 +12,7 @@ import '../widgets/ui/app_ui.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
+import '../shared/earnings_hold.dart';
 import '../shared/wallet_amount_formatter.dart';
 import 'crisis_help_screen.dart';
 import 'rate_call_screen.dart';
@@ -181,9 +182,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     final seconds = talkSecondsFromCall(finalCall);
     final speakerRate =
         _safeInt(finalCall[FirestorePaths.fieldSpeakerRate], fallback: 5);
+    // If the call record has no earning rate, use 60% of its price.
     final listenerRate = _safeInt(
       finalCall[FirestorePaths.fieldListenerPayoutRate],
-      fallback: 4,
+      fallback: listenerEarningPerMinute(speakerRate),
     );
     final speakerCharge =
         _safeInt(finalCall[FirestorePaths.fieldSpeakerCharge]);
@@ -740,7 +742,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         );
         final listenerRate = _safeInt(
           call[FirestorePaths.fieldListenerPayoutRate],
-          fallback: 4,
+          fallback: listenerEarningPerMinute(speakerRate),
         );
         final fullMinutes = _session.fullMinutes(seconds);
         final estCost = _session.iAmCaller ? (fullMinutes * speakerRate) : 0;
