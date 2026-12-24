@@ -18,6 +18,7 @@ import 'crisis_help_screen.dart';
 import 'rate_call_screen.dart';
 import '../shared/app_toast.dart';
 import '../shared/call_duration.dart';
+import '../shared/user_safety_actions.dart';
 
 class VoiceCallScreen extends StatefulWidget {
   /// End call ignores taps this long after the call screen opens or the app
@@ -50,8 +51,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   // The microphone box's "Only this time" sits where End call appears, so a
   // quick double tap could land on End call. Ignore End call taps for a moment
   // after the screen opens or the app comes back from a system box.
-  DateTime _endTapsAllowedAt =
-      DateTime.now().add(VoiceCallScreen.endTapGuard);
+  DateTime _endTapsAllowedAt = DateTime.now().add(VoiceCallScreen.endTapGuard);
 
   DocumentReference<Map<String, dynamic>>? _lastCallRef;
   bool _lastIAmCaller = false;
@@ -659,6 +659,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   Future<String?> _reportReasonSheet(BuildContext context) {
     final reasons = <String>[
+      kChildSafetyReportReason,
       'Harassment / Abuse',
       'Sexual content / Flirting',
       'Threats / Violence',
@@ -670,35 +671,52 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     return showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       backgroundColor: AppPalette.card,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Report / Block',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF243440),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Report / Block',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF243440),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              ...reasons.map(
-                (r) => ListTile(
-                  leading: const Icon(Icons.flag_outlined),
-                  title: Text(r),
-                  onTap: () => Navigator.pop(sheetContext, r),
+                const SizedBox(height: 12),
+                ...reasons.map((r) {
+                  final childSafety = r == kChildSafetyReportReason;
+                  return ListTile(
+                    leading: Icon(
+                      childSafety
+                          ? Icons.gpp_maybe_outlined
+                          : Icons.flag_outlined,
+                      color: childSafety ? kChildSafetyReportColor : null,
+                    ),
+                    title: Text(
+                      r,
+                      style: childSafety
+                          ? const TextStyle(color: kChildSafetyReportColor)
+                          : null,
+                    ),
+                    onTap: () => Navigator.pop(sheetContext, r),
+                  );
+                }),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text('Cancel'),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => Navigator.pop(sheetContext),
-                child: const Text('Cancel'),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

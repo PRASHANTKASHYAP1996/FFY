@@ -8,7 +8,14 @@ enum UserSafetyAction {
   help,
 }
 
+/// Listed first and shown in red so it is easy to find.
+const String kChildSafetyReportReason = 'Child safety concern';
+
+/// Red used for the child safety report option.
+const Color kChildSafetyReportColor = Color(0xFFB3261E);
+
 const List<String> kUserSafetyReportReasons = <String>[
+  kChildSafetyReportReason,
   'Harassment',
   'Unsafe content',
   'Scam or money request',
@@ -86,24 +93,33 @@ Future<String?> showUserSafetyReportReasonSheet(
                 style: const TextStyle(fontSize: 13, color: grey),
               ),
               const SizedBox(height: 12),
-              ...kUserSafetyReportReasons.map(
-                (reason) => ListTile(
+              ...kUserSafetyReportReasons.map((reason) {
+                final childSafety = reason == kChildSafetyReportReason;
+                return ListTile(
+                  key: childSafety
+                      ? const ValueKey('report_reason_child_safety')
+                      : null,
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   minVerticalPadding: 10,
-                  leading: const Icon(Icons.flag_outlined, color: grey),
+                  leading: Icon(
+                    childSafety
+                        ? Icons.gpp_maybe_outlined
+                        : Icons.flag_outlined,
+                    color: childSafety ? kChildSafetyReportColor : grey,
+                  ),
                   title: Text(
                     reason,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: ink,
+                      color: childSafety ? kChildSafetyReportColor : ink,
                     ),
                   ),
                   trailing: const Icon(Icons.chevron_right, color: grey),
                   onTap: () => Navigator.pop(sheetContext, reason),
-                ),
-              ),
+                );
+              }),
               const SizedBox(height: 4),
               Center(
                 child: TextButton(
