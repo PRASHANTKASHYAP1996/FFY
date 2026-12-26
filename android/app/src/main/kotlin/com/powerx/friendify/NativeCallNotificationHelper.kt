@@ -377,7 +377,9 @@ object NativeCallNotificationHelper {
                 .addAction(context.applicationInfo.icon, "Answer", answerIntent)
         }
 
-        return builder.build()
+        // Keep ringing until answered, declined, cancelled or expired,
+        // like a phone call, instead of one beep.
+        return builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
     }
 
     private fun notificationBuilder(context: Context, channelId: String): Notification.Builder {

@@ -55,6 +55,12 @@ class CallManager {
   final Set<String> _activeIncomingCalls = <String>{};
   final Map<String, String> _callStates = <String, String>{};
 
+  /// Rings this app took away itself (call ended, answered elsewhere, timed
+  /// out). Android then reports a "decline" for them, which is not the
+  /// user's choice and must not be sent to the server as one.
+  final Map<String, int> _ringsClearedByApp = <String, int>{};
+  static const int _ringClearedByAppWindowMs = 15000;
+
   final Set<String> _recentlyAcceptedCalls = <String>{};
   final Map<String, Timer> _recentAcceptExpiryTimers = <String, Timer>{};
 
@@ -547,6 +553,10 @@ class CallManager {
       _incomingUiOpsInProgress.clear();
       _acceptOpsInProgress.clear();
 
+      for (final id in nativeIncomingIds) {
+        _markRingClearedByApp(id);
+      }
+      await _hideCallOverLockScreenUnlessInCall('');
       try {
         await FlutterCallkitIncoming.endAllCalls();
       } catch (_) {
@@ -570,10 +580,47 @@ class CallManager {
       _callStates.remove(safe);
     }
 
+    _markRingClearedByApp(safe);
+    await _hideCallOverLockScreenUnlessInCall(safe);
     try {
       await FlutterCallkitIncoming.endCall(safe);
     } catch (_) {
       // ignore cleanup failure
+    }
+  }
+
+  void _markRingClearedByApp(String callId) {
+    final safe = callId.trim();
+    if (safe.isEmpty) return;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    _ringsClearedByApp.removeWhere(
+      (_, atMs) => nowMs - atMs > _ringClearedByAppWindowMs,
+    );
+    _ringsClearedByApp[safe] = nowMs;
+  }
+
+  @visibleForTesting
+  bool wasRingClearedByApp(String callId) {
+    final atMs = _ringsClearedByApp[callId.trim()];
+    if (atMs == null) return false;
+    return DateTime.now().millisecondsSinceEpoch - atMs <=
+        _ringClearedByAppWindowMs;
+  }
+
+  /// The ring may show the app over the lock screen. Once the ring is gone
+  /// and no call is starting, put the lock screen back.
+  Future<void> _hideCallOverLockScreenUnlessInCall(String callId) async {
+    if (_callSession.active) return;
+    final state = _callStates[callId.trim()] ?? '';
+    if (state == _stateAccepting || state == _stateAcceptedOpening) return;
+    if (_recentlyAcceptedCalls.isNotEmpty) return;
+    try {
+      await _nativeBridgeChannel.invokeMethod<bool>(
+        'setCallOverLockScreen',
+        <String, Object?>{'enabled': false},
+      );
+    } catch (_) {
+      // Older native side, or no activity: the native 2-minute limit applies.
     }
   }
 
@@ -597,6 +644,28 @@ class CallManager {
     }
 
     return '';
+  }
+
+  int _expiresAtMsFrom(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is Timestamp) return value.millisecondsSinceEpoch;
+    return int.tryParse((value ?? '').toString().trim()) ?? 0;
+  }
+
+  /// How long the ring may last: until the call expires on the server, never
+  /// longer than the normal ring time. 0 means the call already expired.
+  /// Unknown expiry (0) keeps the normal ring time.
+  @visibleForTesting
+  static int incomingRingDurationMs({
+    required int expiresAtMs,
+    required int nowMs,
+  }) {
+    const fullMs = CallTiming.incomingRingTimeoutSeconds * 1000;
+    if (expiresAtMs <= 0) return fullMs;
+    final leftMs = expiresAtMs - nowMs;
+    if (leftMs < 2000) return 0;
+    return leftMs > fullMs ? fullMs : leftMs;
   }
 
   String _asString(dynamic value, {String fallback = ''}) {
@@ -666,7 +735,18 @@ class CallManager {
   Future<void> _showIncomingCallUi({
     required String callId,
     required String callerName,
+    int expiresAtMs = 0,
   }) async {
+    final ringMs = incomingRingDurationMs(
+      expiresAtMs: expiresAtMs,
+      nowMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    if (ringMs <= 0) {
+      debugPrint(
+        'call.incoming_ui_skipped_expired callId=${AppLog.safeId(callId)}',
+      );
+      return;
+    }
     final safeCallId = callId.trim();
     final safeCallerName =
         callerName.trim().isEmpty ? 'Someone' : callerName.trim();
@@ -700,7 +780,7 @@ class CallManager {
         avatar: '',
         handle: 'Friendify audio call',
         type: 0,
-        duration: CallTiming.incomingRingTimeoutSeconds * 1000,
+        duration: ringMs,
         textAccept: 'Accept',
         textDecline: 'Reject',
         extra: <String, dynamic>{
@@ -907,6 +987,7 @@ class CallManager {
         await _showIncomingCallUi(
           callId: callId,
           callerName: callerName,
+          expiresAtMs: _expiresAtMsFrom(data['expiresAtMs']),
         );
       } catch (e) {
         CallLatencyTracker.trace(
@@ -1263,6 +1344,15 @@ class CallManager {
   ) async {
     final safeCallId = callId.trim();
     if (safeCallId.isEmpty) return;
+
+    if (reason == FirestorePaths.reasonCalleeRejectCallkit &&
+        wasRingClearedByApp(safeCallId)) {
+      debugPrint(
+        'call.decline_ignored_ring_cleared_by_app '
+        'callId=${AppLog.safeId(safeCallId)}',
+      );
+      return;
+    }
 
     _markIncomingState(safeCallId, _stateDismissed);
     _clearRecentlyAccepted(safeCallId);
@@ -1766,6 +1856,7 @@ class CallManager {
         await _showIncomingCallUi(
           callId: safeCallId,
           callerName: callerName,
+          expiresAtMs: _expiresAtMsFrom(data['expiresAtMs']),
         );
       }
     } catch (e) {

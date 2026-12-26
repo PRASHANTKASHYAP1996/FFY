@@ -2,7 +2,10 @@ package com.powerx.friendify
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -13,6 +16,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : FlutterActivity() {
+    private val lockScreenHandler = Handler(Looper.getMainLooper())
+    private var showingOverLockScreen = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         activityStartedInProcess = true
@@ -21,13 +27,17 @@ class MainActivity : FlutterActivity() {
         // action already ran then, so it must not run again.
         val reopened = savedInstanceState != null ||
             (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-        if (!reopened) storeNativeCallActionFromIntent(intent)
+        if (!reopened) {
+            allowOverLockScreenForCall(intent)
+            storeNativeCallActionFromIntent(intent)
+        }
         deliverPendingActions(this)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        allowOverLockScreenForCall(intent)
         storeNativeCallActionFromIntent(intent)
         deliverPendingActions(this)
     }
@@ -41,6 +51,45 @@ class MainActivity : FlutterActivity() {
             setMethodCallHandler(::handleNativeBridgeCall)
         }
         deliverPendingActions(this)
+    }
+
+    override fun onDestroy() {
+        lockScreenHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    // An incoming or answered call may show over the lock screen, so the
+    // user can talk without typing their PIN. Only for that call: it is
+    // turned off when the call ends (or after 2 minutes if it never starts).
+    private fun allowOverLockScreenForCall(intent: Intent?) {
+        val action = intent?.getStringExtra(EXTRA_FRIENDIFY_ACTION)?.trim().orEmpty()
+        val callId = intent?.getStringExtra(EXTRA_CALL_ID)?.trim().orEmpty()
+        if (callId.isEmpty()) return
+        if (action != "answer_call" && action != "open_call") return
+        setOverLockScreen(true, "call_$action")
+        lockScreenHandler.removeCallbacksAndMessages(null)
+        lockScreenHandler.postDelayed({
+            if (NativeCallNotificationHelper.activeOngoingCallId(this).isEmpty()) {
+                setOverLockScreen(false, "no_call_started")
+            }
+        }, LOCK_SCREEN_FALLBACK_MS)
+    }
+
+    private fun setOverLockScreen(enabled: Boolean, reason: String) {
+        if (showingOverLockScreen == enabled) return
+        showingOverLockScreen = enabled
+        runOnUiThread {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(enabled)
+                setTurnScreenOn(enabled)
+            } else {
+                @Suppress("DEPRECATION")
+                val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                if (enabled) window.addFlags(flags) else window.clearFlags(flags)
+            }
+            Log.d(TAG, "call_lock_screen.${if (enabled) "shown" else "hidden"} reason=$reason")
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -87,6 +136,7 @@ class MainActivity : FlutterActivity() {
             "stopOngoingCallNotification" -> {
                 val args = mapFrom(call.arguments)
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
+                setOverLockScreen(false, "call_ended")
                 result.success(OngoingCallService.stop(this, callId))
             }
             "cancelIncomingCallNotification" -> {
@@ -94,6 +144,17 @@ class MainActivity : FlutterActivity() {
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
                 if (callId.isNotEmpty()) {
                     NativeCallNotificationHelper.cancelIncomingCall(this, callId)
+                }
+                result.success(true)
+            }
+            "setCallOverLockScreen" -> {
+                val args = mapFrom(call.arguments)
+                val enabled = args["enabled"] as? Boolean ?: false
+                // The app may only turn this off; turning it on needs a call
+                // intent from the ring itself.
+                if (!enabled) {
+                    lockScreenHandler.removeCallbacksAndMessages(null)
+                    setOverLockScreen(false, "app_request")
                 }
                 result.success(true)
             }
@@ -138,6 +199,7 @@ class MainActivity : FlutterActivity() {
         private const val KEY_PENDING_ACTIONS = "pendingActions"
         private const val KEY_STORED_AT_MS = "storedAtMs"
         private const val PENDING_ACTION_RETENTION_MS = 2L * 60L * 1000L
+        private const val LOCK_SCREEN_FALLBACK_MS = 2L * 60L * 1000L
 
         private val pendingActions = LinkedHashMap<String, HashMap<String, String>>()
         private val deliveredActionKeys = LinkedHashSet<String>()
