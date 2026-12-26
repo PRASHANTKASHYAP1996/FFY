@@ -138,3 +138,15 @@ test("withdrawal approval is blocked while a refund is owed", () => {
   assert.equal(plan.kind, "error");
   assert.match(plan.message, /refunded Google Play/);
 });
+
+const {_agoraTokenLifetimeSeconds} = require("../src/calls");
+
+test("voice token outlasts the longest prepaid call", () => {
+  // Short calls still get the old 1 hour.
+  assert.equal(_agoraTokenLifetimeSeconds(10), 3600);
+  // 199 prepaid minutes (Rs 999 at Rs 5/min): 45 s + 199 min + 10 min.
+  assert.equal(_agoraTokenLifetimeSeconds(199), 45 + 199 * 60 + 600);
+  // Capped at Agora's 24 hours.
+  assert.equal(_agoraTokenLifetimeSeconds(5000), 86400);
+  assert.equal(_agoraTokenLifetimeSeconds(undefined), 3600);
+});

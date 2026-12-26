@@ -318,6 +318,20 @@ function rateExceedsShownRate(visibleRate, expectedRate) {
 }
 
 exports._rateExceedsShownRate = rateExceedsShownRate;
+
+/**
+ * How long the voice tokens stay valid. They are never renewed during a
+ * call, so they must outlast the longest call the caller's balance allows:
+ * ringing time + prepaid minutes + 10 minutes spare. Never less than 1 hour,
+ * never more than Agora's 24-hour limit.
+ */
+function agoraTokenLifetimeSeconds(maxPrepaidMinutes) {
+  const minutes = Math.max(0, intOr(maxPrepaidMinutes, 0));
+  const needed = RINGING_TIMEOUT_SECONDS + minutes * 60 + 10 * 60;
+  return Math.min(24 * 60 * 60, Math.max(60 * 60, needed));
+}
+
+exports._agoraTokenLifetimeSeconds = agoraTokenLifetimeSeconds;
 function computeSettlementAmounts({
   billedMinutes,
   speakerRate,
@@ -3675,17 +3689,18 @@ exports.startCall_v2 = functions
         calleeAgoraUid,
       });
       const tokenBuildStartMs = timingNowMs();
+      const tokenExpireSeconds = agoraTokenLifetimeSeconds(maxPrepaidMinutes);
       const agoraTokenCaller = buildAgoraTokenOrThrow({
         channelId,
         uidInt: callerAgoraUid,
-        expireSeconds: 3600,
+        expireSeconds: tokenExpireSeconds,
       });
       callerAgoraTokenForResponse = agoraTokenCaller;
 
       const agoraTokenCallee = buildAgoraTokenOrThrow({
         channelId,
         uidInt: calleeAgoraUid,
-        expireSeconds: 3600,
+        expireSeconds: tokenExpireSeconds,
       });
       logCallTiming("startCall_v2", "agora_token_build", tokenBuildStartMs, {
         callId: callRef.id,
