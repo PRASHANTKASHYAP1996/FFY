@@ -115,6 +115,8 @@ exports.createRazorpayOrder_v1 = createRazorpayOrder_v1;
 exports.verifyRazorpayPayment_v1 = verifyRazorpayPayment_v1;
 exports.verifyPlayPurchase_v1 =
   require("./src/play_billing").verifyPlayPurchase_v1;
+exports.reconcilePlayPurchases_v1 =
+  require("./src/play_billing").reconcilePlayPurchases_v1;
 exports.registerDevice_v1 = require("./src/devices").registerDevice_v1;
 exports.requestWithdrawal_v1 = requestWithdrawal_v1;
 exports.createWithdrawalRequest_v1 = requestWithdrawal_v1;

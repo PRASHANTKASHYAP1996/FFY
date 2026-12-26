@@ -1256,6 +1256,15 @@ exports.requestWithdrawal_v1 = functions.region(REGION).https.onCall(async (data
     });
     const displayName = strOr(user.displayName, "Friendify User");
 
+    const refundDebtCredits = intOr(user.refundDebtCredits, 0);
+    if (refundDebtCredits > 0) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        `A refunded Google Play payment still owes INR ${refundDebtCredits}. ` +
+          "Withdrawals are paused until it's paid back."
+      );
+    }
+
     if (earningsCredits <= 0) {
       throw new functions.https.HttpsError(
         "failed-precondition",

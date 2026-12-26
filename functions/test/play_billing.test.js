@@ -68,3 +68,73 @@ test("same phone is detected", () => {
   assert.equal(sharesDevice(undefined, {keys: [a]}), false);
   assert.deepEqual(nextDeviceKeys([b, a], a), [a, b]);
 });
+
+const {
+  applyRefundDebtToTopup,
+  planPlayRefundReversal,
+} = require("../src/play_billing");
+const {capEarningsToCredits} = require("../src/shared");
+const {_rateExceedsShownRate} = require("../src/calls");
+const {_planWithdrawalApproval} = require("../src/admin");
+
+test("spending past bought credits lowers earnings", () => {
+  // Earned 300, spent everything: nothing left to withdraw.
+  assert.equal(capEarningsToCredits(300, 0), 0);
+  // Earned 300, bought 200, spent 250: 250 left, all of it earnings.
+  assert.equal(capEarningsToCredits(300, 250), 250);
+  // Spending only the bought part keeps earnings.
+  assert.equal(capEarningsToCredits(300, 450), 300);
+  assert.equal(capEarningsToCredits(undefined, 100), 0);
+});
+
+test("refund takes back spendable credits and records the rest as debt", () => {
+  const full = planPlayRefundReversal({
+    user: {credits: 1200, earningsCredits: 300},
+    purchaseCredits: 999,
+  });
+  assert.deepEqual(
+    [full.deduct, full.debt, full.newCredits, full.newEarningsCredits],
+    [999, 0, 201, 201]
+  );
+
+  // Spent most of it already; 100 is held for a live call.
+  const partial = planPlayRefundReversal({
+    user: {credits: 400, reservedCredits: 100, earningsCredits: 350,
+      refundDebtCredits: 50},
+    purchaseCredits: 999,
+  });
+  assert.equal(partial.deduct, 300);
+  assert.equal(partial.debt, 699);
+  assert.equal(partial.newCredits, 100);
+  assert.equal(partial.newEarningsCredits, 100);
+  assert.equal(partial.newRefundDebtCredits, 749);
+});
+
+test("a new top-up pays back refund debt first", () => {
+  assert.deepEqual(
+    applyRefundDebtToTopup({credits: 10, debt: 300, topup: 199}),
+    {newCredits: 10, newDebt: 101, repaid: 199}
+  );
+  assert.deepEqual(
+    applyRefundDebtToTopup({credits: 10, debt: 0, topup: 199}),
+    {newCredits: 209, newDebt: 0, repaid: 0}
+  );
+});
+
+test("call refuses a rate higher than the one shown", () => {
+  assert.equal(_rateExceedsShownRate(50, 5), true);
+  assert.equal(_rateExceedsShownRate(5, 5), false);
+  assert.equal(_rateExceedsShownRate(5, 10), false);
+  assert.equal(_rateExceedsShownRate(50, 0), false);
+});
+
+test("withdrawal approval is blocked while a refund is owed", () => {
+  const plan = _planWithdrawalApproval({
+    request: {status: "pending", userId: "u1", amount: 200,
+      heldCredits: 200},
+    user: {credits: 500, earningsCredits: 500,
+      pendingWithdrawalCredits: 200, refundDebtCredits: 99},
+  });
+  assert.equal(plan.kind, "error");
+  assert.match(plan.message, /refunded Google Play/);
+});

@@ -839,6 +839,15 @@ function paymentOrderRef(db, orderId) {
   return db.collection("payment_orders").doc(orderId);
 }
 
+/**
+ * Earnings can never be more than the wallet balance. Money a user spends
+ * comes from bought credits first and from earnings last, so spending past
+ * the bought part lowers what can be withdrawn.
+ */
+function capEarningsToCredits(earningsCredits, credits) {
+  return Math.max(0, Math.min(intOr(earningsCredits, 0), intOr(credits, 0)));
+}
+
 function createWalletTxDoc({
   userId,
   type,
@@ -1134,6 +1143,7 @@ const FieldValue = admin.firestore.FieldValue;
 const Timestamp = admin.firestore.Timestamp;
 
 module.exports = {
+  capEarningsToCredits,
   admin,
   functions,
   Razorpay,

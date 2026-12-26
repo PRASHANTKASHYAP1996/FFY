@@ -352,6 +352,9 @@ class CallRepository {
         return 'Could not reserve credits for this call. Please try again.';
       case 'unknown_precondition':
         return 'The call can\'t start right now. Please try again in a moment.';
+      case 'rate_changed':
+        return 'This listener just changed their rate. Go back and check '
+            'the new rate before calling.';
       default:
         return '';
     }
@@ -1460,6 +1463,7 @@ class CallRepository {
 
   Future<CallStartResult?> createCallToListener({
     required String listenerId,
+    int? expectedRate,
   }) async {
     final safeListener = listenerId.trim();
     if (safeListener.isEmpty) return null;
@@ -1478,6 +1482,7 @@ class CallRepository {
     try {
       return await FirestoreService.createCallToListener(
         listenerId: safeListener,
+        expectedRate: expectedRate,
       );
     } on FirebaseFunctionsException catch (e) {
       final failureReason = FirestoreService.functionFailureReason(e);

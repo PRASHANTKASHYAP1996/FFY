@@ -14,6 +14,7 @@ const {
   intOr,
   walletTxRef,
   createWalletTxDoc,
+  capEarningsToCredits,
   shortLogId,
   logEvent,
   logError,
@@ -47,6 +48,48 @@ function testPurchasesAllowed() {
 }
 
 /**
+ * A new top-up first pays back money still owed from an earlier Google Play
+ * refund. Returns the new balance, the debt left and how much was repaid.
+ */
+function applyRefundDebtToTopup({credits, debt, topup}) {
+  const safeDebt = Math.max(0, intOr(debt, 0));
+  const safeTopup = Math.max(0, intOr(topup, 0));
+  const repaid = Math.min(safeDebt, safeTopup);
+  return {
+    newCredits: intOr(credits, 0) + safeTopup - repaid,
+    newDebt: safeDebt - repaid,
+    repaid,
+  };
+}
+
+/**
+ * Google refunded or voided a top-up: take the credits back. Only money the
+ * user can freely spend is removed (not money held for a live call or a
+ * withdrawal). Whatever can't be taken now becomes a debt that pauses
+ * withdrawals and is repaid from the next top-up.
+ */
+function planPlayRefundReversal({user, purchaseCredits}) {
+  const amount = Math.max(0, intOr(purchaseCredits, 0));
+  const credits = Math.max(0, intOr(user && user.credits, 0));
+  const reserved = Math.max(0, intOr(user && user.reservedCredits, 0));
+  const pending = Math.max(0, intOr(user && user.pendingWithdrawalCredits, 0));
+  const usable = Math.max(0, credits - reserved - pending);
+  const deduct = Math.min(amount, usable);
+  const newCredits = credits - deduct;
+  const oldDebt = Math.max(0, intOr(user && user.refundDebtCredits, 0));
+  return {
+    deduct,
+    debt: amount - deduct,
+    newCredits,
+    newEarningsCredits: capEarningsToCredits(
+      user && user.earningsCredits,
+      newCredits
+    ),
+    newRefundDebtCredits: oldDebt + (amount - deduct),
+  };
+}
+
+/**
  * Checks a Google Play products.get record. Returns {ok, reason, test}.
  * purchaseState: 0 purchased, 1 cancelled, 2 pending.
  * purchaseType: missing for real money, 0 for license-tester purchases.
@@ -74,20 +117,78 @@ function validatePlayPurchaseRecord(record, {uid, allowTest}) {
   return {ok: true, reason: "", test};
 }
 
+const PLAY_API_BASE =
+  "https://androidpublisher.googleapis.com/androidpublisher/v3/" +
+  `applications/${PLAY_PACKAGE_NAME}/purchases/`;
+
 let playAuth = null;
-async function fetchPlayPurchase(productId, purchaseToken) {
+async function playRequest(options) {
   if (!playAuth) {
     playAuth = new GoogleAuth({
       scopes: ["https://www.googleapis.com/auth/androidpublisher"],
     });
   }
   const client = await playAuth.getClient();
-  const url = "https://androidpublisher.googleapis.com/androidpublisher/v3/" +
-    `applications/${PLAY_PACKAGE_NAME}/purchases/products/` +
-    `${encodeURIComponent(productId)}/tokens/` +
-    `${encodeURIComponent(purchaseToken)}`;
-  const res = await client.request({url, method: "GET"});
+  const res = await client.request(options);
   return res.data || {};
+}
+
+function playProductTokenUrl(productId, purchaseToken) {
+  return `${PLAY_API_BASE}products/${encodeURIComponent(productId)}/tokens/` +
+    `${encodeURIComponent(purchaseToken)}`;
+}
+
+async function fetchPlayPurchase(productId, purchaseToken) {
+  return playRequest({
+    url: playProductTokenUrl(productId, purchaseToken),
+    method: "GET",
+  });
+}
+
+/**
+ * Acknowledges the purchase on the server, so Google does not refund it
+ * after 3 days even if the app never finishes the purchase on the phone.
+ * Returns "done" or "failed".
+ */
+async function acknowledgePlayPurchase(productId, purchaseToken) {
+  try {
+    await playRequest({
+      url: `${playProductTokenUrl(productId, purchaseToken)}:acknowledge`,
+      method: "POST",
+      data: {},
+    });
+    return "done";
+  } catch (e) {
+    const status = intOr(e && e.response && e.response.status, 0);
+    const text = JSON.stringify((e && e.response && e.response.data) || {});
+    // Already consumed or acknowledged by the phone: nothing left to do.
+    if (status === 400 && /consum|acknowledg/i.test(text)) return "done";
+    logError("payment.play.ack_failed", e, {status});
+    return "failed";
+  }
+}
+
+async function listVoidedPlayPurchases(startTimeMs) {
+  const out = [];
+  let pageToken = "";
+  for (let page = 0; page < 20; page += 1) {
+    const params = {
+      startTime: String(startTimeMs),
+      type: "0",
+      maxResults: "1000",
+    };
+    if (pageToken) params.token = pageToken;
+    const data = await playRequest({
+      url: `${PLAY_API_BASE}voidedpurchases`,
+      method: "GET",
+      params,
+    });
+    for (const v of data.voidedPurchases || []) out.push(v);
+    pageToken = strOr(data.tokenPagination &&
+      data.tokenPagination.nextPageToken).trim();
+    if (!pageToken) break;
+  }
+  return out;
 }
 
 const verifyPlayPurchase_v1 = functions
@@ -179,19 +280,32 @@ const verifyPlayPurchase_v1 = functions
         );
       }
       const user = userSnap.data() || {};
-      const newCredits = intOr(user.credits, 0) + credits;
-      tx.update(userRef, {
+      const topup = applyRefundDebtToTopup({
+        credits: user.credits,
+        debt: user.refundDebtCredits,
+        topup: credits,
+      });
+      const newCredits = topup.newCredits;
+      const userUpdate = {
         credits: newCredits,
         lastSeen: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      };
+      if (topup.repaid > 0) userUpdate.refundDebtCredits = topup.newDebt;
+      tx.update(userRef, userUpdate);
       tx.set(purchaseRef, {
         userId: uid,
         productId,
         orderId,
         credits,
+        refundDebtRepaid: topup.repaid,
         testPurchase: check.test,
         status: "credited",
+        // Kept server-side only, so a retry job can acknowledge it.
+        purchaseToken,
+        ackState: intOr(record.acknowledgementState, 0) === 1 ?
+          "done" : "pending",
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAtMs: Date.now(),
       });
       tx.set(txRef, createWalletTxDoc({
         userId: uid,
@@ -212,6 +326,14 @@ const verifyPlayPurchase_v1 = functions
       return {alreadyCredited: false};
     });
 
+    if (!result.alreadyCredited &&
+      intOr(record.acknowledgementState, 0) !== 1) {
+      const ackState = await acknowledgePlayPurchase(productId, purchaseToken);
+      await purchaseRef.set({ackState}, {merge: true}).catch((e) => {
+        logError("payment.play.ack_state_write_failed", e, {});
+      });
+    }
+
     logEvent("payment.play.credited", {
       userId: shortLogId(uid),
       productId,
@@ -221,10 +343,146 @@ const verifyPlayPurchase_v1 = functions
     return {ok: true, alreadyCredited: result.alreadyCredited, credits};
   });
 
+/**
+ * Takes back one refunded or voided Google Play top-up. Safe to run again:
+ * a purchase is reversed only once.
+ */
+async function reversePlayPurchase(db, voided) {
+  const token = strOr(voided && voided.purchaseToken).trim();
+  if (!token) return "no_token";
+  const docId = playPurchaseDocId(token);
+  const purchaseRef = db.collection("play_purchases").doc(docId);
+  return db.runTransaction(async (tx) => {
+    const purchaseSnap = await tx.get(purchaseRef);
+    if (!purchaseSnap.exists) return "unknown_purchase";
+    const purchase = purchaseSnap.data() || {};
+    if (purchase.status === "reversed") return "already_reversed";
+    const uid = strOr(purchase.userId).trim();
+    const userRef = db.collection("users").doc(uid);
+    const userSnap = uid ? await tx.get(userRef) : null;
+    const voidedInfo = {
+      voidedTimeMs: intOr(voided.voidedTimeMillis, 0),
+      voidedSource: intOr(voided.voidedSource, -1),
+      voidedReason: intOr(voided.voidedReason, -1),
+    };
+    if (!userSnap || !userSnap.exists) {
+      tx.set(purchaseRef, {
+        status: "reversed",
+        reversedCredits: 0,
+        refundDebtAdded: 0,
+        reversedAt: admin.firestore.FieldValue.serverTimestamp(),
+        reverseNote: "user_missing",
+        ...voidedInfo,
+      }, {merge: true});
+      return "user_missing";
+    }
+    const user = userSnap.data() || {};
+    const plan = planPlayRefundReversal({
+      user,
+      purchaseCredits: purchase.credits,
+    });
+    tx.update(userRef, {
+      credits: plan.newCredits,
+      earningsCredits: plan.newEarningsCredits,
+      refundDebtCredits: plan.newRefundDebtCredits,
+      lastSeen: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    tx.set(purchaseRef, {
+      status: "reversed",
+      reversedCredits: plan.deduct,
+      refundDebtAdded: plan.debt,
+      reversedAt: admin.firestore.FieldValue.serverTimestamp(),
+      ...voidedInfo,
+    }, {merge: true});
+    tx.set(walletTxRef(db, `play_${docId}_refund`), createWalletTxDoc({
+      userId: uid,
+      type: "refund",
+      amount: -plan.deduct,
+      balanceAfter: plan.newCredits,
+      status: "completed",
+      method: "google_play",
+      notes: plan.debt > 0 ?
+        `Google Play refund: Rs ${plan.deduct} removed, ` +
+          `Rs ${plan.debt} still owed` :
+        "Google Play refund: top-up removed",
+      source: "gateway",
+      currency: "INR",
+      direction: "debit",
+      paymentId: strOr(purchase.orderId),
+      gateway: "google_play",
+      idempotencyKey: `play_${docId}_refund`,
+      metadata: {
+        productId: strOr(purchase.productId),
+        refundDebtAdded: plan.debt,
+      },
+    }));
+    return "reversed";
+  });
+}
+
+const PLAY_ACK_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+const VOIDED_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+
+const reconcilePlayPurchases_v1 = functions
+  .region(REGION)
+  .pubsub.schedule("every 60 minutes")
+  .onRun(async () => {
+    const db = admin.firestore();
+    const nowMs = Date.now();
+
+    // 1. Retry acknowledgements that failed during the purchase.
+    const pending = await db.collection("play_purchases")
+      .where("ackState", "==", "pending")
+      .limit(100)
+      .get();
+    let acked = 0;
+    for (const doc of pending.docs) {
+      const p = doc.data() || {};
+      const token = strOr(p.purchaseToken).trim();
+      const createdAtMs = intOr(p.createdAtMs, 0);
+      if (!token || (createdAtMs && nowMs - createdAtMs > PLAY_ACK_WINDOW_MS)) {
+        await doc.ref.set({ackState: "expired"}, {merge: true});
+        continue;
+      }
+      const ackState = await acknowledgePlayPurchase(p.productId, token);
+      if (ackState === "done") acked += 1;
+      await doc.ref.set({ackState}, {merge: true});
+    }
+
+    // 2. Take back credits for refunded or voided purchases.
+    let voided = [];
+    try {
+      voided = await listVoidedPlayPurchases(nowMs - VOIDED_LOOKBACK_MS);
+    } catch (e) {
+      logError("payment.play.voided_list_failed", e, {});
+      return null;
+    }
+    const counts = {};
+    for (const v of voided) {
+      try {
+        const outcome = await reversePlayPurchase(db, v);
+        counts[outcome] = (counts[outcome] || 0) + 1;
+      } catch (e) {
+        logError("payment.play.reverse_failed", e, {});
+      }
+    }
+    logEvent("payment.play.reconcile", {
+      ackRetried: pending.size,
+      acked,
+      voided: voided.length,
+      ...counts,
+    });
+    return null;
+  });
+
 module.exports = {
   PLAY_CREDIT_PACKS,
   creditsForPlayProduct,
   playPurchaseDocId,
   validatePlayPurchaseRecord,
+  applyRefundDebtToTopup,
+  planPlayRefundReversal,
+  reversePlayPurchase,
   verifyPlayPurchase_v1,
+  reconcilePlayPurchases_v1,
 };

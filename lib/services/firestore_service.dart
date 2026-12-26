@@ -168,6 +168,7 @@ class FirestoreService {
     'wallet_reserve_failed',
     'server_config_missing',
     'unknown_precondition',
+    'rate_changed',
   };
 
   static String functionFailureReason(FirebaseFunctionsException error) {
@@ -771,6 +772,7 @@ class FirestoreService {
 
   static Future<CallStartResult?> createCallToListener({
     required String listenerId,
+    int? expectedRate,
   }) async {
     final myUid = safeUidOrNull();
     if (myUid == null) return null;
@@ -810,6 +812,9 @@ class FirestoreService {
       final result = await fn().httpsCallable('startCall_v2').call(
         <String, dynamic>{
           'listenerId': safeListenerId,
+          // The server refuses the call if the rate is now higher.
+          if (expectedRate != null && expectedRate > 0)
+            'expectedRate': expectedRate,
           ..._functionTracePayload(traceId),
         },
       );

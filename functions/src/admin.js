@@ -217,6 +217,15 @@ function planWithdrawalApproval({
     pendingWithdrawalCredits,
     currentRequestHeldCredits: heldCredits,
   });
+  const refundDebtCredits = intOr(user.refundDebtCredits, 0);
+  if (refundDebtCredits > 0) {
+    return {
+      kind: "error",
+      code: "failed-precondition",
+      message: `User owes INR ${refundDebtCredits} from a refunded Google Play payment`,
+    };
+  }
+
   if (amount > earningsCredits) {
     return {
       kind: "error",

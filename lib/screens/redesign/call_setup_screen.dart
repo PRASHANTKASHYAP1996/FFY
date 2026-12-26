@@ -67,8 +67,10 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
         return;
       }
 
-      final callStart =
-          await _callRepository.createCallToListener(listenerId: safeId);
+      final callStart = await _callRepository.createCallToListener(
+        listenerId: safeId,
+        expectedRate: _rate,
+      );
       if (!mounted) return;
       if (callStart == null || !callStart.canOpenWaitingScreen) {
         _showMessage('Call could not start. Please try again.');

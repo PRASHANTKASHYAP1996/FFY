@@ -13,6 +13,7 @@ const {
   CLEANUP_BATCH_LIMIT,
   PREPAID_END_GRACE_MS,
   intOr,
+  capEarningsToCredits,
   strOr,
   boolOr,
   assertCallableAppCheck,
@@ -304,6 +305,19 @@ function availableCreditsForCalls(user = {}) {
 }
 
 exports._availableCreditsForCalls = availableCreditsForCalls;
+
+/**
+ * True when the listener's rate is now higher than the rate the caller was
+ * shown, so the caller would pay more than they agreed to. A lower rate is
+ * fine. 0 means the app didn't send a rate (older versions).
+ */
+function rateExceedsShownRate(visibleRate, expectedRate) {
+  const shown = intOr(expectedRate, 0);
+  if (shown <= 0) return false;
+  return intOr(visibleRate, 0) > shown;
+}
+
+exports._rateExceedsShownRate = rateExceedsShownRate;
 function computeSettlementAmounts({
   billedMinutes,
   speakerRate,
@@ -3268,6 +3282,8 @@ exports.startCall_v2 = functions
 
     const callerId = strOr(context.auth.uid).trim();
     const listenerId = strOr(data && data.listenerId).trim();
+    // The per-minute rate the caller saw. Older app versions don't send it.
+    const expectedRate = intOr(data && data.expectedRate, 0);
     const functionStartMs = timingNowMs();
     let startStage = "start_call_begin";
 
@@ -3585,6 +3601,18 @@ exports.startCall_v2 = functions
         visibleRate,
         PLATFORM_PERCENT
       );
+      if (rateExceedsShownRate(visibleRate, expectedRate)) {
+        logEvent("call.start.rate_changed", {
+          callId: callRef.id,
+          visibleRate,
+          expectedRate,
+        });
+        throw startCallPrecondition(
+          "rate_changed",
+          "rate_changed",
+          { visibleRate }
+        );
+      }
 
       startStage = "wallet_reserve_begin";
       logEvent("call.start.wallet_reserve_begin", {
@@ -4223,6 +4251,11 @@ async function settleEndedCallIfNeeded({
     tx.update(callerRef, {
       credits: settlement.newCredits,
       reservedCredits: settlement.newReserved,
+      // Spending past the bought credits uses up earnings too.
+      earningsCredits: capEarningsToCredits(
+        caller.earningsCredits,
+        settlement.newCredits
+      ),
       activeCallId:
         strOr(caller.activeCallId).trim() === safeCallId
           ? ""
