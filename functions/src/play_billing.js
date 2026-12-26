@@ -421,7 +421,8 @@ async function reversePlayPurchase(db, voided) {
 }
 
 const PLAY_ACK_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
-const VOIDED_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+// Google only keeps 30 days of voided purchases; stay just inside it.
+const VOIDED_LOOKBACK_MS = 29 * 24 * 60 * 60 * 1000;
 
 const reconcilePlayPurchases_v1 = functions
   .region(REGION)
