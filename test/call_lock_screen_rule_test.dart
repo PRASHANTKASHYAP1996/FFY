@@ -11,6 +11,10 @@ class _FakeSession extends CallSessionManager {
   _FakeSession() : super.forTesting();
 
   bool live = true;
+  String callId = 'call_1';
+
+  @override
+  String get currentCallId => callId;
 
   @override
   bool get active => live;
@@ -90,8 +94,12 @@ void main() {
     expect(sent.last, isFalse);
     expect(calls.callScreenShowing, isFalse);
     final count = sent.length;
+    expect(calls.voicePageOf('call_1'), isNotNull);
     nav.currentState!.push(page('/rate'));
     await t.pumpAndSettle();
+    // The next call must open its own page, never this finished one.
+    session.callId = 'call_2';
+    expect(calls.voicePageOf('call_2'), isNull);
     nav.currentState!.pop();
     nav.currentState!.pop();
     await t.pumpAndSettle();

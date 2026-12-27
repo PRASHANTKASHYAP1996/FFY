@@ -27,7 +27,10 @@ data class NativeIncomingCallData(
 
 object NativeCallNotificationHelper {
     const val CHAT_MESSAGES_CHANNEL_ID = "chat_messages"
-    const val INCOMING_CHANNEL_ID = "incoming_calls"
+    // Android never changes the sound of an alert that already exists. The old
+    // one was made with the short notification sound, so this is a new one.
+    const val INCOMING_CHANNEL_ID = "incoming_calls_ringtone"
+    private const val OLD_INCOMING_CHANNEL_ID = "incoming_calls"
     const val CALLKIT_INCOMING_CHANNEL_ID = "callkit_incoming_channel_id"
     const val MISSED_CHANNEL_ID = "missed_calls"
     const val ONGOING_CHANNEL_ID = "ongoing_calls"
@@ -118,7 +121,6 @@ object NativeCallNotificationHelper {
             description = "Missed Friendify call alerts."
             enableVibration(true)
             vibrationPattern = MISSED_VIBRATION_PATTERN
-            setSound(ringtone, callAudioAttributes)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
@@ -143,6 +145,7 @@ object NativeCallNotificationHelper {
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
 
+        notificationManager.deleteNotificationChannel(OLD_INCOMING_CHANNEL_ID)
         notificationManager.createNotificationChannel(chatMessages)
         notificationManager.createNotificationChannel(incoming)
         notificationManager.createNotificationChannel(callkitIncoming)
@@ -185,7 +188,15 @@ object NativeCallNotificationHelper {
     private val postedAlerts =
         java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
-    fun isAlertPosted(callId: String): Boolean = postedAlerts.contains(callId.trim())
+    /** Takes the alert away without ending the ring. */
+    fun withdrawAlert(context: Context, callId: String) {
+        val safeCallId = callId.trim()
+        if (!postedAlerts.remove(safeCallId)) return
+        notificationManager(context).cancel(
+            notificationTag(safeCallId),
+            incomingNotificationId(safeCallId)
+        )
+    }
 
     fun cancelIncomingCall(context: Context, callId: String) {
         val safeCallId = callId.trim()

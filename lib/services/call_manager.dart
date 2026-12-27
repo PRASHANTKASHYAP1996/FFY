@@ -687,14 +687,33 @@ class CallManager {
   final List<Route<dynamic>> _pages = <Route<dynamic>>[];
   bool _callScreenWasShowing = false;
 
+  /// Which call each open call page belongs to. A finished call's page can
+  /// still be open under its rating page when the next call is answered.
+  final Map<Route<dynamic>, String> _voicePageCalls =
+      <Route<dynamic>, String>{};
+
   /// Called by the app's route observer for every screen change.
   void onRouteChanged({Route<dynamic>? opened, Route<dynamic>? closed}) {
     final at = closed == null ? -1 : _pages.indexOf(closed);
     if (at >= 0) _pages.removeAt(at);
+    _voicePageCalls.remove(closed);
     if (opened is PageRoute) {
+      if (opened.settings.name == VoiceCallScreen.routeName) {
+        _voicePageCalls[opened] = _callSession.currentCallId;
+      }
       at >= 0 ? _pages.insert(at, opened) : _pages.add(opened);
     }
     _onCallScreenMayHaveChanged();
+  }
+
+  /// The open call page of this very call, if there is one.
+  @visibleForTesting
+  Route<dynamic>? voicePageOf(String callId) {
+    if (callId.isEmpty) return null;
+    for (final page in _pages.reversed) {
+      if (_voicePageCalls[page] == callId) return page;
+    }
+    return null;
   }
 
   void _onCallScreenMayHaveChanged() {
@@ -1664,10 +1683,7 @@ class CallManager {
       return false;
     }
 
-    Route<dynamic>? openVoicePage;
-    for (final page in _pages) {
-      if (page.settings.name == VoiceCallScreen.routeName) openVoicePage = page;
-    }
+    final openVoicePage = voicePageOf(_callSession.currentCallId);
     if (openVoicePage != null) {
       if (safeCallId.isNotEmpty) {
         _voiceScreenVisibleCallId = safeCallId;

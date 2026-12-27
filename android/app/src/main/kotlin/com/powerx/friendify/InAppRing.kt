@@ -26,6 +26,7 @@ object InAppRing {
 
     private val handler = Handler(Looper.getMainLooper())
     private var call: NativeIncomingCallData? = null
+    private var handedOver: NativeIncomingCallData? = null
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
 
@@ -35,8 +36,9 @@ object InAppRing {
         if (call?.callId == incoming.callId) return
         silence()
         call = incoming
-        // Came here from the call alert, which is still ringing by itself.
-        if (NativeCallNotificationHelper.isAlertPosted(incoming.callId)) return
+        handedOver = null
+        // The card is on screen now, so the call alert makes way for it.
+        NativeCallNotificationHelper.withdrawAlert(appContext, incoming.callId)
 
         val leftMs = if (incoming.expiresAtMs > 0L) {
             incoming.expiresAtMs - System.currentTimeMillis()
@@ -51,6 +53,7 @@ object InAppRing {
     }
 
     fun stop(callId: String) {
+        if (handedOver?.callId == callId.trim()) handedOver = null
         if (call?.callId != callId.trim()) return
         call = null
         silence()
@@ -63,11 +66,19 @@ object InAppRing {
         call = null
         silence()
         if (NativeCallNotificationHelper.isRingOver(ringing.callId) ||
-            NativeCallNotificationHelper.isAlertPosted(ringing.callId) ||
             NativeCallNotificationHelper.activeOngoingCallId(context).isNotEmpty()
         ) return
         Log.d(TAG, "native_call.in_app_ring_handed_over")
+        handedOver = ringing
         NativeCallNotificationHelper.postIncomingCall(context.applicationContext, ringing)
+    }
+
+    /** Back in Friendify with the call still ringing: only the card rings. */
+    fun takeBack(context: Context) {
+        val ringing = handedOver ?: return
+        if (!MainActivity.isVisibleToUser(context)) return
+        handedOver = null
+        start(context, ringing)
     }
 
     private fun silence() {

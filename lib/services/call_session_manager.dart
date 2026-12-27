@@ -97,6 +97,7 @@ class CallSessionManager extends ChangeNotifier {
 
   DocumentReference<Map<String, dynamic>>? get callDocRef => _callDocRef;
   String get channelId => _channelId ?? '';
+  String get currentCallId => _currentCallId ?? '';
   bool get iAmCaller => _iAmCaller;
   bool get joined => _joined;
   bool get remoteConnected => _remoteConnected;

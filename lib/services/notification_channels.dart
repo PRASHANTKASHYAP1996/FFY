@@ -5,10 +5,8 @@ const String friendifyChatMessagesChannelId = 'chat_messages';
 const String friendifyChatMessagesChannelName = 'Chat messages';
 const String friendifyChatMessagesChannelDescription =
     'Notifications for new messages in Friendify chats.';
-const String friendifyIncomingCallsChannelId = 'incoming_calls';
-const String friendifyIncomingCallsChannelName = 'Incoming calls';
-const String friendifyIncomingCallsChannelDescription =
-    'Urgent incoming Friendify voice call alerts.';
+// The incoming call alert is made by Android code only
+// (NativeCallNotificationHelper): made here first, it got the wrong sound.
 const String friendifyCallkitIncomingChannelId = 'callkit_incoming_channel_id';
 const String friendifyCallkitIncomingChannelName = 'Incoming Call';
 const String friendifyCallkitIncomingChannelDescription =
@@ -28,17 +26,6 @@ const AndroidNotificationChannel friendifyChatMessagesChannel =
   friendifyChatMessagesChannelName,
   description: friendifyChatMessagesChannelDescription,
   importance: Importance.defaultImportance,
-);
-
-final AndroidNotificationChannel friendifyIncomingCallsChannel =
-    AndroidNotificationChannel(
-  friendifyIncomingCallsChannelId,
-  friendifyIncomingCallsChannelName,
-  description: friendifyIncomingCallsChannelDescription,
-  importance: Importance.max,
-  playSound: true,
-  enableVibration: true,
-  vibrationPattern: Int64List.fromList(<int>[0, 450, 250, 450, 250, 700]),
 );
 
 final AndroidNotificationChannel friendifyCallkitIncomingChannel =
@@ -100,7 +87,6 @@ Future<void> ensureFriendifyNotificationChannelsInitialized() async {
     final android = plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
 
-    await android?.createNotificationChannel(friendifyIncomingCallsChannel);
     await android?.createNotificationChannel(friendifyCallkitIncomingChannel);
     await android?.createNotificationChannel(friendifyMissedCallsChannel);
     await android?.createNotificationChannel(friendifyOngoingCallsChannel);

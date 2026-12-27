@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         activityStartedInProcess = true
         current = WeakReference(this)
+        NativeCallNotificationHelper.createChannels(applicationContext)
         // When Android rebuilds this screen (after the app was closed, or from
         // Recents) it hands back the intent from the last launch. Its call
         // action already ran then, so it must not run again.
@@ -57,6 +58,7 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         resumedOnScreen = true
         runPendingUnlock()
+        InAppRing.takeBack(applicationContext)
     }
 
     override fun onPause() {
@@ -300,7 +302,7 @@ class MainActivity : FlutterActivity() {
             "startInAppRing" -> {
                 val args = mapFrom(call.arguments)
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
-                if (callId.isNotEmpty() && startedOnScreen) {
+                if (callId.isNotEmpty() && isVisibleToUser(this)) {
                     InAppRing.start(
                         this,
                         NativeIncomingCallData(
