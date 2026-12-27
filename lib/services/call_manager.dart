@@ -1852,12 +1852,15 @@ class CallManager {
           return;
         }
 
-        final callerName = _asString(data['callerName'], fallback: 'Someone');
-        await _showIncomingCallUi(
-          callId: safeCallId,
-          callerName: callerName,
-          expiresAtMs: _expiresAtMsFrom(data['expiresAtMs']),
+        // The ring opened Friendify (often over the lock screen). Show
+        // Friendify's own incoming screen, not the plugin's call screen,
+        // which Android will not show over the lock screen without the PIN.
+        // Only watch the call so the ring stops when it is answered or ends.
+        debugPrint(
+          'incoming_ui.owner=app_overlay_from_ring '
+          'callId=${AppLog.safeId(safeCallId)}',
         );
+        await _watchIncomingCall(safeCallId);
       }
     } catch (e) {
       debugPrint('Recover call from push open failed: ${e.runtimeType}');
