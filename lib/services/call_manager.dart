@@ -22,6 +22,7 @@ import 'app_log.dart';
 import 'call_latency_tracker.dart';
 import 'call_session_manager.dart';
 import 'firestore_service.dart';
+import 'permissions_service.dart';
 import '../shared/app_toast.dart';
 
 class CallManager {
@@ -99,6 +100,7 @@ class CallManager {
 
     _nativeBridgeChannel.setMethodCallHandler(_handleNativeBridgeCall);
     _callSession.addListener(_scheduleNativeOngoingSync);
+    _callSession.addListener(_onCallScreenMayHaveChanged);
 
     try {
       final pending = await _nativeBridgeChannel
@@ -183,6 +185,17 @@ class CallManager {
       _nativeActionKeys.remove(_nativeActionKeys.first);
     }
 
+    if (actionName == 'open_call') {
+      // Going back to a running call can happen many times in one call.
+      try {
+        await recoverCallFromPushOpen(callId);
+      } finally {
+        _nativeActionKeys.remove(key);
+        _syncCallOverLockScreen();
+      }
+      return;
+    }
+
     switch (actionName) {
       case 'answer_call':
         await handleAcceptFromCallkit(
@@ -199,7 +212,6 @@ class CallManager {
       case 'hangup_call':
         await _handleNativeHangup(callId);
         break;
-      case 'open_call':
       default:
         await recoverCallFromPushOpen(callId);
         _syncCallOverLockScreen();
@@ -384,6 +396,49 @@ class CallManager {
     } catch (_) {
       // Best-effort native notification cleanup.
     }
+  }
+
+  /// Rings and vibrates while the in-app incoming card is showing. If the
+  /// person leaves the app, Android rings on with its own call alert.
+  Future<void> startInAppRing(
+    String callId, {
+    required String callerName,
+    required int expiresAtMs,
+  }) =>
+      _sendInAppRing('startInAppRing', <String, Object?>{
+        'callId': callId,
+        'callerName': callerName,
+        'expiresAtMs': expiresAtMs,
+      });
+
+  Future<void> stopInAppRing(String callId) =>
+      _sendInAppRing('stopInAppRing', <String, Object?>{'callId': callId});
+
+  Future<void> _sendInAppRing(String method, Map<String, Object?> args) async {
+    try {
+      await _nativeBridgeChannel.invokeMethod<bool>(method, args);
+    } catch (_) {
+      // Not Android: the card is shown without a sound.
+    }
+  }
+
+  /// The microphone has to be allowed before answering, and Android can only
+  /// ask for it on an unlocked phone.
+  Future<bool> _microphoneReadyToAnswer() async {
+    if (await PermissionsService.microphoneAllowed()) return true;
+    try {
+      final unlocked = await _nativeBridgeChannel
+          .invokeMethod<bool>('unlockForCall')
+          .timeout(
+            const Duration(seconds: CallTiming.incomingRingTimeoutSeconds),
+          );
+      if (unlocked != true) return false;
+    } on MissingPluginException {
+      // Not Android: nothing to unlock.
+    } on TimeoutException {
+      return false;
+    }
+    return PermissionsService.requestMicrophone();
   }
 
   String _nativeOngoingDisplayName() {
@@ -628,40 +683,51 @@ class CallManager {
         _ringClearedByAppWindowMs;
   }
 
-  final Set<Route<dynamic>> _callRoutes = <Route<dynamic>>{};
-
-  static bool isCallRoute(Route<dynamic>? route) {
-    final name = route?.settings.name;
-    return name == CallConnectingScreen.routeName ||
-        name == VoiceCallScreen.routeName;
-  }
+  /// Full pages, bottom to top. Boxes and sheets over a page don't count.
+  final List<Route<dynamic>> _pages = <Route<dynamic>>[];
+  bool _callScreenWasShowing = false;
 
   /// Called by the app's route observer for every screen change.
   void onRouteChanged({Route<dynamic>? opened, Route<dynamic>? closed}) {
-    final before = _callRoutes.isNotEmpty;
-    if (closed != null) _callRoutes.remove(closed);
-    if (opened != null && isCallRoute(opened)) _callRoutes.add(opened);
-    if (before != _callRoutes.isNotEmpty) _syncCallOverLockScreen();
+    final at = closed == null ? -1 : _pages.indexOf(closed);
+    if (at >= 0) _pages.removeAt(at);
+    if (opened is PageRoute) {
+      at >= 0 ? _pages.insert(at, opened) : _pages.add(opened);
+    }
+    _onCallScreenMayHaveChanged();
   }
 
+  void _onCallScreenMayHaveChanged() {
+    if (_callScreenWasShowing != callScreenShowing) _syncCallOverLockScreen();
+  }
+
+  /// A call screen is the page on top, and the call is still going.
   @visibleForTesting
-  bool get callScreenShowing => _callRoutes.isNotEmpty;
+  bool get callScreenShowing {
+    if (_pages.isEmpty) return false;
+    final name = _pages.last.settings.name;
+    return name == CallConnectingScreen.routeName ||
+        (name == VoiceCallScreen.routeName && _callSession.active);
+  }
 
   /// The one rule for the lock screen: Friendify shows over it only while a
-  /// call screen is showing.
+  /// call screen is showing. The moment the call ends, or another page covers
+  /// it, the lock screen is back.
   void _syncCallOverLockScreen() {
+    final showing = callScreenShowing;
+    _callScreenWasShowing = showing;
     Future<void> send() async {
       try {
         await _nativeBridgeChannel.invokeMethod<bool>(
           'setCallOverLockScreen',
-          <String, Object?>{'enabled': _callRoutes.isNotEmpty},
+          <String, Object?>{'enabled': callScreenShowing},
         );
       } catch (_) {
         // No activity right now: Android turns it off by itself.
       }
     }
 
-    if (_callRoutes.isEmpty) {
+    if (!showing) {
       unawaited(send());
       return;
     }
@@ -1239,6 +1305,24 @@ class CallManager {
         return;
       }
 
+      final microphoneReady = await _microphoneReadyToAnswer();
+      final ended = _endedWhileConnecting.contains(safeCallId);
+      if (!microphoneReady || ended) {
+        // Tell the caller at once, instead of leaving them ringing.
+        await Future.wait(<Future<void>>[
+          handleDeclineFromCallkit(
+            safeCallId,
+            FirestorePaths.reasonCalleeReject,
+          ),
+          if (!ended)
+            _closeConnectingWith(
+              safeCallId,
+              'Allow the microphone to take calls.',
+            ),
+        ]);
+        return;
+      }
+
       final acceptResult = await _callRepository.acceptCallById(safeCallId);
       if (acceptResult == null ||
           acceptResult.status != 'accepted' ||
@@ -1580,21 +1664,25 @@ class CallManager {
       return false;
     }
 
-    final currentContext = rootNavigatorKey.currentContext;
-    if (currentContext != null) {
-      final currentRoute = ModalRoute.of(currentContext);
-      if (currentRoute?.settings.name == VoiceCallScreen.routeName) {
-        if (safeCallId.isNotEmpty) {
-          _voiceScreenVisibleCallId = safeCallId;
-        }
-        CallLatencyTracker.trace(
-          'call.active_call_reopen_already_visible',
-          callId: safeCallId,
-          actorRole: _callSession.iAmCaller ? 'caller' : 'callee',
-          extra: <String, Object?>{'source': source},
-        );
-        return true;
+    Route<dynamic>? openVoicePage;
+    for (final page in _pages) {
+      if (page.settings.name == VoiceCallScreen.routeName) openVoicePage = page;
+    }
+    if (openVoicePage != null) {
+      if (safeCallId.isNotEmpty) {
+        _voiceScreenVisibleCallId = safeCallId;
       }
+      // Under another page: come back to it, never open a second one.
+      if (!identical(_pages.last, openVoicePage)) {
+        nav.popUntil((route) => identical(route, openVoicePage));
+      }
+      CallLatencyTracker.trace(
+        'call.active_call_reopen_already_visible',
+        callId: safeCallId,
+        actorRole: _callSession.iAmCaller ? 'caller' : 'callee',
+        extra: <String, Object?>{'source': source},
+      );
+      return true;
     }
 
     _openingActiveVoiceScreen = true;

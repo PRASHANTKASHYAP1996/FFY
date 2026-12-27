@@ -15,6 +15,7 @@ import '../repositories/user_repository.dart';
 import '../services/app_log.dart';
 import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
+import '../services/permissions_service.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/chat_navigation_guards.dart';
 import '../shared/listener_availability.dart';
@@ -1191,6 +1192,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     Object error, {
     String otherName = 'The other person',
   }) {
+    if (error is MicrophoneNeededException) {
+      return _callRepository.humanizeCallActionError(error);
+    }
     if (_looksLikeNetworkError(error)) {
       return 'No internet connection. Check your network and try again.';
     }

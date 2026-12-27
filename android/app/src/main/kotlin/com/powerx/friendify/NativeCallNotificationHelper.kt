@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 
@@ -158,6 +160,8 @@ object NativeCallNotificationHelper {
 
         createChannels(context)
         val notification = buildIncomingNotification(context, call)
+        if (postedAlerts.size > 50) postedAlerts.clear()
+        postedAlerts.add(call.callId)
         try {
             notificationManager(context).notify(
                 notificationTag(call.callId),
@@ -166,6 +170,7 @@ object NativeCallNotificationHelper {
             )
             Log.d(TAG, "native_call.notification_posted callIdShort=${shortId(call.callId)}")
         } catch (securityError: SecurityException) {
+            postedAlerts.remove(call.callId)
             Log.d(TAG, "native_call.notification_post_failed reason=permission")
         }
     }
@@ -176,9 +181,17 @@ object NativeCallNotificationHelper {
 
     fun isRingOver(callId: String): Boolean = endedRings.contains(callId.trim())
 
+    // Calls ringing through the phone's own call alert right now.
+    private val postedAlerts =
+        java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+    fun isAlertPosted(callId: String): Boolean = postedAlerts.contains(callId.trim())
+
     fun cancelIncomingCall(context: Context, callId: String) {
         val safeCallId = callId.trim()
         if (safeCallId.isEmpty()) return
+        postedAlerts.remove(safeCallId)
+        Handler(Looper.getMainLooper()).post { InAppRing.stop(safeCallId) }
         if (endedRings.size > 50) endedRings.clear()
         endedRings.add(safeCallId)
         IncomingCallActivity.closeFor(safeCallId)

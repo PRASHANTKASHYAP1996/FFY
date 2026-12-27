@@ -146,6 +146,8 @@ class IncomingCallActivity : Activity() {
         if (answering || isFinishing) return
         Log.d(TAG, "native_call.ring_closed reason=$reason callIdShort=${shortId(ringingCallId)}")
         finishAndRemoveTask()
+        // Also takes the alert and its sound away, not just this screen.
+        NativeCallNotificationHelper.cancelIncomingCall(this, ringingCallId)
     }
 
     private fun showOverLockScreen() {

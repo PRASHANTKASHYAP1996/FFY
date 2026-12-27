@@ -34,6 +34,15 @@ class CallSessionManager extends ChangeNotifier {
   static CallSessionManager instance = CallSessionManager._();
 
   static const int reconnectGraceSeconds = 15;
+
+  /// How long to wait for the other person's phone to join the call. Long
+  /// enough for them to unlock and allow the microphone.
+  static const Duration otherSideJoinLimit = Duration(seconds: 45);
+
+  /// Waits between tries to tell the server this phone has joined.
+  @visibleForTesting
+  static Duration joinedRetryDelay(int attempt) =>
+      Duration(seconds: attempt >= 4 ? 15 : 1 << attempt);
   static const Duration _audioRecoveryCooldown = Duration(seconds: 5);
   static const Duration _reconnectRestartGuard = Duration(milliseconds: 800);
   static const Duration _sameReasonAudioRecoveryWindow = Duration(seconds: 15);
@@ -78,6 +87,7 @@ class CallSessionManager extends ChangeNotifier {
 
   Timer? _timer;
   Timer? _reconnectTimer;
+  Timer? _noAnswerTimer;
 
   Map<String, dynamic> _call = <String, dynamic>{};
 
@@ -621,6 +631,31 @@ class CallSessionManager extends ChangeNotifier {
     });
   }
 
+  /// The call clock starts only once the server knows both phones joined, so
+  /// one lost message must not be the last word.
+  Future<void> _reportJoined(String callId, int sessionVersion) async {
+    for (var attempt = 0;; attempt++) {
+      if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
+      try {
+        await FirestoreService.markCallJoined(callId: callId);
+        return;
+      } catch (e) {
+        debugPrint('CallSessionManager: join report failed: ${e.runtimeType}');
+      }
+      await Future<void>.delayed(joinedRetryDelay(attempt));
+    }
+  }
+
+  void _startOtherSideJoinLimit(int sessionVersion) {
+    _noAnswerTimer?.cancel();
+    _noAnswerTimer = Timer(otherSideJoinLimit, () {
+      _noAnswerTimer = null;
+      if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
+      if (_remoteConnected) return;
+      unawaited(endCall(reason: FirestorePaths.reasonConnectionLost));
+    });
+  }
+
   void _stopTimer() {
     _timer?.cancel();
     _timer = null;
@@ -950,6 +985,7 @@ class CallSessionManager extends ChangeNotifier {
       await _failAndRelease(
         message: 'Microphone permission denied.',
         sessionVersion: sessionVersion,
+        cleanupReason: FirestorePaths.reasonMicrophoneDenied,
         failureReason: 'microphone_permission_denied',
         micPermissionResult: 'denied',
       );
@@ -1063,7 +1099,7 @@ class CallSessionManager extends ChangeNotifier {
             actorRole: _iAmCaller ? 'caller' : 'callee',
           );
 
-          unawaited(FirestoreService.markCallJoined(callId: ref.id));
+          unawaited(_reportJoined(ref.id, sessionVersion));
           _startTimer(sessionVersion);
 
           await recoverAudioFlow('onJoinSuccess');
@@ -1075,6 +1111,8 @@ class CallSessionManager extends ChangeNotifier {
           _setPoorNetworkActive(false);
           _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
 
+          _noAnswerTimer?.cancel();
+          _noAnswerTimer = null;
           _remoteUid = uid;
           _remoteConnected = true;
           _status = _buildConnectedStatusFromCall();
@@ -1196,6 +1234,7 @@ class CallSessionManager extends ChangeNotifier {
     if (_closed || !_isCurrentSession(sessionVersion)) return;
 
     _setStateAndStatus(CallState.joining, 'Joining channel...');
+    _startOtherSideJoinLimit(sessionVersion);
     CallLatencyTracker.trace(
       'call.agora_join_begin',
       callId: ref.id,
@@ -1355,6 +1394,8 @@ class CallSessionManager extends ChangeNotifier {
     try {
       _stopTimer();
 
+      _noAnswerTimer?.cancel();
+      _noAnswerTimer = null;
       _reconnectTimer?.cancel();
       _reconnectTimer = null;
 
@@ -1421,6 +1462,7 @@ class CallSessionManager extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    _noAnswerTimer?.cancel();
     _reconnectTimer?.cancel();
     _callSub?.cancel();
     super.dispose();

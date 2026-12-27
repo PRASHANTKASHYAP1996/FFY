@@ -15,6 +15,8 @@ import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
 import '../services/notifications_service.dart';
+import '../services/permissions_service.dart';
+import '../shared/app_toast.dart';
 
 class IncomingCallOverlay extends StatefulWidget {
   final String myUid;
@@ -76,16 +78,27 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
     _expiryTimerKey = '';
   }
 
-  void _syncIncomingWakeLock(String callId) {
+  // Keeps the screen on and rings for as long as the card is showing.
+  void _syncIncomingWakeLock(
+    String callId, {
+    String callerName = '',
+    int expiresAtMs = 0,
+  }) {
     final safeCallId = callId.trim();
     if (_wakeLockCallId == safeCallId) return;
     final oldCallId = _wakeLockCallId;
     _wakeLockCallId = safeCallId;
     if (oldCallId.isNotEmpty) {
       unawaited(CallWakeLockService.instance.release('incoming_$oldCallId'));
+      unawaited(CallManager.instance.stopInAppRing(oldCallId));
     }
     if (safeCallId.isNotEmpty) {
       unawaited(CallWakeLockService.instance.enable('incoming_$safeCallId'));
+      unawaited(CallManager.instance.startInAppRing(
+        safeCallId,
+        callerName: callerName,
+        expiresAtMs: expiresAtMs,
+      ));
     }
   }
 
@@ -314,6 +327,8 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
     }
 
     try {
+      // Stops the sound and any call alert the moment Reject is tapped.
+      await CallManager.instance.clearIncomingUi(doc.id);
       final latest = await doc.reference.get();
       final data = latest.data() ?? <String, dynamic>{};
 
@@ -385,6 +400,13 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
     }
 
     try {
+      await CallManager.instance.clearIncomingUi(doc.id);
+      // Asked before accepting, so the caller never waits on a silent call.
+      if (!await PermissionsService.requestMicrophone()) {
+        showAppToast(null, 'Allow the microphone to take calls.');
+        return;
+      }
+
       final latest = await doc.reference.get();
       final latestData = latest.data() ?? <String, dynamic>{};
       final latestStatus = _asString(latestData[FirestorePaths.fieldStatus]);
@@ -440,7 +462,10 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
       }
 
       await _openVoiceCallScreen();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Accept from the incoming card failed: ${e.runtimeType}');
+    } finally {
+      // On every way out, or the buttons stay dead for the next call.
       if (mounted) {
         setState(() {
           _actionRunning = false;
@@ -579,7 +604,11 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
         }
 
         final call = selected.data();
-        _syncIncomingWakeLock(selected.id);
+        _syncIncomingWakeLock(
+          selected.id,
+          callerName: _asString(call[FirestorePaths.fieldCallerName]),
+          expiresAtMs: _expiresAtMs(call),
+        );
         if (_lastVisibleOwnerLoggedCallId != selected.id) {
           _lastVisibleOwnerLoggedCallId = selected.id;
           debugPrint(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -605,36 +606,61 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
     _ticker?.cancel();
 
-    try {
-      final snap = await widget.callDocRef.get();
-      final data = snap.data() ?? <String, dynamic>{};
-      final status = _asString(
-        data[FirestorePaths.fieldStatus],
-        fallback: FirestorePaths.statusRinging,
-      );
+    // The other person may answer at the very moment of cancelling. The
+    // server then refuses the cancel, so look again and end the call instead.
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final snap = await widget.callDocRef.get();
+        final data = snap.data() ?? <String, dynamic>{};
+        final status = _asString(data[FirestorePaths.fieldStatus]);
 
-      if (_isSameRunningCall()) {
-        await _safePopFalse();
-        return;
-      }
+        if (_isSameRunningCall()) break;
 
-      if (status == FirestorePaths.statusRinging) {
-        await FirestoreService.cancelOutgoingCall(
-          callRef: widget.callDocRef,
-          reason: reason,
-        );
-      } else if (status == FirestorePaths.statusAccepted) {
-        await FirestoreService.endCallWithBilling(
-          callRef: widget.callDocRef,
-          seconds: _bestAcceptedSeconds(data),
-          reason: reason,
-        );
+        if (status == FirestorePaths.statusRinging) {
+          await FirestoreService.cancelOutgoingCall(
+            callRef: widget.callDocRef,
+            reason: reason,
+          );
+        } else if (status == FirestorePaths.statusAccepted) {
+          if (reason == FirestorePaths.reasonCallerTimeout) {
+            // Answered in the last second: open the call, don't end it.
+            _closing = false;
+            _acceptedNavigationQueued = true;
+            try {
+              await _openVoiceCallIfAccepted();
+            } finally {
+              _acceptedNavigationQueued = false;
+            }
+            return;
+          }
+          await FirestoreService.endCallWithBilling(
+            callRef: widget.callDocRef,
+            seconds: _bestAcceptedSeconds(data),
+            reason: reason,
+          );
+        } else {
+          break;
+        }
+      } on FirebaseFunctionsException catch (e) {
+        if (e.code == 'unavailable' || e.code == 'deadline-exceeded') break;
+      } catch (_) {
+        break;
       }
-    } catch (_) {
-      // ignore cancel failures
     }
 
     await _safePopFalse();
+  }
+
+  /// Back hangs up, the same as Cancel call. Leaving without telling the
+  /// server kept the other phone ringing.
+  Future<void> _onBack() async {
+    if (_closing) {
+      // Already cancelling: don't hold the caller here on a slow network.
+      await _safePopFalse();
+      return;
+    }
+    if (_acceptedNavigationQueued || _navigatedToCall) return;
+    await _safeCancel(reason: FirestorePaths.reasonCallerCancel);
   }
 
   Future<void> _openVoiceCallIfAccepted() async {
@@ -891,6 +917,16 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_onBack());
+      },
+      child: _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: widget.callDocRef.snapshots(),
       builder: (_, snap) {

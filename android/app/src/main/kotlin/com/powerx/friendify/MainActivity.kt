@@ -1,10 +1,8 @@
 package com.powerx.friendify
 
-import android.Manifest
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -28,6 +26,8 @@ class MainActivity : FlutterActivity() {
     private var startedOnScreen = false
     private var connectingCover: View? = null
     private var answerBegunFor = ""
+    private var resumedOnScreen = false
+    private var pendingUnlock: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         activityStartedInProcess = true
@@ -37,13 +37,14 @@ class MainActivity : FlutterActivity() {
         // action already ran then, so it must not run again.
         val reopened = savedInstanceState != null ||
             (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        // But a call answered just now, while Android had closed the app, is
+        // waiting in storage: that one still has to open over the lock screen.
+        val launch = if (reopened) waitingAnswerIntent(this) else intent
         // Before the screen is created, so the lock screen never flashes up.
-        if (!reopened) allowOverLockScreenForCall(intent)
+        allowOverLockScreenForCall(launch)
         super.onCreate(savedInstanceState)
-        if (!reopened) {
-            beginAnswer(intent)
-            storeNativeCallActionFromIntent(intent)
-        }
+        beginAnswer(launch)
+        if (!reopened) storeNativeCallActionFromIntent(intent)
         deliverPendingActions(this)
     }
 
@@ -52,9 +53,21 @@ class MainActivity : FlutterActivity() {
         startedOnScreen = true
     }
 
+    override fun onResume() {
+        super.onResume()
+        resumedOnScreen = true
+        runPendingUnlock()
+    }
+
+    override fun onPause() {
+        resumedOnScreen = false
+        super.onPause()
+    }
+
     override fun onStop() {
         startedOnScreen = false
         super.onStop()
+        if (!isChangingConfigurations) InAppRing.handOver(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -79,6 +92,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         lockScreenHandler.removeCallbacksAndMessages(null)
+        pendingUnlock?.success(false)
+        pendingUnlock = null
         if (current?.get() === this) current = null
         super.onDestroy()
     }
@@ -90,9 +105,9 @@ class MainActivity : FlutterActivity() {
     private fun allowOverLockScreenForCall(intent: Intent?) {
         val action = intent?.getStringExtra(EXTRA_FRIENDIFY_ACTION)?.trim().orEmpty()
         val callId = intent?.getStringExtra(EXTRA_CALL_ID)?.trim().orEmpty()
-        if (callId.isEmpty() || callId == answerBegunFor) return
-        val answered = action == "answer_call"
-        val reopened = action == "open_call" &&
+        if (callId.isEmpty()) return
+        val answered = action == "answer_call" && callId != answerBegunFor
+        val reopened = action == ACTION_OPEN_CALL &&
             NativeCallNotificationHelper.activeOngoingCallId(this) == callId
         if (!answered && !reopened) return
         setOverLockScreen(true, "call_$action")
@@ -127,18 +142,38 @@ class MainActivity : FlutterActivity() {
         )
         cover.requestApplyInsets()
         connectingCover = cover
+    }
 
-        // Android can't ask for the microphone over the lock screen, so
-        // without it the phone must be unlocked first.
+    // Android can't ask for the microphone over the lock screen, so the app
+    // asks here for the phone to be unlocked first. Android only listens to a
+    // screen that is showing, so it waits for that.
+    private fun runPendingUnlock() {
+        if (!resumedOnScreen) return
+        val result = pendingUnlock ?: return
+        pendingUnlock = null
         val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            keyguard?.isKeyguardLocked == true &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            keyguard?.isKeyguardLocked != true
         ) {
-            Log.d(TAG, "call_lock_screen.unlock_needed reason=microphone")
-            keyguard.requestDismissKeyguard(this, null)
+            result.success(true)
+            return
         }
+        Log.d(TAG, "call_lock_screen.unlock_needed reason=microphone")
+        var answered = false
+        fun finish(unlocked: Boolean) {
+            if (answered) return
+            answered = true
+            Log.d(TAG, "call_lock_screen.unlock_result unlocked=$unlocked")
+            result.success(unlocked)
+        }
+        keyguard.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() = finish(true)
+                override fun onDismissCancelled() = finish(false)
+                override fun onDismissError() = finish(false)
+            }
+        )
     }
 
     private fun removeConnectingCover() {
@@ -262,6 +297,34 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(true)
             }
+            "startInAppRing" -> {
+                val args = mapFrom(call.arguments)
+                val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
+                if (callId.isNotEmpty() && startedOnScreen) {
+                    InAppRing.start(
+                        this,
+                        NativeIncomingCallData(
+                            callId = callId,
+                            callerId = "",
+                            callerName = args[EXTRA_CALLER_NAME]?.toString()?.trim().orEmpty()
+                                .ifEmpty { "Friendify caller" },
+                            receiverId = "",
+                            expiresAtMs = (args["expiresAtMs"] as? Number)?.toLong() ?: 0L,
+                            channelId = ""
+                        )
+                    )
+                }
+                result.success(true)
+            }
+            "stopInAppRing" -> {
+                InAppRing.stop(mapFrom(call.arguments)[EXTRA_CALL_ID]?.toString().orEmpty())
+                result.success(true)
+            }
+            "unlockForCall" -> {
+                pendingUnlock?.success(false)
+                pendingUnlock = result
+                runPendingUnlock()
+            }
             "getCallReachStatus" -> {
                 result.success(
                     mapOf(
@@ -315,6 +378,7 @@ class MainActivity : FlutterActivity() {
         const val EXTRA_CALLER_NAME = "callerName"
         const val EXTRA_SOURCE = "source"
 
+        private const val ACTION_OPEN_CALL = "open_call"
         private const val TAG = "NativeCallBridge"
         private const val NATIVE_BRIDGE_CHANNEL = "friendify/native_call_bridge"
         private const val NATIVE_ACTION_PREFS = "friendify_native_call_actions"
@@ -398,6 +462,8 @@ class MainActivity : FlutterActivity() {
         ): Boolean {
             loadPersistedPendingActions(context)
             val key = actionKey(action, callId)
+            // Going back to a running call can be asked for any number of times.
+            if (action == ACTION_OPEN_CALL) pendingActions.remove(key)
             if (deliveredActionKeys.contains(key)) {
                 Log.d(TAG, "native_call.action_duplicate_ignored callIdShort=${shortId(callId)}")
                 return false
@@ -433,7 +499,7 @@ class MainActivity : FlutterActivity() {
                     object : MethodChannel.Result {
                         override fun success(result: Any?) {
                             removePendingAction(context, key)
-                            deliveredActionKeys.add(key)
+                            rememberDelivered(actionName, callId)
                             Log.d(
                                 TAG,
                                 "native_call.action_delivered_once callIdShort=${shortId(callId)}"
@@ -468,12 +534,27 @@ class MainActivity : FlutterActivity() {
             for (action in actions) {
                 val actionName = action["action"].orEmpty()
                 val callId = action[EXTRA_CALL_ID].orEmpty()
-                deliveredActionKeys.add(actionKey(actionName, callId))
+                rememberDelivered(actionName, callId)
                 Log.d(TAG, "native_call.action_delivered_once callIdShort=${shortId(callId)}")
             }
             pendingActions.clear()
             persistPendingActions(context)
             return actions
+        }
+
+        private fun rememberDelivered(action: String, callId: String) {
+            if (action != ACTION_OPEN_CALL) deliveredActionKeys.add(actionKey(action, callId))
+        }
+
+        /** A call answered moments ago that the app has not picked up yet. */
+        private fun waitingAnswerIntent(context: Context): Intent? {
+            loadPersistedPendingActions(context)
+            val answer = pendingActions.values.lastOrNull { it["action"] == "answer_call" }
+                ?: return null
+            return Intent()
+                .putExtra(EXTRA_FRIENDIFY_ACTION, "answer_call")
+                .putExtra(EXTRA_CALL_ID, answer[EXTRA_CALL_ID].orEmpty())
+                .putExtra(EXTRA_CALLER_NAME, answer[EXTRA_CALLER_NAME].orEmpty())
         }
 
         private fun removePendingAction(context: Context?, key: String) {

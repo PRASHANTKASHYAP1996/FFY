@@ -495,6 +495,7 @@ class FirestorePaths {
 
   static const String reasonRemoteLeft = 'remote_left';
   static const String reasonConnectionLost = 'connection_lost';
+  static const String reasonMicrophoneDenied = 'microphone_denied';
 
   static const String reasonUserEnd = 'user_end';
 

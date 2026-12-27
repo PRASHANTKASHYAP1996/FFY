@@ -11,6 +11,7 @@ import '../core/constants/ui_copy.dart';
 import '../services/call_session_manager.dart';
 import '../services/app_log.dart';
 import '../services/firestore_service.dart';
+import '../services/permissions_service.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/listener_availability.dart';
 import '../shared/models/call_model.dart';
@@ -361,6 +362,9 @@ class CallRepository {
   }
 
   String humanizeCallActionError(Object error) {
+    if (error is MicrophoneNeededException) {
+      return 'Allow the microphone to make calls.';
+    }
     if (error is FirebaseFunctionsException) {
       final code = error.code.trim();
       final message = (error.message ?? '').trim();
@@ -1477,6 +1481,11 @@ class CallRepository {
 
     if (AgoraClientConfig.resolvedAppId.isEmpty) {
       throw StateError(AgoraClientConfig.developerRunCommandMessage);
+    }
+
+    // Before the other phone rings, not after they have answered.
+    if (!await PermissionsService.requestMicrophone()) {
+      throw const MicrophoneNeededException();
     }
 
     try {
