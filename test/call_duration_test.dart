@@ -25,4 +25,18 @@ void main() {
     expect(talkSecondsFromCall({'endedSeconds': 125}), 125);
     expect(talkSecondsFromCall({}), 0);
   });
+
+  test('until the server has the end, the time on the call screen counts', () {
+    final start = DateTime(2026, 12, 28, 0, 19, 30);
+    final open = <String, dynamic>{'startedAt': Timestamp.fromDate(start)};
+    expect(talkSecondsFromCall(open, untilEnded: 6), 6);
+    expect(
+      talkSecondsFromCall({
+        ...open,
+        'endedAt': Timestamp.fromDate(start.add(const Duration(seconds: 29))),
+      }, untilEnded: 6),
+      29,
+      reason: 'the server\'s time wins once it is there',
+    );
+  });
 }

@@ -153,4 +153,44 @@ void main() {
       expect(session.reconnectRemaining, 0, reason: 'it ends the call');
     });
   });
+
+  group('without internet on this phone', () {
+    testWidgets('it waits 20 s, counts down 15 s and ends', (t) async {
+      final session = CallSessionManager.forTesting()..startForTesting();
+      session.onOwnConnectionLost(0);
+      expect(session.offline, true);
+      expect(session.state, CallState.reconnecting);
+      expect(session.reconnectRemaining, 0);
+
+      await t.pump(const Duration(seconds: 19));
+      session.onAcceptedCallRecord();
+      expect(session.state, CallState.reconnecting);
+      expect(session.reconnectRemaining, 0, reason: 'it may still come back');
+      await t.pump(const Duration(seconds: 1));
+      expect(session.reconnectRemaining, 15);
+      await t.pump(const Duration(seconds: 8));
+      expect(session.reconnectRemaining, 7);
+      await t.pump(const Duration(seconds: 8));
+      expect(session.reconnectRemaining, 0);
+    });
+
+    testWidgets('the call goes on when it comes back in time', (t) async {
+      final session = CallSessionManager.forTesting()..startForTesting();
+      session.onOwnConnectionLost(0);
+      await t.pump(const Duration(seconds: 10));
+      session.onOwnConnectionBack(0);
+      expect(session.offline, false);
+      expect(session.state, CallState.connected);
+      await t.pump(const Duration(minutes: 1));
+      expect(session.reconnectRemaining, 0);
+      expect(session.state, CallState.connected);
+
+      session.onOwnConnectionLost(0);
+      await t.pump(const Duration(seconds: 25));
+      expect(session.reconnectRemaining, 10);
+      session.onOwnConnectionBack(0);
+      expect(session.reconnectRemaining, 0);
+      expect(session.state, CallState.connected);
+    });
+  });
 }

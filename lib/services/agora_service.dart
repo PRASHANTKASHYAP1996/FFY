@@ -78,6 +78,7 @@ class AgoraService {
     required VoidCallback onJoinSuccess,
     required Function(int uid) onRemoteJoined,
     required Function(int uid) onRemoteLeft,
+    VoidCallback? onConnectionInterrupted,
     VoidCallback? onConnectionLost,
     VoidCallback? onPoorNetwork,
     VoidCallback? onNetworkRecovered,
@@ -159,6 +160,12 @@ class AgoraService {
             if (_released) return;
 
             onLog?.call('Agora connection state=$state reason=$reason');
+
+            // The usual state of a phone without internet: the engine keeps
+            // trying and does not call the connection lost for many minutes.
+            if (state == ConnectionStateType.connectionStateReconnecting) {
+              onConnectionInterrupted?.call();
+            }
 
             final lost =
                 state == ConnectionStateType.connectionStateDisconnected ||

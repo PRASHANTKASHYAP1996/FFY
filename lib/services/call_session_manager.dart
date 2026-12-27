@@ -36,6 +36,11 @@ class CallSessionManager extends ChangeNotifier {
 
   static const int reconnectGraceSeconds = 15;
 
+  /// How long this phone may be without a connection before its countdown
+  /// starts. The other phone notices a missing person after about as long, so
+  /// both end the call at about the same time.
+  static const Duration ownConnectionWait = Duration(seconds: 20);
+
   /// How long to wait for the other person's phone to join the call. Long
   /// enough for them to unlock and allow the microphone.
   static const Duration otherSideJoinLimit = Duration(seconds: 45);
@@ -62,6 +67,7 @@ class CallSessionManager extends ChangeNotifier {
   bool _joined = false;
   bool _remoteConnected = false;
   bool _otherPersonLeft = false;
+  bool _offline = false;
   bool _ending = false;
   bool _closed = true;
   bool _agoraLeaving = false;
@@ -90,6 +96,7 @@ class CallSessionManager extends ChangeNotifier {
   Timer? _timer;
   Timer? _reconnectTimer;
   Timer? _noAnswerTimer;
+  Timer? _ownConnectionTimer;
 
   Map<String, dynamic> _call = <String, dynamic>{};
 
@@ -110,6 +117,9 @@ class CallSessionManager extends ChangeNotifier {
   int get localAgoraUid => _localAgoraUid;
   int get seconds => _seconds;
   int get reconnectRemaining => _reconnectRemaining;
+
+  /// This phone has lost its own connection to the call.
+  bool get offline => _offline;
   String get status => _status;
   CallState get state => _state;
   bool get poorNetworkActive => _poorNetworkActive;
@@ -409,6 +419,7 @@ class CallSessionManager extends ChangeNotifier {
     _joined = false;
     _remoteConnected = false;
     _otherPersonLeft = false;
+    _offline = false;
     _ending = false;
     _closed = false;
     _agoraLeaving = false;
@@ -707,7 +718,7 @@ class CallSessionManager extends ChangeNotifier {
   /// line, so a running countdown goes on.
   @visibleForTesting
   void onAcceptedCallRecord() {
-    if (_reconnectTimer != null) return;
+    if (_reconnectTimer != null || _offline) return;
     _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
   }
 
@@ -730,10 +741,36 @@ class CallSessionManager extends ChangeNotifier {
     }
   }
 
+  /// This phone lost its own connection. It may come back, so the countdown
+  /// starts only after [ownConnectionWait].
+  @visibleForTesting
+  void onOwnConnectionLost(int sessionVersion) {
+    if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
+    if (_offline || !_acceptedSessionObserved) return;
+
+    _offline = true;
+    _setState(CallState.reconnecting);
+    _ownConnectionTimer?.cancel();
+    _ownConnectionTimer = Timer(ownConnectionWait, () {
+      if (!_offline) return;
+      _startReconnectGrace(
+        reason: FirestorePaths.reasonConnectionLost,
+        sessionVersion: sessionVersion,
+      );
+    });
+  }
+
+  void _ownConnectionWorks() {
+    _ownConnectionTimer?.cancel();
+    _ownConnectionTimer = null;
+    _offline = false;
+  }
+
   /// This phone's connection works again. If the other person has left, only
   /// their coming back may stop the countdown.
   @visibleForTesting
   void onOwnConnectionBack(int sessionVersion) {
+    _ownConnectionWorks();
     if (!_otherPersonLeft) {
       _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
       return;
@@ -1160,6 +1197,7 @@ class CallSessionManager extends ChangeNotifier {
 
           _acceptedSessionObserved = true;
           _setPoorNetworkActive(false);
+          _ownConnectionWorks();
           _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
 
           _noAnswerTimer?.cancel();
@@ -1178,6 +1216,7 @@ class CallSessionManager extends ChangeNotifier {
           await recoverAudioFlow('onRemoteJoined');
         },
         onRemoteLeft: (uid) => onOtherPersonLeft(uid, sessionVersion),
+        onConnectionInterrupted: () => onOwnConnectionLost(sessionVersion),
         onConnectionLost: () {
           if (!_isCurrentSession(sessionVersion)) return;
           if (_connectionLostHandled) return;
@@ -1211,7 +1250,10 @@ class CallSessionManager extends ChangeNotifier {
           _setPoorNetworkActive(false);
 
           if (_acceptedSessionObserved) {
+            final wasOffline = _offline;
             onOwnConnectionBack(sessionVersion);
+            // The call may have ended while this phone could not hear it.
+            if (wasOffline) unawaited(syncWithServer());
           } else {
             _status = _buildConnectedStatusFromCall();
             _notify();
@@ -1457,6 +1499,8 @@ class CallSessionManager extends ChangeNotifier {
 
       _noAnswerTimer?.cancel();
       _noAnswerTimer = null;
+      _ownConnectionTimer?.cancel();
+      _ownConnectionTimer = null;
       _reconnectTimer?.cancel();
       _reconnectTimer = null;
 
@@ -1471,6 +1515,7 @@ class CallSessionManager extends ChangeNotifier {
       _joined = false;
       _remoteConnected = false;
       _otherPersonLeft = false;
+      _offline = false;
       _ending = false;
       _closed = true;
       _connectionLostHandled = false;
@@ -1525,6 +1570,7 @@ class CallSessionManager extends ChangeNotifier {
   void dispose() {
     _timer?.cancel();
     _noAnswerTimer?.cancel();
+    _ownConnectionTimer?.cancel();
     _reconnectTimer?.cancel();
     _callSub?.cancel();
     super.dispose();

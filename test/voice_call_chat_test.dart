@@ -17,6 +17,14 @@ class _FakeSession extends CallSessionManager {
 
   String callId = '';
   final List<String> ended = <String>[];
+  bool noInternet = false;
+  bool answered = false;
+  int left = 0;
+
+  @override
+  bool get offline => noInternet;
+  @override
+  int get reconnectRemaining => left;
 
   @override
   bool get active => live;
@@ -35,6 +43,7 @@ class _FakeSession extends CallSessionManager {
   @override
   Map<String, dynamic> get call => live
       ? {
+          if (answered) 'status': 'accepted',
           'callerId': 'me',
           'calleeId': 'pk',
           'callerName': 'Ladki Hu',
@@ -238,6 +247,31 @@ void main() {
     await settle(t);
     expect(find.text('Second'), findsNothing);
     expect(find.text('Prashnt Kshyp'), findsWidgets);
+    await t.pump(const Duration(seconds: 25));
+  });
+
+  testWidgets('without internet the call screen says so, and keeps the time',
+      (t) async {
+    final session = _FakeSession()..callId = 'c1';
+    await openCall(t, session, GlobalKey<NavigatorState>());
+    session.change(() {
+      session.noInternet = true;
+      session.answered = true;
+    });
+    await t.pump();
+    expect(find.text('No internet, reconnecting…'), findsOneWidget);
+    expect(find.text('Connected'), findsNothing);
+    session.change(() => session.left = 7);
+    await t.pump();
+    expect(find.text('No internet, 7s left'), findsOneWidget);
+    session.change(() => session.noInternet = false);
+    await t.pump();
+    expect(find.text('Reconnecting, 7s left'), findsOneWidget);
+
+    session.change(() => session.live = false);
+    await settle(t);
+    expect(find.text('2m 14s'), findsOneWidget,
+        reason: 'the box shows the time of the call screen');
     await t.pump(const Duration(seconds: 25));
   });
 

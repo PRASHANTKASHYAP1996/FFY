@@ -21,6 +21,7 @@ class CallEndedBox extends StatefulWidget {
     required this.otherName,
     required this.reason,
     required this.onDone,
+    this.lastSeconds = 0,
     this.updates,
   });
 
@@ -31,6 +32,9 @@ class CallEndedBox extends StatefulWidget {
   final String otherName;
   final String reason;
   final VoidCallback onDone;
+
+  /// The time the call screen showed last, until the server has the end.
+  final int lastSeconds;
 
   /// After this long without the amount, the box points to the Wallet.
   static const Duration amountWait = Duration(seconds: 20);
@@ -93,7 +97,7 @@ class _CallEndedBoxState extends State<CallEndedBox> {
   }
 
   List<Widget> _answeredRows() {
-    final seconds = talkSecondsFromCall(_call);
+    final seconds = talkSecondsFromCall(_call, untilEnded: widget.lastSeconds);
     final minutes = _settled
         ? _int(FirestorePaths.fieldBilledMinutes, seconds ~/ 60)
         : seconds ~/ 60;

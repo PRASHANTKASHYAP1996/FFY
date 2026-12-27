@@ -12,7 +12,9 @@ int _ms(dynamic v) {
 /// number: short free calls store 0 there, so it is only a fallback.
 /// The server's own delay in ending the call (`endDelayCreditMs`) is left out,
 /// the same as in the price.
-int talkSecondsFromCall(Map<String, dynamic> call) {
+/// [untilEnded] is shown while the server has no end time yet, for example
+/// when the call was ended without internet.
+int talkSecondsFromCall(Map<String, dynamic> call, {int untilEnded = 0}) {
   final started = _ms(call['startedAt']) > 0
       ? _ms(call['startedAt'])
       : _ms(call['startedAtMs']);
@@ -23,5 +25,6 @@ int talkSecondsFromCall(Map<String, dynamic> call) {
     return talkMs > 0 ? talkMs ~/ 1000 : 0;
   }
   final billed = call['endedSeconds'];
-  return billed is num && billed > 0 ? billed.toInt() : 0;
+  if (billed is num && billed > 0) return billed.toInt();
+  return ended > 0 ? 0 : untilEnded;
 }

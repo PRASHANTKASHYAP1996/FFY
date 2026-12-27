@@ -273,6 +273,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         iAmCaller: _lastIAmCaller,
         answered: wasAnswered,
         otherName: otherName,
+        lastSeconds: _lastSeconds,
         reason: _humanizeReason(
           rejectedReason.isNotEmpty ? rejectedReason : endedReason,
         ),
@@ -293,6 +294,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             builder: (_) => RateCallScreen(
               callDocRef: ref,
               iAmCaller: _lastIAmCaller,
+              lastSeconds: _lastSeconds,
             ),
           ),
         );
@@ -371,7 +373,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   Color _statusColor() {
     final safeStatus = _session.status.toLowerCase();
 
-    if (safeStatus.contains('reconnecting')) {
+    if (_session.offline ||
+        _session.reconnectRemaining > 0 ||
+        safeStatus.contains('reconnecting')) {
       return const Color(0xFFFFC26B);
     }
     if (_session.remoteConnected) {
@@ -1050,9 +1054,13 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   String _statusLabel() {
     if (_callOver) return 'Call ended';
     if (_session.ending || _endPressed) return 'Ending call';
-    if (_session.reconnectRemaining > 0) {
-      return 'Reconnecting, ${_session.reconnectRemaining}s left';
+    final left = _session.reconnectRemaining;
+    if (_session.offline) {
+      return left > 0
+          ? 'No internet, ${left}s left'
+          : 'No internet, reconnecting…';
     }
+    if (left > 0) return 'Reconnecting, ${left}s left';
     final connected = _session.remoteUid != 0 || _session.remoteConnected;
     if (_session.joined && connected) return 'Connected';
     if (_session.status == FirestorePaths.statusRinging) return 'Ringing';

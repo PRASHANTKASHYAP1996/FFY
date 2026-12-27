@@ -14,7 +14,11 @@ class RateCallScreen extends StatefulWidget {
     super.key,
     required this.callDocRef,
     required this.iAmCaller,
+    this.lastSeconds = 0,
   });
+
+  /// The time the call screen showed last, until the server has the end.
+  final int lastSeconds;
 
   @override
   State<RateCallScreen> createState() => _RateCallScreenState();
@@ -58,7 +62,7 @@ class _RateCallScreenState extends State<RateCallScreen> {
   }
 
   String _durationLabel(Map<String, dynamic> call) {
-    final seconds = talkSecondsFromCall(call);
+    final seconds = talkSecondsFromCall(call, untilEnded: widget.lastSeconds);
     final safeSeconds = seconds < 0 ? 0 : seconds;
 
     if (safeSeconds <= 0) return '0s';
