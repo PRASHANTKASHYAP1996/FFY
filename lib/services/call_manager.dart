@@ -572,6 +572,10 @@ class CallManager {
 
     await _cancelNativeIncomingNotification(safe);
 
+    // Read before the state is removed below: an answered call must keep
+    // showing over the lock screen.
+    final stateBeforeClear = _callStates[safe] ?? '';
+
     _activeIncomingCalls.remove(safe);
     _clearPerCallGuards(safe);
 
@@ -581,7 +585,7 @@ class CallManager {
     }
 
     _markRingClearedByApp(safe);
-    await _hideCallOverLockScreenUnlessInCall(safe);
+    await _hideCallOverLockScreenUnlessInCall(safe, state: stateBeforeClear);
     try {
       await FlutterCallkitIncoming.endCall(safe);
     } catch (_) {
@@ -609,11 +613,18 @@ class CallManager {
 
   /// The ring may show the app over the lock screen. Once the ring is gone
   /// and no call is starting, put the lock screen back.
-  Future<void> _hideCallOverLockScreenUnlessInCall(String callId) async {
+  Future<void> _hideCallOverLockScreenUnlessInCall(
+    String callId, {
+    String? state,
+  }) async {
     if (_callSession.active) return;
-    final state = _callStates[callId.trim()] ?? '';
-    if (state == _stateAccepting || state == _stateAcceptedOpening) return;
-    if (_recentlyAcceptedCalls.isNotEmpty) return;
+    if (!shouldHideCallOverLockScreen(
+      state: state ?? _callStates[callId.trim()] ?? '',
+      sessionActive: _callSession.active,
+      recentlyAccepted: _recentlyAcceptedCalls.isNotEmpty,
+    )) {
+      return;
+    }
     try {
       await _nativeBridgeChannel.invokeMethod<bool>(
         'setCallOverLockScreen',
@@ -622,6 +633,17 @@ class CallManager {
     } catch (_) {
       // Older native side, or no activity: the native 2-minute limit applies.
     }
+  }
+
+  /// The lock screen comes back only when no call is starting or running.
+  @visibleForTesting
+  static bool shouldHideCallOverLockScreen({
+    required String state,
+    required bool sessionActive,
+    required bool recentlyAccepted,
+  }) {
+    if (sessionActive || recentlyAccepted) return false;
+    return state != _stateAccepting && state != _stateAcceptedOpening;
   }
 
   Map<String, dynamic> safeMap(dynamic value) {
