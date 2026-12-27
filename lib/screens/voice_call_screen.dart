@@ -8,12 +8,14 @@ import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_type.dart';
+import '../repositories/call_repository.dart';
 import '../widgets/ui/app_ui.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
 import '../shared/earnings_hold.dart';
 import '../shared/wallet_amount_formatter.dart';
+import 'chat_conversation_screen.dart';
 import 'crisis_help_screen.dart';
 import 'rate_call_screen.dart';
 import '../shared/app_toast.dart';
@@ -43,6 +45,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   bool _reporting = false;
   bool _uiClosing = false;
+  bool _openingChat = false;
   bool _endPressed = false;
   bool _handledEndedFlow = false;
   bool _showingEndedUi = false;
@@ -147,6 +150,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     if (navigator == null) return false;
 
     var stableFrames = 0;
+    var coveredFrames = 0;
     for (int attempt = 0; attempt < 24; attempt++) {
       if (!mounted) return false;
 
@@ -165,6 +169,18 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         }
       } else {
         stableFrames = 0;
+      }
+
+      // Another page, such as the chat, is fully over this one. Its own
+      // animations can go on for ever and must not hold the end of the call.
+      final covered = !routeCurrent &&
+          routeActive &&
+          !navigator.userGestureInProgress &&
+          (route?.secondaryAnimation?.isCompleted ?? false);
+      coveredFrames = covered ? coveredFrames + 1 : 0;
+      if (coveredFrames >= 3) {
+        await WidgetsBinding.instance.endOfFrame;
+        return mounted;
       }
 
       await WidgetsBinding.instance.endOfFrame;
@@ -212,6 +228,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     final rejectedReason =
         _safeString(finalCall[FirestorePaths.fieldRejectedReason]);
 
+    // Someone may be typing in the chat over this screen.
+    FocusManager.instance.primaryFocus?.unfocus();
+
     await _showEndedSummarySheet(
       otherName: otherName,
       wasAnswered: wasAnswered,
@@ -251,7 +270,11 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     if (!settled || !mounted) return;
 
     final nav = Navigator.of(context);
-    if (nav.canPop()) {
+    final myPage = ModalRoute.of(context);
+    if (myPage != null && !myPage.isCurrent && myPage.isActive) {
+      // Leave the chat open, and take only this finished call away.
+      nav.removeRoute(myPage);
+    } else if (nav.canPop()) {
       nav.pop(true);
     }
   }
@@ -659,6 +682,64 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     }
   }
 
+  /// Opens the chat with the person on this call, over the running call.
+  Future<void> _openChat() async {
+    if (_openingChat || _uiClosing || !_session.active) return;
+    final call = _session.call;
+    final callerId = _safeString(call[FirestorePaths.fieldCallerId]);
+    final calleeId = _safeString(call[FirestorePaths.fieldCalleeId]);
+    if (callerId.isEmpty || calleeId.isEmpty) {
+      await _showSnack('Your chat is not ready yet. Please try again.');
+      return;
+    }
+
+    _openingChat = true;
+    try {
+      var speakerId = callerId;
+      var listenerId = calleeId;
+      var iAmListener = !_session.iAmCaller;
+      try {
+        // An older chat may have been started the other way round.
+        final repository = CallRepository.instance;
+        final chat = await repository
+            .getChatSessionByPair(speakerId: callerId, listenerId: calleeId)
+            .timeout(const Duration(seconds: 3));
+        if (chat['exists'] == true) {
+          final direction = repository.resolveSessionDirectionForUser(
+            session: chat,
+            myUid: _session.iAmCaller ? callerId : calleeId,
+            fallbackSpeakerId: callerId,
+            fallbackListenerId: calleeId,
+          );
+          if (direction.isResolved) {
+            speakerId = direction.actualSpeakerId;
+            listenerId = direction.actualListenerId;
+            iAmListener = direction.iAmListener;
+          }
+        }
+      } catch (_) {
+        // The chat screen checks again and shows its own Retry.
+      }
+
+      if (!mounted || !_session.active) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: ChatConversationScreen.routeName),
+          builder: (_) => ChatConversationScreen(
+            speakerId: speakerId,
+            listenerId: listenerId,
+            actualListenerId: listenerId,
+            iAmListener: iAmListener,
+          ),
+        ),
+      );
+    } finally {
+      _openingChat = false;
+    }
+  }
+
   Future<String?> _reportReasonSheet(BuildContext context) {
     final reasons = <String>[
       kChildSafetyReportReason,
@@ -1051,7 +1132,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                           _callControlButton(
                             icon: Icons.chat_bubble_rounded,
                             label: 'Chat',
-                            onPressed: _closeUiKeepCallRunning,
+                            onPressed: _openChat,
                           ),
                           _callControlButton(
                             key: const ValueKey('voice_fix_sound'),

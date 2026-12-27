@@ -13,6 +13,7 @@ import '../core/theme/app_palette.dart';
 import '../repositories/call_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/app_log.dart';
+import '../services/call_manager.dart';
 import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
 import '../services/permissions_service.dart';
@@ -21,6 +22,7 @@ import '../shared/chat_navigation_guards.dart';
 import '../shared/listener_availability.dart';
 import '../shared/models/app_user_model.dart';
 import '../shared/user_safety_actions.dart';
+import '../widgets/chat_call_bar.dart';
 import 'caller_waiting_screen.dart';
 import 'redesign/call_setup_screen.dart';
 import 'crisis_help_screen.dart';
@@ -499,6 +501,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   final UserRepository _userRepository = UserRepository.instance;
   final CallSessionManager _callSession = CallSessionManager.instance;
 
+  /// Changes only when a call starts, ends or changes state. The session itself
+  /// ticks every second, and redrawing the chat reopens its database streams.
+  late final ValueNotifier<String> _callChanges =
+      ValueNotifier<String>(_callSignature());
+
   final TextEditingController _messageController = TextEditingController();
   final FocusNode _messageFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -713,6 +720,38 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _callSession.state == CallState.reconnecting ||
       _callSession.state == CallState.ending;
 
+  String _callSignature() {
+    final call = _callSession.call;
+    return <Object?>[
+      _callSession.currentCallId,
+      _callSession.callDocRef?.id,
+      _callSession.active,
+      _callSession.state,
+      call[FirestorePaths.fieldCallerId],
+      call[FirestorePaths.fieldCalleeId],
+    ].join('|');
+  }
+
+  void _onCallSessionChanged() => _callChanges.value = _callSignature();
+
+  bool get _onCallWithThisPerson {
+    if (!_callSession.active) return false;
+    final otherUid = _otherUid;
+    final call = _callSession.call;
+    return otherUid.isNotEmpty &&
+        otherUid ==
+            _asString(call[_callSession.iAmCaller
+                ? FirestorePaths.fieldCalleeId
+                : FirestorePaths.fieldCallerId]);
+  }
+
+  void _returnToCall() {
+    _dismissComposerFocus();
+    unawaited(
+      CallManager.instance.openActiveCallScreen(source: 'chat_call_bar'),
+    );
+  }
+
   bool _profileShowsActiveCall(AppUserModel? user) {
     if (user == null) return false;
     return user.isOnCall || user.activeCallId.trim().isNotEmpty;
@@ -780,6 +819,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   @override
   void initState() {
     super.initState();
+    _callSession.addListener(_onCallSessionChanged);
     ActiveChatSessionTracker.instance.markVisible(_directionalSessionId);
     _otherUserStream = _watchOtherUser();
     _meStream = _userRepository.watchMe();
@@ -797,6 +837,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       'requesting=$_requestingCall accepting=$_acceptingCallRequest '
       'loadingCall=$_loadingCall navigatingAway=$_navigatingAway',
     );
+    _callSession.removeListener(_onCallSessionChanged);
+    _callChanges.dispose();
     ActiveChatSessionTracker.instance.clearVisible(_directionalSessionId);
     _sessionResolverSub?.cancel();
     _callStartCooldownTimer?.cancel();
@@ -3184,6 +3226,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   }
 
   Widget _statusBanner(Map<String, dynamic> session) {
+    if (_onCallWithThisPerson) return const SizedBox.shrink();
     final color = _statusColor(session);
 
     return Container(
@@ -3244,6 +3287,8 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
     AppUserModel? me,
     AppUserModel? otherUser,
   }) {
+    // The green bar above the chat already says it.
+    if (_onCallWithThisPerson) return const SizedBox.shrink();
     final exists = _sessionExists(session);
     final currentUserOnlyChat = _isOnlyChatMode(me);
     final otherUserOnlyChat = _isOnlyChatMode(otherUser);
@@ -4320,7 +4365,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _callSession,
+      animation: _callChanges,
       builder: (_, __) {
         return StreamBuilder<AppUserModel?>(
           stream: _otherUserStream,
@@ -4481,6 +4526,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                                 ),
                                 child: Column(
                                   children: [
+                                    if (_onCallWithThisPerson)
+                                      ChatCallBar(
+                                        session: _callSession,
+                                        onReturn: _returnToCall,
+                                      ),
                                     Expanded(
                                       child: bootstrapFailed
                                           ? _bootstrapFailureView(otherUser)
