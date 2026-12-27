@@ -173,7 +173,9 @@ class MainActivity : FlutterActivity() {
             "stopOngoingCallNotification" -> {
                 val args = mapFrom(call.arguments)
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
-                setOverLockScreen(false, "call_ended")
+                // Startup cleanup sends no call id; only a real call ending
+                // brings the lock screen back.
+                if (callId.isNotEmpty()) setOverLockScreen(false, "call_ended")
                 result.success(OngoingCallService.stop(this, callId))
             }
             "cancelIncomingCallNotification" -> {
