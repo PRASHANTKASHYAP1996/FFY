@@ -111,6 +111,43 @@ class MainActivity : FlutterActivity() {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        val power = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            ?: return true
+        return power.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    private fun packageUri(): android.net.Uri = android.net.Uri.parse("package:$packageName")
+
+    private fun tryStart(intent: Intent): Boolean {
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    // Android 14+: the "Full screen notifications" page for Friendify.
+    private fun openFullScreenCallSettings(): Boolean {
+        if (Build.VERSION.SDK_INT >= 34 &&
+            tryStart(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri()))
+        ) return true
+        return tryStart(
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        ) || tryStart(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()))
+    }
+
+    // Android's own "Let app always run in background?" box.
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun requestRunInBackground(): Boolean {
+        if (isIgnoringBatteryOptimizations()) return true
+        return tryStart(
+            Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri())
+        ) || tryStart(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
+
     private fun handleNativeBridgeCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "consumePendingNativeCallActions" -> result.success(consumePendingActions(this))
@@ -147,6 +184,16 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(true)
             }
+            "getCallReachStatus" -> {
+                result.success(
+                    mapOf(
+                        "fullScreen" to (NativeCallNotificationHelper.fullScreenPermissionStatus(this) != "Not allowed"),
+                        "battery" to isIgnoringBatteryOptimizations()
+                    )
+                )
+            }
+            "openFullScreenCallSettings" -> result.success(openFullScreenCallSettings())
+            "requestRunInBackground" -> result.success(requestRunInBackground())
             "setCallOverLockScreen" -> {
                 val args = mapFrom(call.arguments)
                 val enabled = args["enabled"] as? Boolean ?: false

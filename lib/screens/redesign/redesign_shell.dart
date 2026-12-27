@@ -32,6 +32,7 @@ import 'saved_listeners_screen.dart';
 import 'settings_screen.dart';
 import '../../shared/wallet_amount_formatter.dart';
 import '../../shared/app_toast.dart';
+import '../../shared/call_reach_prompt.dart';
 import '../../widgets/thought_card.dart';
 
 /// The app's main shell: a 5-tab IndexedStack (Discover, Chats, Call center,
@@ -3169,6 +3170,18 @@ class _ReceiveCallsPill extends StatefulWidget {
 class _ReceiveCallsPillState extends State<_ReceiveCallsPill> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // On app open, people receiving calls are reminded (once a day) if a
+    // locked or sleeping phone could miss their calls.
+    if (UserRepository.receivesCalls(widget.me)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) CallReachPrompt.showDailyIfNeeded(context);
+      });
+    }
+  }
+
   Future<void> _toggle(bool on) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -3179,6 +3192,7 @@ class _ReceiveCallsPillState extends State<_ReceiveCallsPill> {
           on
               ? 'Calls off. You can still call and chat.'
               : 'You are receiving calls now.');
+      if (!on && mounted) await CallReachPrompt.showIfNeeded(context);
     } catch (_) {
       showAppToast(null, 'Could not update. Please try again.');
     } finally {
