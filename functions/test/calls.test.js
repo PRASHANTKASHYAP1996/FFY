@@ -41,6 +41,7 @@ const {
   assertAgoraTokenConfigReady,
   normalizedRejectedEndedReason,
   serverBillableSeconds,
+  endDelayCreditMs,
 } = require("../src/shared");
 
 function makeDirectionalPair({ speakerId = "userA", listenerId = "userB" } = {}) {
@@ -1409,6 +1410,55 @@ test("serverBillableSeconds derives duration from server timestamps, ignoring cl
       endedSeconds: 10,
     }),
     120
+  );
+});
+
+// What settlement bills after the phone pressed End at `shown` seconds and the
+// server finished ending the call at `measured` seconds.
+function billedSeconds({ shown, measured, reason = "user_end" }) {
+  const call = { billableStartedAtMs: 1_000_000 };
+  const endedAtMs = 1_000_000 + measured * 1000 + 400;
+  return serverBillableSeconds({
+    ...call,
+    endedAtMs,
+    endDelayCreditMs: endDelayCreditMs({
+      call,
+      endedAtMs,
+      reportedSeconds: shown,
+      reason,
+    }),
+  });
+}
+
+test("the wait for the server after End is not billed", () => {
+  assert.equal(billedSeconds({ shown: 57, measured: 62 }), 57);
+  assert.equal(billedSeconds({ shown: 118, measured: 123 }), 118);
+  assert.equal(billedSeconds({ shown: 63, measured: 63 }), 63);
+});
+
+test("app versions that send 0 for short calls are not billed for the wait", () => {
+  assert.equal(billedSeconds({ shown: 0, measured: 62 }), 59);
+  assert.equal(billedSeconds({ shown: 0, measured: 40 }), 40);
+});
+
+test("a tampered app can hide at most 10 seconds, and nobody can add time", () => {
+  assert.equal(billedSeconds({ shown: 1, measured: 600 }), 590);
+  assert.equal(billedSeconds({ shown: 0, measured: 600 }), 590);
+  assert.equal(billedSeconds({ shown: 9999, measured: 100 }), 100);
+  assert.equal(
+    serverBillableSeconds({
+      billableStartedAtMs: 1_000_000,
+      endedAtMs: 1_600_000,
+      endDelayCreditMs: 500_000,
+    }),
+    590
+  );
+});
+
+test("a call that used up its credit is billed in full", () => {
+  assert.equal(
+    billedSeconds({ shown: 119, measured: 121, reason: "credit_limit_reached" }),
+    121
   );
 });
 

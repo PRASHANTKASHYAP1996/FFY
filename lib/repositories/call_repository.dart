@@ -1629,6 +1629,7 @@ class CallRepository {
         await FirestoreService.endCallNoCharge(
           callRef: callDoc(safeCallId),
           reason: reason ?? 'ended_by_user',
+          seconds: safeSeconds,
         );
         return;
       }

@@ -541,6 +541,7 @@ class CallSessionManager extends ChangeNotifier {
   Future<void> _requestServerBilledEnd({
     required String reason,
     required int sessionVersion,
+    int? seconds,
   }) async {
     if (!_isCurrentSession(sessionVersion)) return;
     if (_billingEndRequested) return;
@@ -560,7 +561,7 @@ class CallSessionManager extends ChangeNotifier {
 
       await _callRepository.requestEndById(
         callId: ref.id,
-        seconds: _secondsForBillingFromCurrentState(),
+        seconds: seconds ?? _secondsForBillingFromCurrentState(),
         reason: reason,
       );
     } catch (_) {
@@ -1325,6 +1326,9 @@ class CallSessionManager extends ChangeNotifier {
     final ref = _callDocRef;
     if (_ending || _closed || ref == null) return;
 
+    // The call is as long as it was when End was pressed, not when the server
+    // answers.
+    final secondsAtEnd = _secondsForBillingFromCurrentState();
     _ending = true;
     _setState(CallState.ending);
     CallLatencyTracker.trace(
@@ -1365,6 +1369,7 @@ class CallSessionManager extends ChangeNotifier {
         await _requestServerBilledEnd(
           reason: reason,
           sessionVersion: _sessionVersion,
+          seconds: secondsAtEnd,
         );
       }
     } catch (_) {

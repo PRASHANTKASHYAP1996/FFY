@@ -25,6 +25,7 @@ const {
   buildAgoraTokenOrThrow,
   timestampToMs,
   serverBillableSeconds,
+  endDelayCreditMs,
   isFinalStatus,
   isLiveStatus,
   walletTxRef,
@@ -3271,13 +3272,22 @@ exports.endCallAuthoritative_v1 = functions
           calleeId: call.calleeId,
         });
         const endedWriteStartMs = timingNowMs();
+        const endedAtMs = currentServerMs();
         tx.update(callRef, {
           status: "ended",
           endedAt: admin.firestore.FieldValue.serverTimestamp(),
-          endedAtMs: currentServerMs(),
+          endedAtMs,
           endedReason: reason || "user_end",
           endedBy: actorUid,
           endedSeconds: status === "accepted" ? endedSeconds : 0,
+          endDelayCreditMs: status === "accepted"
+            ? endDelayCreditMs({
+              call,
+              endedAtMs,
+              reportedSeconds: endedSeconds,
+              reason,
+            })
+            : 0,
           ...(status === "ringing" ? neverAnsweredSettlementFields() : {}),
         });
         logCallTiming("endCallAuthoritative_v1", "ended_write_scheduled", endedWriteStartMs, {

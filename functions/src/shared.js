@@ -47,6 +47,10 @@ const MAX_TOPUP_AMOUNT = 200000;
 // treat it as a missed call for notification purposes.
 const MISSED_CALL_MIN_RING_MS = 5000;
 
+// Ending a call can take the server a few seconds. That wait is not billed,
+// but only up to this long, so a tampered app cannot hide real talk time.
+const MAX_END_DELAY_CREDIT_MS = 10_000;
+
 // Small buffer for timer-based automatic endings.
 const PREPAID_END_GRACE_MS = 1500;
 
@@ -713,6 +717,8 @@ function computeFinalSeconds(callData) {
 // under-report to dodge charges, and which the prepaid-window cleanup cron
 // writes as 0) and derives talk time purely from server-set timestamps:
 //   billableStartedAtMs (set when both parties join) -> endedAtMs (set at end).
+// The one allowance is `endDelayCreditMs`, written by the server when someone
+// ends the call and capped again here.
 // Returns 0 when the call never became billable (e.g. one party never joined),
 // which correctly results in no charge and no payout.
 function serverBillableSeconds(callData = {}) {
@@ -728,7 +734,32 @@ function serverBillableSeconds(callData = {}) {
   const endedAtMs = callEndedAtMs(callData) || Date.now();
   if (endedAtMs <= billableStartedAtMs) return 0;
 
-  return Math.floor((endedAtMs - billableStartedAtMs) / 1000);
+  const creditMs = Math.min(
+    Math.max(0, intOr(callData.endDelayCreditMs, 0)),
+    MAX_END_DELAY_CREDIT_MS
+  );
+  return Math.max(
+    0,
+    Math.floor((endedAtMs - billableStartedAtMs - creditMs) / 1000)
+  );
+}
+
+// How much of the call's length was only the wait for the server, going by the
+// call time the phone showed when End was pressed. App versions up to 31 send 0
+// for every call that was under a minute.
+function endDelayCreditMs({ call, endedAtMs, reportedSeconds, reason }) {
+  if (strOr(reason).trim() === "credit_limit_reached") return 0;
+  const measured = serverBillableSeconds({
+    ...call,
+    endedAtMs,
+    endDelayCreditMs: 0,
+  });
+  const reported = intOr(reportedSeconds, 0);
+  const shown = reported > 0 ? reported : BILLING_GRACE_SECONDS - 1;
+  return Math.min(
+    Math.max(0, measured - shown) * 1000,
+    MAX_END_DELAY_CREDIT_MS
+  );
 }
 
 function isFinalStatus(status) {
@@ -1204,6 +1235,7 @@ module.exports = {
   timestampToMs,
   computeFinalSeconds,
   serverBillableSeconds,
+  endDelayCreditMs,
   isFinalStatus,
   isLiveStatus,
   isMissedReason,

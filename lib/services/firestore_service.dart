@@ -1236,6 +1236,7 @@ class FirestoreService {
   static Future<void> endCallNoCharge({
     required DocumentReference<Map<String, dynamic>> callRef,
     required String reason,
+    int seconds = 0,
   }) async {
     final snap = await _loadCall(callRef);
     if (!snap.exists) return;
@@ -1311,13 +1312,13 @@ class FirestoreService {
       fields: <String, Object?>{
         'callId': callRef.id,
         'reason': safeReason,
-        'endedSeconds': 0,
+        'endedSeconds': _safeNonNegativeSeconds(seconds),
       },
     );
     await fn().httpsCallable('endCallAuthoritative_v1').call({
       'callId': callRef.id,
       'reason': safeReason,
-      'endedSeconds': 0,
+      'endedSeconds': _safeNonNegativeSeconds(seconds),
       ..._functionTracePayload(traceId),
     });
     _traceFunction(
