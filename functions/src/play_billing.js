@@ -145,10 +145,16 @@ async function fetchPlayPurchase(productId, purchaseToken) {
   });
 }
 
+// Only a clear refusal is final; busy, offline or sign-in errors are retried.
+function playAckStateForError(status) {
+  return [400, 404, 410].includes(status) ? "rejected" : "pending";
+}
+
 /**
  * Acknowledges the purchase on the server, so Google does not refund it
  * after 3 days even if the app never finishes the purchase on the phone.
- * Returns "done" or "failed".
+ * Returns "done", "pending" (try again later) or "rejected" (Google will
+ * never accept it).
  */
 async function acknowledgePlayPurchase(productId, purchaseToken) {
   try {
@@ -164,7 +170,7 @@ async function acknowledgePlayPurchase(productId, purchaseToken) {
     // Already consumed or acknowledged by the phone: nothing left to do.
     if (status === 400 && /consum|acknowledg/i.test(text)) return "done";
     logError("payment.play.ack_failed", e, {status});
-    return "failed";
+    return playAckStateForError(status);
   }
 }
 
@@ -433,7 +439,8 @@ const reconcilePlayPurchases_v1 = functions
 
     // 1. Retry acknowledgements that failed during the purchase.
     const pending = await db.collection("play_purchases")
-      .where("ackState", "==", "pending")
+      // "failed" is what older versions saved after a single failed try.
+      .where("ackState", "in", ["pending", "failed"])
       .limit(100)
       .get();
     let acked = 0;
@@ -483,6 +490,7 @@ module.exports = {
   validatePlayPurchaseRecord,
   applyRefundDebtToTopup,
   planPlayRefundReversal,
+  playAckStateForError,
   reversePlayPurchase,
   verifyPlayPurchase_v1,
   reconcilePlayPurchases_v1,

@@ -1229,6 +1229,8 @@ exports.requestWithdrawal_v1 = functions.region(REGION).https.onCall(async (data
   const recentTxSnap = await db.collection("wallet_transactions")
     .where("userId", "==", userId)
     .where("createdAt", ">", holdCutoff)
+    // Newest first is the only order the live database has an index for.
+    .orderBy("createdAt", "desc")
     .get();
   const recentTransactions = recentTxSnap.docs.map((d) => d.data() || {});
 

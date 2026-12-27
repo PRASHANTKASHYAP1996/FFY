@@ -1741,35 +1741,93 @@ async function assertNoLiveCallForUser({
   }
 }
 
-async function getLiveParticipantCallId(db, userId) {
-  const [asCaller, asCallee] = await Promise.all([
-    db
-      .collection("calls")
-      .where("callerId", "==", userId)
-      .where("status", "in", ["ringing", "accepted", "ended"])
-      .limit(10)
-      .get(),
-    db
-      .collection("calls")
-      .where("calleeId", "==", userId)
-      .where("status", "in", ["ringing", "accepted", "ended"])
-      .limit(10)
-      .get(),
-  ]);
+// Every call that can still hold this person's lock or money: live ones, and
+// ended ones not paid out yet. Asking for exactly these (instead of the first
+// few calls ever made) keeps old finished calls from hiding a live one.
+const OPEN_CALLS_LIMIT = 50;
 
-  for (const doc of asCaller.docs) {
-    if (callShouldKeepBusyLock(doc.data() || {})) {
-      return doc.id;
-    }
+function openCallQueries(db, field, userId) {
+  const calls = db.collection("calls");
+  return [
+    calls
+      .where(field, "==", userId)
+      .where("status", "in", ["ringing", "accepted"])
+      .limit(OPEN_CALLS_LIMIT),
+    calls
+      .where(field, "==", userId)
+      .where("status", "==", "ended")
+      .where("settled", "==", false)
+      .limit(OPEN_CALLS_LIMIT),
+  ];
+}
+
+async function loadOpenCalls(db, userId, get) {
+  const [asCaller, asCallee] = await Promise.all(
+    ["callerId", "calleeId"].map(async (field) => {
+      const snaps = await Promise.all(
+        openCallQueries(db, field, userId).map((query) => get(query))
+      );
+      return snaps.flatMap((snap) =>
+        snap.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }))
+      );
+    })
+  );
+  return { asCaller, asCallee };
+}
+
+/** What must change so a person's lock and held money match their calls. */
+function planReserveAndLockRepair({ user = {}, asCaller = [], asCallee = [] }) {
+  const patch = {};
+  const heldCredits = getTrueReservedCreditsForCalls(asCaller);
+  if (intOr(user.reservedCredits, 0) !== heldCredits) {
+    patch.reservedCredits = heldCredits;
   }
 
-  for (const doc of asCallee.docs) {
-    if (callShouldKeepBusyLock(doc.data() || {})) {
-      return doc.id;
-    }
+  const activeCallId = strOr(user.activeCallId).trim();
+  const lockCalls = [...asCaller, ...asCallee].filter(callShouldKeepBusyLock);
+  // A running call always wins over an ended one still being paid out.
+  const lockCall =
+    lockCalls.find((c) => c.id === activeCallId && isLiveStatus(strOr(c.status))) ||
+    lockCalls.find((c) => isLiveStatus(strOr(c.status))) ||
+    lockCalls[0];
+  const lockId = lockCall ? lockCall.id : "";
+
+  if (activeCallId !== lockId) patch.activeCallId = lockId;
+  if (boolOr(user.isOnCall, false) !== Boolean(lockId)) {
+    patch.isOnCall = Boolean(lockId);
+  }
+  return patch;
+}
+
+exports._planReserveAndLockRepair = planReserveAndLockRepair;
+
+async function repairReserveAndLockIfNeeded({ db, userRef, user }) {
+  const userId = userRef.id;
+  const seen = await loadOpenCalls(db, userId, (query) => query.get());
+  if (Object.keys(planReserveAndLockRepair({ user, ...seen })).length === 0) {
+    return false;
   }
 
-  return "";
+  // Look again inside a transaction, so a call that started or ended in the
+  // meantime is never overwritten.
+  return db.runTransaction(async (tx) => {
+    const [userSnap, open] = await Promise.all([
+      tx.get(userRef),
+      loadOpenCalls(db, userId, (query) => tx.get(query)),
+    ]);
+    if (!userSnap.exists) return false;
+    const patch = planReserveAndLockRepair({
+      user: userSnap.data() || {},
+      ...open,
+    });
+    if (Object.keys(patch).length === 0) return false;
+    if (patch.activeCallId !== undefined) {
+      patch.activeCallUpdatedAt =
+        admin.firestore.FieldValue.serverTimestamp();
+    }
+    tx.update(userRef, patch);
+    return true;
+  });
 }
 
 function getTrueReservedCreditsForCalls(calls = []) {
@@ -1785,41 +1843,25 @@ function getTrueReservedCreditsForCalls(calls = []) {
 
 exports._getTrueReservedCreditsForCalls = getTrueReservedCreditsForCalls;
 
-async function verifyTrackedActiveCallTx({ tx, db, userRef, userId, user }) {
+// Only reads: a stale lock needs no clearing here, because a call that starts
+// replaces it, and writing now would forbid the reads that follow.
+async function verifyTrackedActiveCallTx({ tx, db, userId, user }) {
   const activeCallId = strOr(user.activeCallId).trim();
   if (!activeCallId) return "";
 
   const activeCallSnap = await tx.get(db.collection("calls").doc(activeCallId));
-  if (activeCallSnap.exists) {
-    const call = activeCallSnap.data() || {};
-    const status = strOr(call.status).trim();
-    const callerId = strOr(call.callerId).trim();
-    const calleeId = strOr(call.calleeId).trim();
-    if (isLiveStatus(status) && (callerId === userId || calleeId === userId)) {
-      return activeCallId;
-    }
-  }
+  if (!activeCallSnap.exists) return "";
 
-  tx.update(userRef, {
-    activeCallId: "",
-    isOnCall: false,
-    activeCallUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
-  return "";
+  const call = activeCallSnap.data() || {};
+  const isTheirs =
+    strOr(call.callerId).trim() === userId ||
+    strOr(call.calleeId).trim() === userId;
+  return isLiveStatus(strOr(call.status).trim()) && isTheirs
+    ? activeCallId
+    : "";
 }
 
-async function getTrueReservedCreditsForUser(db, userId) {
-  const heldReserveCallsSnap = await db
-    .collection("calls")
-    .where("callerId", "==", userId)
-    .where("status", "in", ["ringing", "accepted", "ended"])
-    .limit(20)
-    .get();
-
-  return getTrueReservedCreditsForCalls(
-    heldReserveCallsSnap.docs.map((doc) => doc.data() || {})
-  );
-}
+exports._verifyTrackedActiveCallTx = verifyTrackedActiveCallTx;
 
 exports.ensureChatSession_v1 = functions
   .region(REGION)
@@ -3104,6 +3146,7 @@ exports.cancelOutgoingCall_v1 = functions
         endedReason: reason || "caller_cancelled",
         endedBy: actorUid,
         endedSeconds: 0,
+        ...neverAnsweredSettlementFields(),
       });
 
       responsePayload = {
@@ -3235,6 +3278,7 @@ exports.endCallAuthoritative_v1 = functions
           endedReason: reason || "user_end",
           endedBy: actorUid,
           endedSeconds: status === "accepted" ? endedSeconds : 0,
+          ...(status === "ringing" ? neverAnsweredSettlementFields() : {}),
         });
         logCallTiming("endCallAuthoritative_v1", "ended_write_scheduled", endedWriteStartMs, {
           callId,
@@ -3522,7 +3566,6 @@ exports.startCall_v2 = functions
       const callerTrackedLiveCallId = await verifyTrackedActiveCallTx({
         tx,
         db,
-        userRef: callerRef,
         userId: callerId,
         user: caller,
       });
@@ -3536,7 +3579,6 @@ exports.startCall_v2 = functions
       const listenerTrackedLiveCallId = await verifyTrackedActiveCallTx({
         tx,
         db,
-        userRef: listenerRef,
         userId: listenerId,
         user: listener,
       });
@@ -4153,6 +4195,46 @@ function isEndedUnsettledRepairCandidate(call = {}) {
 
 exports._isEndedUnsettledRepairCandidate = isEndedUnsettledRepairCandidate;
 
+/**
+ * A call that ended while ringing has nothing to pay out. Marking it settled
+ * straight away frees both people and the held money (clearBusyLock_v2).
+ */
+function neverAnsweredSettlementFields() {
+  return {
+    settled: true,
+    settledAt: admin.firestore.FieldValue.serverTimestamp(),
+    settlementSource: "never_answered",
+  };
+}
+
+function wasNeverAnswered(call = {}) {
+  return (
+    intOr(call.acceptedAtMs, 0) <= 0 &&
+    !call.acceptedAt &&
+    intOr(call.bothJoinedAtMs, 0) <= 0 &&
+    intOr(call.startedAtMs, 0) <= 0 &&
+    intOr(call.endedSeconds, 0) <= 0
+  );
+}
+
+exports._wasNeverAnswered = wasNeverAnswered;
+
+async function closeNeverAnsweredCall({ db, callRef }) {
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(callRef);
+    const callNow = (snap.exists && snap.data()) || {};
+    if (!isEndedUnsettledRepairCandidate(callNow)) return;
+    if (!wasNeverAnswered(callNow)) return;
+    // Reads both people first, then writes, as transactions require.
+    await safeReleaseReserveAndLockTx(tx, {
+      db,
+      callRef,
+      callData: { ...callNow, settled: true },
+    });
+    tx.update(callRef, neverAnsweredSettlementFields());
+  });
+}
+
 async function settleEndedCallIfNeeded({
   db,
   callRef,
@@ -4476,18 +4558,28 @@ exports.repairUnsettledEndedCalls_v1 = functions
   .timeZone("UTC")
   .onRun(async () => {
     const db = admin.firestore();
-    const snap = await db
-      .collection("calls")
-      .where("status", "==", "ended")
-      .orderBy("endedAtMs", "asc")
-      .limit(CLEANUP_BATCH_LIMIT)
-      .get();
+    const docs = [];
+    // Only calls still waiting to be paid out, oldest first.
+    await forEachCleanupCallQueryBatch({
+      buildQuery: () => db
+        .collection("calls")
+        .where("status", "==", "ended")
+        .where("settled", "==", false)
+        .orderBy("endedAtMs", "asc"),
+      processDoc: async (doc) => {
+        docs.push(doc);
+      },
+    });
 
-    for (const doc of snap.docs) {
+    for (const doc of docs) {
       const call = doc.data() || {};
       if (!isEndedUnsettledRepairCandidate(call)) continue;
 
       try {
+        if (wasNeverAnswered(call)) {
+          await closeNeverAnsweredCall({ db, callRef: doc.ref });
+          continue;
+        }
         await settleEndedCallIfNeeded({
           db,
           callRef: doc.ref,
@@ -4730,44 +4822,7 @@ exports.reconcileReserveAndLocks_v2 = functions
       const userRef = userDoc.ref;
 
       try {
-        const [trueReservedCredits, liveParticipantCallId] = await Promise.all([
-          getTrueReservedCreditsForUser(db, userId),
-          getLiveParticipantCallId(db, userId),
-        ]);
-
-        const patch = {};
-        const currentReservedCredits = intOr(user.reservedCredits, 0);
-
-        if (currentReservedCredits !== trueReservedCredits) {
-          patch.reservedCredits = trueReservedCredits;
-        }
-
-        const activeCallId = strOr(user.activeCallId).trim();
-
-        if (liveParticipantCallId) {
-          if (activeCallId !== liveParticipantCallId) {
-            patch.activeCallId = liveParticipantCallId;
-            patch.activeCallUpdatedAt =
-              admin.firestore.FieldValue.serverTimestamp();
-          }
-          if (boolOr(user.isOnCall, false) !== true) {
-            patch.isOnCall = true;
-          }
-        } else {
-          if (activeCallId) {
-            patch.activeCallId = "";
-            patch.activeCallUpdatedAt =
-              admin.firestore.FieldValue.serverTimestamp();
-          }
-          if (boolOr(user.isOnCall, false) !== false) {
-            patch.isOnCall = false;
-          }
-        }
-
-        if (Object.keys(patch).length > 0) {
-          patch.lastSeen = admin.firestore.FieldValue.serverTimestamp();
-          await userRef.update(patch);
-        }
+        await repairReserveAndLockIfNeeded({ db, userRef, user });
       } catch (e) {
         console.log("reconcileReserveAndLocks_v2 error:", userId, e);
       }
