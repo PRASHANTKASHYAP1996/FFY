@@ -23,6 +23,9 @@ class _FakeSession extends CallSessionManager {
   int get seconds => time;
   @override
   CallState get state => callState;
+  @override
+  Map<String, dynamic> get call =>
+      live ? {'callerName': 'Ladki Hu', 'calleeName': 'Prashnt Kshyp'} : {};
 
   void change(VoidCallback update) {
     update();
@@ -65,9 +68,7 @@ void main() {
 
   testWidgets('a call that ends under the chat leaves only the chat',
       (t) async {
-    // Tall on purpose: the end-of-call box is too high for smaller phones, an
-    // older problem that is not what this test is about.
-    t.view.physicalSize = const Size(1236, 2745);
+    t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final session = _FakeSession();
@@ -99,6 +100,15 @@ void main() {
     }
     expect(find.byType(BottomSheet), findsOneWidget,
         reason: 'the usual end-of-call box shows over the chat');
+    Finder onCallPage(String text) => find.descendant(
+          of: find.byType(VoiceCallScreen, skipOffstage: false),
+          matching: find.text(text, skipOffstage: false),
+          skipOffstage: false,
+        );
+    for (final text in ['Ladki Hu', '02:14', 'Call ended']) {
+      expect(onCallPage(text), findsOneWidget,
+          reason: 'the finished call keeps its name and time');
+    }
 
     nav.currentState!.pop();
     for (var i = 0; i < 30; i++) {

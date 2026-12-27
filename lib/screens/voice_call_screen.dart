@@ -9,6 +9,7 @@ import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_type.dart';
 import '../repositories/call_repository.dart';
+import '../widgets/call_ended_box.dart';
 import '../widgets/ui/app_ui.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
@@ -19,7 +20,6 @@ import 'chat_conversation_screen.dart';
 import 'crisis_help_screen.dart';
 import 'rate_call_screen.dart';
 import '../shared/app_toast.dart';
-import '../shared/call_duration.dart';
 import '../shared/user_safety_actions.dart';
 
 class VoiceCallScreen extends StatefulWidget {
@@ -59,6 +59,11 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   DocumentReference<Map<String, dynamic>>? _lastCallRef;
   bool _lastIAmCaller = false;
   Map<String, dynamic> _lastCallData = <String, dynamic>{};
+  int _lastSeconds = 0;
+  bool _lastJoined = false;
+
+  /// The call is over, but its screen is still open under the closing boxes.
+  bool get _callOver => !_session.active && _lastCallData.isNotEmpty;
 
   bool _navigatorHasPendingTransitions(NavigatorState navigator) {
     final binding = SchedulerBinding.instance;
@@ -108,6 +113,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     }
     _lastIAmCaller = _session.iAmCaller;
     _lastCallData = Map<String, dynamic>.from(_session.call);
+    _lastSeconds = _session.seconds;
+    _lastJoined = _session.joined;
   }
 
   void _onSessionChanged() {
@@ -212,18 +219,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
     final wasAnswered = _wasAnswered(finalCall);
     final otherName = _otherPartyNameFromCall(finalCall);
-    final seconds = talkSecondsFromCall(finalCall);
-    final speakerRate =
-        _safeInt(finalCall[FirestorePaths.fieldSpeakerRate], fallback: 5);
-    // If the call record has no earning rate, use 60% of its price.
-    final listenerRate = _safeInt(
-      finalCall[FirestorePaths.fieldListenerPayoutRate],
-      fallback: listenerEarningPerMinute(speakerRate),
-    );
-    final speakerCharge =
-        _safeInt(finalCall[FirestorePaths.fieldSpeakerCharge]);
-    final listenerPayout =
-        _safeInt(finalCall[FirestorePaths.fieldListenerPayout]);
     final endedReason = _safeString(finalCall[FirestorePaths.fieldEndedReason]);
     final rejectedReason =
         _safeString(finalCall[FirestorePaths.fieldRejectedReason]);
@@ -231,16 +226,27 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     // Someone may be typing in the chat over this screen.
     FocusManager.instance.primaryFocus?.unfocus();
 
-    await _showEndedSummarySheet(
-      otherName: otherName,
-      wasAnswered: wasAnswered,
-      seconds: seconds,
-      speakerRate: speakerRate,
-      listenerRate: listenerRate,
-      speakerCharge: speakerCharge,
-      listenerPayout: listenerPayout,
-      endedReason: endedReason,
-      rejectedReason: rejectedReason,
+    await showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppPalette.card,
+      builder: (sheetContext) => CallEndedBox(
+        call: finalCall,
+        updates: ref?.snapshots().map(
+              (snap) => snap.data() ?? <String, dynamic>{},
+            ),
+        iAmCaller: _lastIAmCaller,
+        answered: wasAnswered,
+        otherName: otherName,
+        reason: _humanizeReason(
+          rejectedReason.isNotEmpty ? rejectedReason : endedReason,
+        ),
+        onDone: () => Navigator.pop(sheetContext),
+      ),
     );
 
     if (!mounted) return;
@@ -279,165 +285,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     }
   }
 
-  Future<void> _showEndedSummarySheet({
-    required String otherName,
-    required bool wasAnswered,
-    required int seconds,
-    required int speakerRate,
-    required int listenerRate,
-    required int speakerCharge,
-    required int listenerPayout,
-    required String endedReason,
-    required String rejectedReason,
-  }) async {
-    final fullMinutes = seconds >= 60 ? (seconds ~/ 60) : 0;
-
-    String title;
-    String subtitle;
-
-    if (!wasAnswered) {
-      title = 'Call not completed';
-      subtitle = _humanizeReason(
-        rejectedReason.isNotEmpty ? rejectedReason : endedReason,
-      );
-    } else {
-      title = 'Call ended';
-      subtitle = 'Your call with $otherName has finished.';
-    }
-
-    final amountLabel = _lastIAmCaller
-        ? 'Charged: ${formatWalletAmount(speakerCharge)}'
-        : 'Earned: ${formatWalletAmount(listenerPayout)}';
-
-    final rateLabel = _lastIAmCaller
-        ? 'Rate: ${formatWalletAmount(speakerRate)}/min'
-        : 'Rate: ${formatWalletAmount(listenerRate)}/min';
-
-    if (!mounted) return;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isDismissible: false,
-      enableDrag: false,
-      showDragHandle: true,
-      backgroundColor: AppPalette.card,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF243440),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Color(0xFF5F6C74),
-                    fontWeight: FontWeight.w400,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 14),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      children: [
-                        _summaryRow('Person', otherName),
-                        const SizedBox(height: 8),
-                        _summaryRow('Duration', _durationLabel(seconds)),
-                        const SizedBox(height: 8),
-                        _summaryRow(
-                          'Billable minutes',
-                          wasAnswered ? '$fullMinutes' : '0',
-                        ),
-                        const SizedBox(height: 8),
-                        _summaryRow('Pricing', rateLabel),
-                        const SizedBox(height: 8),
-                        _summaryRow('Result', amountLabel),
-                        if (!wasAnswered) ...[
-                          const SizedBox(height: 8),
-                          _summaryRow(
-                            'Reason',
-                            _humanizeReason(
-                              rejectedReason.isNotEmpty
-                                  ? rejectedReason
-                                  : endedReason,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (wasAnswered)
-                  const Text(
-                    'Next step: leave a rating and optional review.',
-                    style: TextStyle(
-                      color: Color(0xFF16715F),
-                      fontWeight: FontWeight.w600,
-                    ),
-                    textAlign: TextAlign.center,
-                  )
-                else
-                  const Text(
-                    'No billing applies because the call was not completed.',
-                    style: TextStyle(
-                      color: Color(0xFF5F6C74),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: () => Navigator.pop(sheetContext),
-                  child: Text(wasAnswered ? 'Continue to Rating' : 'Done'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _summaryRow(String label, String value) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppPalette.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppPalette.textPrimary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   bool _wasAnswered(Map<String, dynamic> call) {
     final startedAt = call[FirestorePaths.fieldStartedAt];
     if (startedAt != null) return true;
@@ -449,28 +296,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     if (status == FirestorePaths.statusAccepted) return true;
 
     return false;
-  }
-
-  String _durationLabel(int seconds) {
-    final safeSeconds = seconds < 0 ? 0 : seconds;
-
-    if (safeSeconds <= 0) return '0s';
-
-    final hours = safeSeconds ~/ 3600;
-    final mins = (safeSeconds % 3600) ~/ 60;
-    final secs = safeSeconds % 60;
-
-    if (hours > 0) {
-      if (secs == 0) return '${hours}h ${mins}m';
-      return '${hours}h ${mins}m ${secs}s';
-    }
-
-    if (mins > 0) {
-      if (secs == 0) return '${mins}m';
-      return '${mins}m ${secs}s';
-    }
-
-    return '${secs}s';
   }
 
   String _safeString(dynamic value, {String fallback = ''}) {
@@ -485,8 +310,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   String _otherPartyName() {
-    final call = _session.call;
-    return _otherPartyNameFromCall(call);
+    return _otherPartyNameFromCall(_callOver ? _lastCallData : _session.call);
   }
 
   String _otherPartyNameFromCall(Map<String, dynamic> call) {
@@ -852,11 +676,15 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     return AnimatedBuilder(
       animation: _session,
       builder: (_, __) {
-        final seconds = _session.seconds;
+        // Keep the finished call on screen instead of an emptied one.
+        final over = _callOver;
+        final iAmCaller = over ? _lastIAmCaller : _session.iAmCaller;
+        final joined = over ? _lastJoined : _session.joined;
+        final seconds = over ? _lastSeconds : _session.seconds;
         final mm = (seconds ~/ 60).toString().padLeft(2, '0');
         final ss = (seconds % 60).toString().padLeft(2, '0');
 
-        final call = _session.call;
+        final call = over ? _lastCallData : _session.call;
         final speakerRate = _safeInt(
           call[FirestorePaths.fieldSpeakerRate],
           fallback: 5,
@@ -866,18 +694,18 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
           fallback: listenerEarningPerMinute(speakerRate),
         );
         final fullMinutes = _session.fullMinutes(seconds);
-        final estCost = _session.iAmCaller ? (fullMinutes * speakerRate) : 0;
-        final estEarn = _session.iAmCaller ? 0 : (fullMinutes * listenerRate);
+        final estCost = iAmCaller ? (fullMinutes * speakerRate) : 0;
+        final estEarn = iAmCaller ? 0 : (fullMinutes * listenerRate);
 
         final otherName = _otherPartyName();
         final statusColor = _statusColor();
         final canEnd = _session.active && !_session.ending && !_endPressed;
         final primaryAmountLabel =
-            _session.iAmCaller ? 'Estimated cost' : 'Estimated earning';
-        final primaryAmountValue = _session.iAmCaller
+            iAmCaller ? 'Estimated cost' : 'Estimated earning';
+        final primaryAmountValue = iAmCaller
             ? formatWalletAmount(estCost)
             : formatWalletAmount(estEarn);
-        final rateValue = _session.iAmCaller
+        final rateValue = iAmCaller
             ? '${formatWalletAmount(speakerRate)}/min'
             : '${formatWalletAmount(listenerRate)}/min';
 
@@ -1013,7 +841,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    _session.joined ? '$mm:$ss' : '--:--',
+                                    joined ? '$mm:$ss' : '--:--',
                                     style: AppType.numeral.copyWith(
                                       fontSize: 44,
                                       color: Colors.white,
@@ -1086,7 +914,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                         ),
                                         const SizedBox(height: 12),
                                         Text(
-                                          _session.iAmCaller
+                                          iAmCaller
                                               ? 'Billing starts after ${CallTiming.billingGraceSeconds} seconds. After that, only full minutes are charged.'
                                               : 'Earnings start after ${CallTiming.billingGraceSeconds} seconds. After that, only full minutes are counted.',
                                           textAlign: TextAlign.center,
@@ -1187,6 +1015,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   /// Plain-language call status for the person on the call.
   String _statusLabel() {
+    if (_callOver) return 'Call ended';
     if (_session.ending || _endPressed) return 'Ending call';
     if (_session.reconnectRemaining > 0) {
       return 'Reconnecting, ${_session.reconnectRemaining}s left';

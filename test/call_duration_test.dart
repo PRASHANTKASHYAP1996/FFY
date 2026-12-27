@@ -13,6 +13,15 @@ void main() {
       }),
       46,
     );
+    expect(
+      talkSecondsFromCall({
+        'startedAt': Timestamp.fromDate(start),
+        'endedAt': Timestamp.fromDate(start.add(const Duration(seconds: 62))),
+        'endDelayCreditMs': 5000,
+      }),
+      57,
+      reason: 'the wait for the server is not part of the call',
+    );
     expect(talkSecondsFromCall({'endedSeconds': 125}), 125);
     expect(talkSecondsFromCall({}), 0);
   });
