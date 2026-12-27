@@ -509,6 +509,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   Widget _callControlButton({
+    Key? key,
     required IconData icon,
     required String label,
     required VoidCallback? onPressed,
@@ -519,6 +520,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton.filled(
+            key: key,
             tooltip: label,
             onPressed: onPressed,
             style: IconButton.styleFrom(
@@ -862,11 +864,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const SizedBox(height: 8),
                                   Container(
-                                    width: 148,
-                                    height: 148,
-                                    padding: const EdgeInsets.all(5),
+                                    width: 96,
+                                    height: 96,
+                                    padding: const EdgeInsets.all(4),
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color:
@@ -889,14 +890,14 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                             ? otherName[0].toUpperCase()
                                             : 'U',
                                         style: const TextStyle(
-                                          fontSize: 54,
+                                          fontSize: 36,
                                           fontWeight: FontWeight.w700,
                                           color: AppPalette.blue,
                                         ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 18),
+                                  const SizedBox(height: 14),
                                   Text(
                                     otherName,
                                     maxLines: 1,
@@ -929,7 +930,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 4),
                                   Text(
                                     _session.joined ? '$mm:$ss' : '--:--',
                                     style: AppType.numeral.copyWith(
@@ -937,11 +938,11 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                       color: Colors.white,
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 8),
                                   Container(
-                                    height: 56,
+                                    height: 42,
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 22),
+                                        horizontal: 18),
                                     decoration: BoxDecoration(
                                       color:
                                           Colors.white.withValues(alpha: 0.10),
@@ -953,12 +954,12 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                         for (var i = 0; i < 11; i++)
                                           Padding(
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 4),
+                                                horizontal: 3),
                                             child: Container(
-                                              width: 3,
+                                              width: 2.5,
                                               height: const <double>[
-                                                8, 14, 10, 22, 16, 30, //
-                                                16, 22, 10, 14, 8,
+                                                6, 10, 8, 16, 12, 22, //
+                                                12, 16, 8, 10, 6,
                                               ][i],
                                               decoration: BoxDecoration(
                                                 color: AppPalette.callSuccess,
@@ -970,7 +971,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 22),
+                                  const SizedBox(height: 16),
                                   Container(
                                     width: double.infinity,
                                     padding: const EdgeInsets.fromLTRB(
@@ -1018,67 +1019,48 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 20),
-                                  Row(
-                                    children: [
-                                      _callControlButton(
-                                        icon: _session.micMuted
-                                            ? Icons.mic_off_rounded
-                                            : Icons.mic_rounded,
-                                        label: _session.micMuted
-                                            ? 'Unmute'
-                                            : 'Mute',
-                                        active: _session.micMuted,
-                                        onPressed: () => _session
-                                            .setMicMuted(!_session.micMuted),
-                                      ),
-                                      _callControlButton(
-                                        icon: _session.speakerOn
-                                            ? Icons.volume_up_rounded
-                                            : Icons.hearing_rounded,
-                                        label: _session.speakerOn
-                                            ? 'Speaker'
-                                            : 'Earpiece',
-                                        active: _session.speakerOn,
-                                        onPressed: () => _session
-                                            .setSpeakerOn(!_session.speakerOn),
-                                      ),
-                                      _callControlButton(
-                                        icon: Icons.chat_bubble_rounded,
-                                        label: 'Chat',
-                                        onPressed: _closeUiKeepCallRunning,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  OutlinedButton(
-                                    key: const ValueKey('voice_fix_sound'),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(
-                                        color: Colors.white,
-                                        width: 1.4,
-                                      ),
-                                      shape: const StadiumBorder(),
-                                      minimumSize: const Size(0, 36),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 22,
-                                      ),
-                                    ),
-                                    onPressed: () => _session
-                                        .recoverAudioFlow('voice_screen_sync'),
-                                    child: const Text(
-                                      'Fix sound',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      // Outside the scrolling part, so no phone can hide them.
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _callControlButton(
+                            icon: _session.micMuted
+                                ? Icons.mic_off_rounded
+                                : Icons.mic_rounded,
+                            label: _session.micMuted ? 'Unmute' : 'Mute',
+                            active: _session.micMuted,
+                            onPressed: () =>
+                                _session.setMicMuted(!_session.micMuted),
+                          ),
+                          _callControlButton(
+                            icon: _session.speakerOn
+                                ? Icons.volume_up_rounded
+                                : Icons.hearing_rounded,
+                            label: _session.speakerOn ? 'Speaker' : 'Earpiece',
+                            active: _session.speakerOn,
+                            onPressed: () =>
+                                _session.setSpeakerOn(!_session.speakerOn),
+                          ),
+                          _callControlButton(
+                            icon: Icons.chat_bubble_rounded,
+                            label: 'Chat',
+                            onPressed: _closeUiKeepCallRunning,
+                          ),
+                          _callControlButton(
+                            key: const ValueKey('voice_fix_sound'),
+                            icon: Icons.graphic_eq_rounded,
+                            label: 'Fix sound',
+                            onPressed: () =>
+                                _session.recoverAudioFlow('voice_screen_sync'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       FilledButton.icon(
