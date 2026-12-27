@@ -15,4 +15,12 @@
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">#FCF9F6</item>
     </style>
+
+    <!-- The ring screen Android draws itself. Green from the first frame. -->
+    <style name="IncomingCallTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/incoming_call_background</item>
+        <item name="android:navigationBarColor">@color/incoming_call_background</item>
+        <item name="android:statusBarColor">@color/incoming_call_background</item>
+    </style>
+    <color name="incoming_call_background">#0F5A4B</color>
 </resources>

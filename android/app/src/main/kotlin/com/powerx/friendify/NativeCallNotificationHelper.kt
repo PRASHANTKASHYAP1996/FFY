@@ -170,9 +170,18 @@ object NativeCallNotificationHelper {
         }
     }
 
+    // Calls whose ring is over, so a ring screen that opens late closes again.
+    private val endedRings =
+        java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+    fun isRingOver(callId: String): Boolean = endedRings.contains(callId.trim())
+
     fun cancelIncomingCall(context: Context, callId: String) {
         val safeCallId = callId.trim()
         if (safeCallId.isEmpty()) return
+        if (endedRings.size > 50) endedRings.clear()
+        endedRings.add(safeCallId)
+        IncomingCallActivity.closeFor(safeCallId)
         notificationManager(context).cancel(
             notificationTag(safeCallId),
             incomingNotificationId(safeCallId)
@@ -322,20 +331,25 @@ object NativeCallNotificationHelper {
             context = context,
             action = IncomingCallActionReceiver.ACTION_ANSWER_CALL,
             callId = call.callId,
-            requestOffset = 10
+            requestOffset = 10,
+            callerName = call.callerName
         )
-        val rejectIntent = actionPendingIntent(
-            context = context,
-            action = IncomingCallActionReceiver.ACTION_REJECT_CALL,
-            callId = call.callId,
-            requestOffset = 20
+        // Declining needs no screen, so it goes to the background receiver.
+        val rejectIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode(call.callId, 20),
+            IncomingCallActionReceiver.rejectIntent(context, call.callId).apply {
+                data = callUri(call.callId, IncomingCallActionReceiver.ACTION_REJECT_CALL)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val fullScreenIntent = bridgeActivityPendingIntent(
             context = context,
-            action = "open_call",
+            action = IncomingCallActivity.ACTION_SHOW_RING,
             callId = call.callId,
             callerName = call.callerName,
-            requestOffset = 40
+            requestOffset = 40,
+            expiresAtMs = call.expiresAtMs
         )
         val canUseFullScreen = canUseFullScreenIntent(context)
 
@@ -395,12 +409,14 @@ object NativeCallNotificationHelper {
         context: Context,
         action: String,
         callId: String,
-        requestOffset: Int
+        requestOffset: Int,
+        callerName: String = ""
     ): PendingIntent {
         val intent = Intent(context, IncomingCallActivity::class.java).apply {
             data = callUri(callId, action)
             putExtra(MainActivity.EXTRA_FRIENDIFY_ACTION, actionToBridgeAction(action))
             putExtra(MainActivity.EXTRA_CALL_ID, callId)
+            putExtra(MainActivity.EXTRA_CALLER_NAME, callerName)
             putExtra(MainActivity.EXTRA_SOURCE, "native_notification")
         }
         return PendingIntent.getActivity(
@@ -416,13 +432,15 @@ object NativeCallNotificationHelper {
         action: String,
         callId: String,
         callerName: String,
-        requestOffset: Int
+        requestOffset: Int,
+        expiresAtMs: Long = 0L
     ): PendingIntent {
         val intent = Intent(context, IncomingCallActivity::class.java).apply {
             data = callUri(callId, action)
             putExtra(MainActivity.EXTRA_FRIENDIFY_ACTION, action)
             putExtra(MainActivity.EXTRA_CALL_ID, callId)
             putExtra(MainActivity.EXTRA_CALLER_NAME, callerName)
+            putExtra(IncomingCallActivity.EXTRA_EXPIRES_AT_MS, expiresAtMs)
             putExtra(MainActivity.EXTRA_SOURCE, "native_notification")
         }
         return PendingIntent.getActivity(
@@ -436,7 +454,6 @@ object NativeCallNotificationHelper {
     private fun actionToBridgeAction(action: String): String {
         return when (action) {
             IncomingCallActionReceiver.ACTION_ANSWER_CALL -> "answer_call"
-            IncomingCallActionReceiver.ACTION_REJECT_CALL -> "reject_call"
             IncomingCallActionReceiver.ACTION_HANGUP_CALL -> "hangup_call"
             else -> "open_call"
         }

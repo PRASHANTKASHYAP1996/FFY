@@ -14,10 +14,14 @@ class CallConnectingScreen extends StatelessWidget {
     super.key,
     required this.callerName,
     required this.onEnd,
+    this.problem,
   });
 
   /// Empty until the caller's name is known.
   final ValueListenable<String> callerName;
+
+  /// Why the call could not open. Empty while it is still connecting.
+  final ValueListenable<String>? problem;
   final VoidCallback onEnd;
 
   @override
@@ -133,6 +137,35 @@ class CallConnectingScreen extends StatelessWidget {
           style: AppType.h1.copyWith(color: Colors.white),
         ),
         const SizedBox(height: 8),
+        ValueListenableBuilder<String>(
+          valueListenable: problem ?? _noProblem,
+          builder: (context, value, _) =>
+              value.isEmpty ? _connecting() : _problem(value),
+        ),
+      ],
+    );
+  }
+
+  static final ValueNotifier<String> _noProblem = ValueNotifier<String>('');
+
+  Widget _problem(String message) {
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  Widget _connecting() {
+    return Column(
+      children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [

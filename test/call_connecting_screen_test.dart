@@ -37,6 +37,23 @@ void main() {
     expect(ended, 1);
   });
 
+  testWidgets('shows why the call did not open', (tester) async {
+    final problem = ValueNotifier<String>('');
+    await tester.pumpWidget(MaterialApp(
+      home: CallConnectingScreen(
+        callerName: ValueNotifier<String>('Asha'),
+        problem: problem,
+        onEnd: () {},
+      ),
+    ));
+    expect(find.text('Connecting…'), findsOneWidget);
+
+    problem.value = 'This call has ended.';
+    await tester.pump();
+    expect(find.text('This call has ended.'), findsOneWidget);
+    expect(find.text('Connecting…'), findsNothing);
+  });
+
   test('says why a call did not open', () {
     expect(
       CallManager.connectFailureMessage(callEnded: true, sessionStatus: ''),

@@ -41,7 +41,8 @@ class FriendifyFirebaseMessagingService : FlutterFirebaseMessagingService() {
             return
         }
 
-        if (isAppInForeground()) {
+        // Friendify is on screen: its own incoming card shows the call.
+        if (MainActivity.isVisibleToUser(applicationContext)) {
             Log.d(TAG, "fcm.route=foreground_flutter type=incoming_call callIdShort=${shortId(call.callId)}")
             Log.d(TAG, "native_call.foreground_flutter_preferred_no_native_notification callIdShort=${shortId(call.callId)}")
             super.onMessageReceived(remoteMessage)

@@ -11,6 +11,7 @@ import 'screens/main_shell_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/quick_setup_screen.dart';
 import 'services/app_log.dart';
+import 'services/call_manager.dart';
 import 'widgets/friendify_mark.dart';
 import 'widgets/offline_banner.dart';
 import 'shared/full_screen_call_prompt.dart';
@@ -267,6 +268,7 @@ class FriendifyRouteObserver extends NavigatorObserver {
         'previousRoute': _routeLabel(previousRoute),
       },
     );
+    CallManager.instance.onRouteChanged(opened: route);
     super.didPush(route, previousRoute);
   }
 
@@ -280,7 +282,14 @@ class FriendifyRouteObserver extends NavigatorObserver {
         'previousRoute': _routeLabel(previousRoute),
       },
     );
+    CallManager.instance.onRouteChanged(closed: route);
     super.didPop(route, previousRoute);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    CallManager.instance.onRouteChanged(closed: route);
+    super.didRemove(route, previousRoute);
   }
 
   @override
@@ -293,6 +302,7 @@ class FriendifyRouteObserver extends NavigatorObserver {
         'previousRoute': _routeLabel(oldRoute),
       },
     );
+    CallManager.instance.onRouteChanged(opened: newRoute, closed: oldRoute);
     super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
   }
 }

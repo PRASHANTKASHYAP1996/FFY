@@ -74,10 +74,12 @@
             android:name=".IncomingCallActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:launchMode="singleTop"
-            android:noHistory="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
             android:showWhenLocked="true"
-            android:theme="@style/LaunchTheme"
+            android:taskAffinity=""
+            android:theme="@style/IncomingCallTheme"
             android:turnScreenOn="true" />
 
         <receiver

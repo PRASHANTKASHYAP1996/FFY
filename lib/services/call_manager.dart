@@ -71,7 +71,16 @@ class CallManager {
   // The "Connecting…" screen between tapping Answer and the call screen.
   Route<void>? _connectingRoute;
   String _connectingCallId = '';
+  ValueNotifier<String>? _connectingProblem;
   final Set<String> _endedWhileConnecting = <String>{};
+
+  /// End call was tapped on Android's own "Connecting…", which can be up
+  /// before this app has even started answering.
+  final Set<String> _hangupRequested = <String>{};
+
+  /// Ticks when a call starts or stops being handled here, so the in-app
+  /// incoming card can step aside at once.
+  final ValueNotifier<int> incomingUiChanges = ValueNotifier<int>(0);
 
   String _voiceScreenOpeningCallId = '';
   String _voiceScreenVisibleCallId = '';
@@ -131,6 +140,12 @@ class CallManager {
   Future<void> _handleNativeActionList(dynamic value) async {
     if (value is! List) return;
     for (final item in value) {
+      final action = safeMap(item);
+      if (_asString(action['action']) == 'hangup_call') {
+        _hangupRequested.add(_asString(action['callId']));
+      }
+    }
+    for (final item in value) {
       await _handleNativeCallAction(safeMap(item));
     }
   }
@@ -187,6 +202,7 @@ class CallManager {
       case 'open_call':
       default:
         await recoverCallFromPushOpen(callId);
+        _syncCallOverLockScreen();
         break;
     }
 
@@ -229,6 +245,12 @@ class CallManager {
     if (_callSession.active && activeCallId == safeCallId) {
       await _callSession.endCall(reason: FirestorePaths.reasonUserEnd);
     } else {
+      _hangupRequested.add(safeCallId);
+      if (_acceptOpsInProgress.contains(safeCallId)) {
+        // The answer flow hangs up as soon as the server replies.
+        _endWhileConnecting(safeCallId);
+        return;
+      }
       await clearIncomingUi(safeCallId);
     }
 
@@ -429,6 +451,7 @@ class CallManager {
     if (safe.isEmpty) return;
 
     _callStates[safe] = state;
+    incomingUiChanges.value++;
 
     if (state == _stateAccepting || state == _stateAcceptedOpening) {
       _activeIncomingCalls.add(safe);
@@ -556,7 +579,6 @@ class CallManager {
       for (final id in nativeIncomingIds) {
         _markRingClearedByApp(id);
       }
-      await _hideCallOverLockScreenUnlessInCall('');
       try {
         await FlutterCallkitIncoming.endAllCalls();
       } catch (_) {
@@ -572,10 +594,6 @@ class CallManager {
 
     await _cancelNativeIncomingNotification(safe);
 
-    // Read before the state is removed below: an answered call must keep
-    // showing over the lock screen.
-    final stateBeforeClear = _callStates[safe] ?? '';
-
     _activeIncomingCalls.remove(safe);
     _clearPerCallGuards(safe);
 
@@ -585,7 +603,6 @@ class CallManager {
     }
 
     _markRingClearedByApp(safe);
-    await _hideCallOverLockScreenUnlessInCall(safe, state: stateBeforeClear);
     try {
       await FlutterCallkitIncoming.endCall(safe);
     } catch (_) {
@@ -611,39 +628,46 @@ class CallManager {
         _ringClearedByAppWindowMs;
   }
 
-  /// The ring may show the app over the lock screen. Once the ring is gone
-  /// and no call is starting, put the lock screen back.
-  Future<void> _hideCallOverLockScreenUnlessInCall(
-    String callId, {
-    String? state,
-  }) async {
-    if (_callSession.active) return;
-    if (!shouldHideCallOverLockScreen(
-      state: state ?? _callStates[callId.trim()] ?? '',
-      sessionActive: _callSession.active,
-      recentlyAccepted: _recentlyAcceptedCalls.isNotEmpty,
-    )) {
-      return;
-    }
-    try {
-      await _nativeBridgeChannel.invokeMethod<bool>(
-        'setCallOverLockScreen',
-        <String, Object?>{'enabled': false},
-      );
-    } catch (_) {
-      // Older native side, or no activity: the native 2-minute limit applies.
-    }
+  final Set<Route<dynamic>> _callRoutes = <Route<dynamic>>{};
+
+  static bool isCallRoute(Route<dynamic>? route) {
+    final name = route?.settings.name;
+    return name == CallConnectingScreen.routeName ||
+        name == VoiceCallScreen.routeName;
   }
 
-  /// The lock screen comes back only when no call is starting or running.
+  /// Called by the app's route observer for every screen change.
+  void onRouteChanged({Route<dynamic>? opened, Route<dynamic>? closed}) {
+    final before = _callRoutes.isNotEmpty;
+    if (closed != null) _callRoutes.remove(closed);
+    if (opened != null && isCallRoute(opened)) _callRoutes.add(opened);
+    if (before != _callRoutes.isNotEmpty) _syncCallOverLockScreen();
+  }
+
   @visibleForTesting
-  static bool shouldHideCallOverLockScreen({
-    required String state,
-    required bool sessionActive,
-    required bool recentlyAccepted,
-  }) {
-    if (sessionActive || recentlyAccepted) return false;
-    return state != _stateAccepting && state != _stateAcceptedOpening;
+  bool get callScreenShowing => _callRoutes.isNotEmpty;
+
+  /// The one rule for the lock screen: Friendify shows over it only while a
+  /// call screen is showing.
+  void _syncCallOverLockScreen() {
+    Future<void> send() async {
+      try {
+        await _nativeBridgeChannel.invokeMethod<bool>(
+          'setCallOverLockScreen',
+          <String, Object?>{'enabled': _callRoutes.isNotEmpty},
+        );
+      } catch (_) {
+        // No activity right now: Android turns it off by itself.
+      }
+    }
+
+    if (_callRoutes.isEmpty) {
+      unawaited(send());
+      return;
+    }
+    // Android's own "Connecting…" covers the app until this screen is drawn.
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(send()));
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   Map<String, dynamic> safeMap(dynamic value) {
@@ -930,7 +954,10 @@ class CallManager {
       callId: callId,
       actorRole: 'callee',
     );
-    if (_isAppInForeground) {
+    // One ring per call. On Android the phone's own ring screen covers a
+    // closed or hidden app, and the in-app card covers an open one, so the
+    // plugin's "Callkit" screen is never used.
+    if (_isAppInForeground || defaultTargetPlatform == TargetPlatform.android) {
       CallLatencyTracker.trace(
         'call.incoming_foreground_overlay_preferred',
         callId: callId,
@@ -1038,13 +1065,16 @@ class CallManager {
     if (nav == null || !nav.mounted) return;
 
     final name = ValueNotifier<String>(callerName.trim());
+    final problem = ValueNotifier<String>('');
     _connectingCallId = callId;
+    _connectingProblem = problem;
     final route = PageRouteBuilder<void>(
       settings: const RouteSettings(name: CallConnectingScreen.routeName),
       transitionDuration: Duration.zero,
       reverseTransitionDuration: const Duration(milliseconds: 180),
       pageBuilder: (_, __, ___) => CallConnectingScreen(
         callerName: name,
+        problem: problem,
         onEnd: () => _endWhileConnecting(callId),
       ),
       transitionsBuilder: (_, animation, __, child) =>
@@ -1072,10 +1102,26 @@ class CallManager {
     }
   }
 
+  /// Says on the connecting screen why the call didn't open, then closes it.
+  /// A toast would be hidden once the lock screen is back.
+  Future<void> _closeConnectingWith(String callId, String message) async {
+    final problem = _connectingProblem;
+    if (!_connectingScreenUp ||
+        _connectingCallId != callId ||
+        problem == null) {
+      showAppToast(null, message);
+      return;
+    }
+    problem.value = message;
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (_connectingCallId == callId) _hideConnecting();
+  }
+
   void _hideConnecting() {
     final route = _connectingRoute;
     _connectingRoute = null;
     _connectingCallId = '';
+    _connectingProblem = null;
     if (route == null || !route.isActive) return;
     final nav = route.navigator;
     if (nav == null) return;
@@ -1121,9 +1167,8 @@ class CallManager {
     }
     // End call may have been tapped during that check.
     if (!_connectingScreenUp || _connectingCallId != callId) return;
-    _hideConnecting();
-    showAppToast(
-      null,
+    await _closeConnectingWith(
+      callId,
       connectFailureMessage(callEnded: ended, sessionStatus: sessionStatus),
     );
   }
@@ -1147,6 +1192,15 @@ class CallManager {
     final safeCallId = callId.trim();
     if (safeCallId.isEmpty) return;
     if (_acceptOpsInProgress.contains(safeCallId)) return;
+
+    if (_hangupRequested.contains(safeCallId)) {
+      await handleDeclineFromCallkit(
+        safeCallId,
+        FirestorePaths.reasonCalleeReject,
+      );
+      _syncCallOverLockScreen();
+      return;
+    }
 
     final currentState = _callStates[safeCallId] ?? '';
     if (currentState == _stateAccepting ||
@@ -1247,10 +1301,9 @@ class CallManager {
       final alreadyEnded = e is FirebaseFunctionsException &&
           (e.code == 'not-found' ||
               e.message == 'Only ringing calls can be accepted');
-      _hideConnecting();
       if (!_endedWhileConnecting.contains(safeCallId)) {
-        showAppToast(
-            null,
+        await _closeConnectingWith(
+            safeCallId,
             networkFailure
                 ? 'No internet connection. Check your network and try again.'
                 : connectFailureMessage(
@@ -1264,6 +1317,8 @@ class CallManager {
       await _finishFailedConnect(safeCallId);
       _endedWhileConnecting.remove(safeCallId);
       _acceptOpsInProgress.remove(safeCallId);
+      // Also covers an answer that never got as far as a call screen.
+      _syncCallOverLockScreen();
     }
   }
 
@@ -1567,6 +1622,7 @@ class CallManager {
         // Swap in place, so "Connecting…" simply becomes the live call.
         _connectingRoute = null;
         _connectingCallId = '';
+        _connectingProblem = null;
         routeFuture = voiceRoute.popped;
         nav.replace<void>(oldRoute: connecting, newRoute: voiceRoute);
       } else {
@@ -1875,8 +1931,7 @@ class CallManager {
         }
 
         // The ring opened Friendify (often over the lock screen). Show
-        // Friendify's own incoming screen, not the plugin's call screen,
-        // which Android will not show over the lock screen without the PIN.
+        // Friendify's own incoming screen, not the plugin's call screen.
         // Only watch the call so the ring stops when it is answered or ends.
         debugPrint(
           'incoming_ui.owner=app_overlay_from_ring '

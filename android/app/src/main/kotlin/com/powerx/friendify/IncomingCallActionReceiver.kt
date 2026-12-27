@@ -5,50 +5,23 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 
+/** Decline, from the ring screen or the call bar. Never opens the app. */
 class IncomingCallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val callId = intent.getStringExtra(MainActivity.EXTRA_CALL_ID)?.trim().orEmpty()
-        if (callId.isEmpty()) return
+        if (callId.isEmpty() || intent.action != ACTION_REJECT_CALL) return
 
-        when (intent.action) {
-            ACTION_ANSWER_CALL -> {
-                NativeCallNotificationHelper.cancelIncomingCall(context, callId)
-                Log.d(TAG, "native_call.action_received action=answer_call callIdShort=${shortId(callId)}")
-                MainActivity.openWithNativeCallAction(
-                    context = context,
-                    action = "answer_call",
-                    callId = callId,
-                    source = "native_notification"
-                )
-            }
+        NativeCallNotificationHelper.cancelIncomingCall(context, callId)
+        Log.d(TAG, "native_call.action_received action=reject_call")
 
-            ACTION_REJECT_CALL -> {
-                NativeCallNotificationHelper.cancelIncomingCall(context, callId)
-                Log.d(TAG, "native_call.action_received action=reject_call callIdShort=${shortId(callId)}")
-                MainActivity.openWithNativeCallAction(
-                    context = context,
-                    action = "reject_call",
-                    callId = callId,
-                    source = "native_notification"
-                )
-            }
-
-            ACTION_HANGUP_CALL -> {
-                Log.d(TAG, "native_call.action_received action=hangup_call callIdShort=${shortId(callId)}")
-                MainActivity.openWithNativeCallAction(
-                    context = context,
-                    action = "hangup_call",
-                    callId = callId,
-                    source = "native_ongoing_notification"
-                )
-            }
+        val appContext = context.applicationContext
+        val pending = goAsync()
+        NativeCallReject.send(appContext, callId) { ok ->
+            // No internet or similar: let the app try, if it is running or
+            // opened in the next two minutes.
+            if (!ok) MainActivity.queueNativeCallAction(appContext, "reject_call", callId)
+            pending.finish()
         }
-    }
-
-    private fun shortId(value: String): String {
-        val safe = value.trim()
-        if (safe.length <= 10) return safe
-        return safe.take(6) + "..." + safe.takeLast(4)
     }
 
     companion object {
@@ -56,5 +29,12 @@ class IncomingCallActionReceiver : BroadcastReceiver() {
         const val ACTION_REJECT_CALL = "com.powerx.friendify.ACTION_REJECT_CALL"
         const val ACTION_HANGUP_CALL = "com.powerx.friendify.ACTION_HANGUP_CALL"
         private const val TAG = "NativeCallAction"
+
+        fun rejectIntent(context: Context, callId: String): Intent =
+            Intent(context, IncomingCallActionReceiver::class.java).apply {
+                action = ACTION_REJECT_CALL
+                addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                putExtra(MainActivity.EXTRA_CALL_ID, callId)
+            }
     }
 }

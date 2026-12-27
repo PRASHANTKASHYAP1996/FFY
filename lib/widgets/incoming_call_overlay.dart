@@ -10,6 +10,7 @@ import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
 import '../screens/voice_call_screen.dart';
 import '../services/app_log.dart';
+import '../services/call_manager.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
@@ -42,7 +43,28 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
   Stream<QuerySnapshot<Map<String, dynamic>>>? _incomingCallStream;
 
   @override
+  void initState() {
+    super.initState();
+    CallManager.instance.incomingUiChanges.addListener(_onIncomingUiChange);
+  }
+
+  // The call was answered on the phone's own ring screen: take this card away
+  // now, not when the server's reply arrives.
+  void _onIncomingUiChange() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
   void dispose() {
+    CallManager.instance.incomingUiChanges.removeListener(_onIncomingUiChange);
     _expiryTimer?.cancel();
     _syncIncomingWakeLock('');
     super.dispose();
