@@ -33,7 +33,7 @@ class CallEndedBox extends StatefulWidget {
   final String reason;
   final VoidCallback onDone;
 
-  /// The time the call screen showed last, until the server has the end.
+  /// The talk time this phone counted, until the server has the end.
   final int lastSeconds;
 
   /// After this long without the amount, the box points to the Wallet.

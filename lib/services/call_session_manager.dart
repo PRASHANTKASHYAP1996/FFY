@@ -41,6 +41,10 @@ class CallSessionManager extends ChangeNotifier {
   /// both end the call at about the same time.
   static const Duration ownConnectionWait = Duration(seconds: 20);
 
+  /// The voice service reports a person whose connection dropped only after
+  /// hearing nothing from them for this long.
+  static const int droppedNoticeSeconds = 20;
+
   /// How long to wait for the other person's phone to join the call. Long
   /// enough for them to unlock and allow the microphone.
   static const Duration otherSideJoinLimit = Duration(seconds: 45);
@@ -84,6 +88,13 @@ class CallSessionManager extends ChangeNotifier {
   int _remoteUid = 0;
   int _localAgoraUid = 0;
   int _seconds = 0;
+
+  /// The call time when the connection was lost, while it is not back.
+  int? _talkEndedAt;
+
+  /// Counts the call without the phone's clock, which can be wrong or changed.
+  final Stopwatch _talkWatch = Stopwatch();
+  int _talkWatchStartedAtMs = 0;
   int _reconnectRemaining = 0;
   int _sessionVersion = 0;
 
@@ -116,6 +127,14 @@ class CallSessionManager extends ChangeNotifier {
   int get remoteUid => _remoteUid;
   int get localAgoraUid => _localAgoraUid;
   int get seconds => _seconds;
+
+  /// How long the two people could hear each other: the wait for a lost
+  /// connection is not part of it, unless the call goes on.
+  int get talkSeconds {
+    final lostAt = _talkEndedAt;
+    return lostAt != null && lostAt < seconds ? lostAt : seconds;
+  }
+
   int get reconnectRemaining => _reconnectRemaining;
 
   /// This phone has lost its own connection to the call.
@@ -225,9 +244,16 @@ class CallSessionManager extends ChangeNotifier {
       return _clampNonNegativeInt(elapsedSeconds);
     }
 
-    final liveSeconds =
+    if (_talkWatchStartedAtMs != startedAtMs) {
+      _talkWatchStartedAtMs = startedAtMs;
+      _talkWatch
+        ..reset()
+        ..start();
+    }
+    final byClock =
         ((DateTime.now().millisecondsSinceEpoch - startedAtMs) / 1000).floor();
-    return _clampNonNegativeInt(liveSeconds);
+    final counted = _talkWatch.elapsed.inSeconds;
+    return _clampNonNegativeInt(byClock > counted ? byClock : counted);
   }
 
   int _remainingPrepaidSeconds(Map<String, dynamic> call) {
@@ -243,6 +269,8 @@ class CallSessionManager extends ChangeNotifier {
   int _secondsForBillingFromCurrentState() {
     final fromCall = _serverAuthoritativeSeconds(_call);
     final best = fromCall > _seconds ? fromCall : _seconds;
+    final lostAt = _talkEndedAt;
+    if (lostAt != null && lostAt < best) return lostAt;
     return best < 0 ? 0 : best;
   }
 
@@ -420,6 +448,7 @@ class CallSessionManager extends ChangeNotifier {
     _remoteConnected = false;
     _otherPersonLeft = false;
     _offline = false;
+    _forgetTalkTime();
     _ending = false;
     _closed = false;
     _agoraLeaving = false;
@@ -635,7 +664,9 @@ class CallSessionManager extends ChangeNotifier {
           _notify();
 
           await _requestServerBilledEnd(
-            reason: FirestorePaths.reasonCreditLimitReached,
+            reason: _talkEndedAt == null
+                ? FirestorePaths.reasonCreditLimitReached
+                : FirestorePaths.reasonConnectionLost,
             sessionVersion: sessionVersion,
           );
           return;
@@ -708,10 +739,22 @@ class CallSessionManager extends ChangeNotifier {
   }
 
   @visibleForTesting
-  void startForTesting() {
+  void startForTesting({Map<String, dynamic>? call}) {
     _resetSessionFlags();
+    _call = call ?? <String, dynamic>{};
     _acceptedSessionObserved = true;
     _state = CallState.connected;
+  }
+
+  @visibleForTesting
+  int countForTesting() => _secondsForBillingFromCurrentState();
+
+  /// Lets the running call be [seconds] older.
+  @visibleForTesting
+  void moveStartForTesting(int seconds) {
+    final startedAt = _call[FirestorePaths.fieldStartedAt] as DateTime;
+    _call[FirestorePaths.fieldStartedAt] =
+        startedAt.subtract(Duration(seconds: seconds));
   }
 
   /// The call record changed. That says nothing about who is still on the
@@ -722,8 +765,26 @@ class CallSessionManager extends ChangeNotifier {
     _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
   }
 
+  void _markTalkEnded({int secondsAgo = 0}) {
+    if (_talkEndedAt != null) return;
+    final now = _secondsForBillingFromCurrentState();
+    _talkEndedAt = now > secondsAgo ? now - secondsAgo : 0;
+  }
+
+  void _forgetTalkTime() {
+    _talkEndedAt = null;
+    _talkWatchStartedAtMs = 0;
+    _talkWatch
+      ..stop()
+      ..reset();
+  }
+
   @visibleForTesting
-  void onOtherPersonLeft(int uid, int sessionVersion) {
+  void onOtherPersonLeft(
+    int uid,
+    int sessionVersion, {
+    bool dropped = false,
+  }) {
     if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
 
     if (_remoteUid == uid) {
@@ -731,6 +792,7 @@ class CallSessionManager extends ChangeNotifier {
     }
     _remoteConnected = false;
     _otherPersonLeft = true;
+    _markTalkEnded(secondsAgo: dropped ? droppedNoticeSeconds : 0);
     _notify();
 
     if (_acceptedSessionObserved) {
@@ -749,6 +811,7 @@ class CallSessionManager extends ChangeNotifier {
     if (_offline || !_acceptedSessionObserved) return;
 
     _offline = true;
+    _markTalkEnded();
     _setState(CallState.reconnecting);
     _ownConnectionTimer?.cancel();
     _ownConnectionTimer = Timer(ownConnectionWait, () {
@@ -772,6 +835,7 @@ class CallSessionManager extends ChangeNotifier {
   void onOwnConnectionBack(int sessionVersion) {
     _ownConnectionWorks();
     if (!_otherPersonLeft) {
+      _talkEndedAt = null;
       _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
       return;
     }
@@ -1198,6 +1262,7 @@ class CallSessionManager extends ChangeNotifier {
           _acceptedSessionObserved = true;
           _setPoorNetworkActive(false);
           _ownConnectionWorks();
+          _talkEndedAt = null;
           _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
 
           _noAnswerTimer?.cancel();
@@ -1215,7 +1280,8 @@ class CallSessionManager extends ChangeNotifier {
 
           await recoverAudioFlow('onRemoteJoined');
         },
-        onRemoteLeft: (uid) => onOtherPersonLeft(uid, sessionVersion),
+        onRemoteLeft: (uid, {required dropped}) =>
+            onOtherPersonLeft(uid, sessionVersion, dropped: dropped),
         onConnectionInterrupted: () => onOwnConnectionLost(sessionVersion),
         onConnectionLost: () {
           if (!_isCurrentSession(sessionVersion)) return;
@@ -1223,6 +1289,7 @@ class CallSessionManager extends ChangeNotifier {
           _connectionLostHandled = true;
 
           if (_closed || _ending) return;
+          _markTalkEnded();
           _startReconnectGrace(
             reason: FirestorePaths.reasonConnectionLost,
             sessionVersion: sessionVersion,
@@ -1516,6 +1583,7 @@ class CallSessionManager extends ChangeNotifier {
       _remoteConnected = false;
       _otherPersonLeft = false;
       _offline = false;
+      _forgetTalkTime();
       _ending = false;
       _closed = true;
       _connectionLostHandled = false;

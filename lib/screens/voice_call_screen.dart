@@ -83,6 +83,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   bool _lastIAmCaller = false;
   Map<String, dynamic> _lastCallData = <String, dynamic>{};
   int _lastSeconds = 0;
+  int _lastTalkSeconds = 0;
   bool _lastJoined = false;
 
   /// The call is over, but its screen is still open under the closing boxes.
@@ -145,6 +146,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     _lastIAmCaller = _session.iAmCaller;
     _lastCallData = Map<String, dynamic>.from(_session.call);
     _lastSeconds = _session.seconds;
+    _lastTalkSeconds = _session.talkSeconds;
     _lastJoined = _session.joined;
   }
 
@@ -273,7 +275,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         iAmCaller: _lastIAmCaller,
         answered: wasAnswered,
         otherName: otherName,
-        lastSeconds: _lastSeconds,
+        lastSeconds: _lastTalkSeconds,
         reason: _humanizeReason(
           rejectedReason.isNotEmpty ? rejectedReason : endedReason,
         ),
@@ -294,7 +296,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             builder: (_) => RateCallScreen(
               callDocRef: ref,
               iAmCaller: _lastIAmCaller,
-              lastSeconds: _lastSeconds,
+              lastSeconds: _lastTalkSeconds,
             ),
           ),
         );

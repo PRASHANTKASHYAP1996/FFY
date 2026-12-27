@@ -17,7 +17,7 @@ class RateCallScreen extends StatefulWidget {
     this.lastSeconds = 0,
   });
 
-  /// The time the call screen showed last, until the server has the end.
+  /// The talk time this phone counted, until the server has the end.
   final int lastSeconds;
 
   @override

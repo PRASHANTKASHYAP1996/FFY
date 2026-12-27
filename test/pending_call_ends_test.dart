@@ -49,11 +49,11 @@ void main() {
 
     await t.pump(const Duration(seconds: 2));
     expect(sent.length, 2, reason: 'first retry after 2 s');
-    await t.pump(const Duration(seconds: 4));
-    expect(sent.length, 3, reason: 'second retry 4 s later');
+    await t.pump(const Duration(seconds: 2));
+    expect(sent.length, 3, reason: 'and every 2 s while it is fresh');
 
     failure = null;
-    await t.pump(const Duration(seconds: 8));
+    await t.pump(const Duration(seconds: 2));
     expect(sent.length, 4);
     expect(sent.every((end) => end.seconds == 57), true,
         reason: 'the time when End was pressed, not the retry time');
@@ -87,7 +87,36 @@ void main() {
     expect(sent.single.seconds, 57);
   });
 
-  testWidgets('a slow server does not hold the screen', (t) async {
+  testWidgets('a request that hangs does not hold up the screen or the next',
+      (t) async {
+    final requests = <Completer<void>>[];
+    final ends = PendingCallEnds.forTesting(
+      send: (_) {
+        requests.add(Completer<void>());
+        return requests.last.future;
+      },
+      currentUid: () => uid,
+    );
+    bool? done;
+    unawaited(ends
+        .end(callId: 'c1', seconds: 57, reason: 'user_end')
+        .then((value) => done = value));
+    await t.pump(const Duration(seconds: 5));
+    expect(done, isNull);
+    expect(requests.length, 1);
+    await t.pump(const Duration(seconds: 1));
+    expect(done, false);
+    await t.pump(const Duration(seconds: 2));
+    expect(requests.length, 2, reason: 'a new try, 8 s after the first');
+    requests.last.complete();
+    await t.pump();
+    await t.pump();
+    expect(await ends.isPending('c1'), false);
+    await t.pump(const Duration(minutes: 1));
+    expect(requests.length, 2);
+  });
+
+  testWidgets('a slow answer still counts', (t) async {
     final slow = Completer<void>();
     var calls = 0;
     final ends = PendingCallEnds.forTesting(
@@ -97,16 +126,8 @@ void main() {
       },
       currentUid: () => uid,
     );
-    bool? done;
-    unawaited(ends
-        .end(callId: 'c1', seconds: 57, reason: 'user_end')
-        .then((value) => done = value));
-    await t.pump(const Duration(seconds: 11));
-    expect(done, isNull);
-    await t.pump(const Duration(seconds: 2));
-    expect(done, false);
-    await t.pump(const Duration(seconds: 3));
-    expect(calls, 1, reason: 'the first request is still on its way');
+    unawaited(ends.end(callId: 'c1', seconds: 57, reason: 'user_end'));
+    await t.pump(const Duration(seconds: 7));
     slow.complete();
     await t.pump();
     await t.pump();
@@ -191,6 +212,46 @@ void main() {
       session.onOwnConnectionBack(0);
       expect(session.reconnectRemaining, 0);
       expect(session.state, CallState.connected);
+    });
+  });
+
+  group('the wait for a lost connection is not talk time', () {
+    CallSessionManager talking(int seconds) => CallSessionManager.forTesting()
+      ..startForTesting(call: <String, dynamic>{
+        'status': 'accepted',
+        'startedAt': DateTime.now().subtract(Duration(seconds: seconds)),
+      });
+
+    test('this phone is offline', () {
+      final session = talking(30)..onOwnConnectionLost(0);
+      session.moveStartForTesting(35);
+      expect(session.countForTesting(), closeTo(30, 1));
+    });
+
+    test('the other phone dropped, noticed 20 s later', () {
+      final session = talking(50)..onOtherPersonLeft(7, 0, dropped: true);
+      session.moveStartForTesting(15);
+      expect(session.countForTesting(), closeTo(30, 1));
+    });
+
+    test('the other person really left', () {
+      final session = talking(50)..onOtherPersonLeft(7, 0);
+      session.moveStartForTesting(15);
+      expect(session.countForTesting(), closeTo(50, 1));
+    });
+
+    test('the call that goes on counts it all', () {
+      final session = talking(30)..onOwnConnectionLost(0);
+      session.moveStartForTesting(10);
+      session.onOwnConnectionBack(0);
+      expect(session.countForTesting(), closeTo(40, 1));
+    });
+
+    test('a phone clock that runs behind hides nothing', () async {
+      final session = talking(-40);
+      expect(session.countForTesting(), 0);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(session.countForTesting(), 1);
     });
   });
 }

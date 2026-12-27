@@ -77,7 +77,7 @@ class AgoraService {
   Future<void> init({
     required VoidCallback onJoinSuccess,
     required Function(int uid) onRemoteJoined,
-    required Function(int uid) onRemoteLeft,
+    required void Function(int uid, {required bool dropped}) onRemoteLeft,
     VoidCallback? onConnectionInterrupted,
     VoidCallback? onConnectionLost,
     VoidCallback? onPoorNetwork,
@@ -154,7 +154,10 @@ class AgoraService {
             if (_released) return;
 
             onLog?.call('Agora remote user offline reason=$reason');
-            onRemoteLeft(remoteUid);
+            onRemoteLeft(
+              remoteUid,
+              dropped: reason == UserOfflineReasonType.userOfflineDropped,
+            );
           },
           onConnectionStateChanged: (connection, state, reason) {
             if (_released) return;

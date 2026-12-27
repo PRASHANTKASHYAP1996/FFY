@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_palette.dart';
+import '../services/pending_call_ends.dart';
 
 /// Shows a slim "No internet connection" bar above the app while the phone
 /// cannot reach the network, and removes it as soon as the connection returns.
@@ -78,7 +79,9 @@ class _OfflineBannerState extends State<OfflineBanner>
 
     _failures = reachable ? 0 : _failures + 1;
     final offline = _failures >= 2;
-    if (offline != _offline) setState(() => _offline = offline);
+    if (offline == _offline) return;
+    setState(() => _offline = offline);
+    if (!offline) unawaited(PendingCallEnds.instance.retryNow());
   }
 
   @override

@@ -76,6 +76,10 @@ class PendingCallEnds {
   /// The server closes a forgotten call by itself long before this.
   static const Duration _giveUpAfter = Duration(hours: 24);
 
+  /// A request sent just before the internet went away can hang long after it
+  /// is back, so it must not hold up the next try. Sending twice is harmless.
+  static const Duration _tryFor = Duration(seconds: 6);
+
   final CallEndSender _send;
   final String Function() _currentUid;
 
@@ -89,7 +93,7 @@ class PendingCallEnds {
 
   @visibleForTesting
   static Duration retryDelay(int retries) =>
-      Duration(seconds: retries >= 4 ? 30 : 2 << retries);
+      Duration(seconds: retries < 15 ? 2 : 30);
 
   static String _signedInUid() =>
       FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
@@ -160,7 +164,8 @@ class PendingCallEnds {
     return done;
   }
 
-  /// Tries every unsent end now, for example when the app is opened again.
+  /// Tries every unsent end now, for example when the app is opened again or
+  /// the internet is back.
   Future<void> retryNow() async {
     _retries = 0;
     await _retryAll();
@@ -190,7 +195,9 @@ class PendingCallEnds {
   }
 
   Future<bool> _sendOne(PendingCallEnd end) =>
-      _sending[end.callId] ??= _trySend(end).whenComplete(() {
+      _sending[end.callId] ??= _trySend(end)
+          .timeout(_tryFor, onTimeout: () => false)
+          .whenComplete(() {
         _sending.remove(end.callId);
       });
 

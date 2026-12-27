@@ -49,7 +49,9 @@ const MISSED_CALL_MIN_RING_MS = 5000;
 
 // Ending a call can take the server a few seconds. That wait is not billed,
 // but only up to this long, so a tampered app cannot hide real talk time.
-const MAX_END_DELAY_CREDIT_MS = 10_000;
+// Long enough for a call that ends because a phone lost its internet: about
+// 20 s until that is noticed, a 15 s countdown, and the request itself.
+const MAX_END_DELAY_CREDIT_MS = 45_000;
 
 // Small buffer for timer-based automatic endings.
 const PREPAID_END_GRACE_MS = 1500;
@@ -744,8 +746,8 @@ function serverBillableSeconds(callData = {}) {
   );
 }
 
-// How much of the call's length was only the wait for the server, going by the
-// call time the phone showed when End was pressed. App versions up to 31 send 0
+// How much of the call's length was only waiting, for the server or for a lost
+// connection, going by the talk time the phone counted. App versions up to 31 send 0
 // for every call that was under a minute.
 function endDelayCreditMs({ call, endedAtMs, reportedSeconds, reason }) {
   if (strOr(reason).trim() === "credit_limit_reached") return 0;

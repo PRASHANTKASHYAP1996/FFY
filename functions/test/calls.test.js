@@ -1441,9 +1441,22 @@ test("app versions that send 0 for short calls are not billed for the wait", () 
   assert.equal(billedSeconds({ shown: 0, measured: 40 }), 40);
 });
 
-test("a tampered app can hide at most 10 seconds, and nobody can add time", () => {
-  assert.equal(billedSeconds({ shown: 1, measured: 600 }), 590);
-  assert.equal(billedSeconds({ shown: 0, measured: 600 }), 590);
+test("a call ended without internet is billed up to the End", () => {
+  assert.equal(billedSeconds({ shown: 24, measured: 50 }), 24);
+  assert.equal(billedSeconds({ shown: 40, measured: 84 }), 40);
+  assert.equal(
+    billedSeconds({ shown: 30, measured: 67, reason: "remote_left" }),
+    30
+  );
+  assert.equal(
+    billedSeconds({ shown: 125, measured: 164, reason: "connection_lost" }),
+    125
+  );
+});
+
+test("a tampered app can hide at most 45 seconds, and nobody can add time", () => {
+  assert.equal(billedSeconds({ shown: 1, measured: 600 }), 555);
+  assert.equal(billedSeconds({ shown: 0, measured: 600 }), 555);
   assert.equal(billedSeconds({ shown: 9999, measured: 100 }), 100);
   assert.equal(
     serverBillableSeconds({
@@ -1451,7 +1464,7 @@ test("a tampered app can hide at most 10 seconds, and nobody can add time", () =
       endedAtMs: 1_600_000,
       endDelayCreditMs: 500_000,
     }),
-    590
+    555
   );
 });
 
