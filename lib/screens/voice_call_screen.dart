@@ -33,7 +33,29 @@ class VoiceCallScreen extends StatefulWidget {
 
   static const String routeName = '/voice-call';
 
-  const VoiceCallScreen({super.key});
+  const VoiceCallScreen({
+    super.key,
+    @visibleForTesting this.reportAndBlock = _reportAndBlock,
+  });
+
+  final Future<void> Function({
+    required String userId,
+    required String callId,
+    required String reason,
+  }) reportAndBlock;
+
+  static Future<void> _reportAndBlock({
+    required String userId,
+    required String callId,
+    required String reason,
+  }) async {
+    await FirestoreService.report(
+      reportedUserId: userId,
+      callId: callId,
+      reason: reason,
+    );
+    await FirestoreService.blockUser(userId);
+  }
 
   @override
   State<VoiceCallScreen> createState() => _VoiceCallScreenState();
@@ -57,13 +79,21 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   DateTime _endTapsAllowedAt = DateTime.now().add(VoiceCallScreen.endTapGuard);
 
   DocumentReference<Map<String, dynamic>>? _lastCallRef;
+  String _myCallId = '';
   bool _lastIAmCaller = false;
   Map<String, dynamic> _lastCallData = <String, dynamic>{};
   int _lastSeconds = 0;
   bool _lastJoined = false;
 
   /// The call is over, but its screen is still open under the closing boxes.
-  bool get _callOver => !_session.active && _lastCallData.isNotEmpty;
+  bool get _callOver =>
+      (!_session.active || _anotherCallIsOn) && _lastCallData.isNotEmpty;
+
+  /// A new call was answered while this finished one still shows its boxes.
+  bool get _anotherCallIsOn =>
+      _myCallId.isNotEmpty &&
+      _session.currentCallId.isNotEmpty &&
+      _session.currentCallId != _myCallId;
 
   bool _navigatorHasPendingTransitions(NavigatorState navigator) {
     final binding = SchedulerBinding.instance;
@@ -108,6 +138,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   void _captureSessionSnapshot() {
+    if (_myCallId.isEmpty) _myCallId = _session.currentCallId;
     if (_session.callDocRef != null) {
       _lastCallRef = _session.callDocRef;
     }
@@ -118,7 +149,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   void _onSessionChanged() {
-    if (!mounted) return;
+    if (!mounted || _anotherCallIsOn) return;
 
     if (_session.active) {
       _captureSessionSnapshot();
@@ -409,7 +440,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
     final otherId = _otherPartyId();
     final otherName = _otherPartyName();
-    final callId = _session.callDocRef?.id.trim() ?? '';
+    final callId = _session.currentCallId;
 
     if (otherId.isEmpty) {
       await _showSnack(
@@ -423,23 +454,25 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     }
 
     final reason = await _reportReasonSheet(context);
-    if (!mounted) return;
     if (reason == null || reason.trim().isEmpty) return;
 
-    setState(() => _reporting = true);
+    // The other person may have hung up while the list was open, which closes
+    // this page. The report still counts.
+    void show(String message) =>
+        showAppToast(mounted ? context : null, message);
+    if (mounted) setState(() => _reporting = true);
 
     try {
-      await FirestoreService.report(
-        reportedUserId: otherId,
+      await widget.reportAndBlock(
+        userId: otherId,
         callId: callId,
         reason: reason,
       );
-      await FirestoreService.blockUser(otherId);
 
-      await _showSnack('Reported & blocked $otherName');
+      show('Reported & blocked $otherName');
+      unawaited(_session.endCallWith(otherId));
     } catch (_) {
-      await _showSnack(
-          'Couldn\'t send your report. Check your internet and try again.');
+      show('Couldn\'t send your report. Check your internet and try again.');
     } finally {
       if (mounted) {
         setState(() => _reporting = false);

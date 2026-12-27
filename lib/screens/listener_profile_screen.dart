@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../shared/profile_basics.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
@@ -444,6 +446,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
     try {
       await FirestoreService.blockUser(user.uid);
+      unawaited(CallSessionManager.instance.endCallWith(user.uid));
       _showSnack('User blocked. Chat unavailable.');
     } catch (e) {
       _showSnack('Could not block this user. Please try again.');

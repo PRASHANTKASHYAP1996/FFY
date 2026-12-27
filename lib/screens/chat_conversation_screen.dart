@@ -2817,6 +2817,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
     try {
       await FirestoreService.blockUser(otherUserId);
+      unawaited(CallSessionManager.instance.endCallWith(otherUserId));
       _dismissComposerFocus();
       _showSnack('User blocked. Chat unavailable.');
     } catch (e) {

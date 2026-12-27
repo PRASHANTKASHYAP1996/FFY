@@ -23,6 +23,7 @@ import 'services/call_latency_tracker.dart';
 import 'services/call_session_manager.dart';
 import 'services/notification_channels.dart';
 import 'services/notifications_service.dart';
+import 'services/pending_call_ends.dart';
 import 'services/presence_service.dart';
 
 final Map<String, DateTime> _bgHandledEvents = <String, DateTime>{};
@@ -561,6 +562,7 @@ class _FriendifyBootstrapAppState extends State<FriendifyBootstrapApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    PendingCallEnds.instance.start();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -584,6 +586,9 @@ class _FriendifyBootstrapAppState extends State<FriendifyBootstrapApp>
     AppLog.trace('app_lifecycle.state',
         area: 'lifecycle', fields: <String, Object?>{'state': state.name});
     debugPrint('app_lifecycle.state=${state.name}');
+    if (state == AppLifecycleState.resumed) {
+      unawaited(PendingCallEnds.instance.retryNow());
+    }
   }
 
   @override

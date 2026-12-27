@@ -8,6 +8,7 @@ import '../core/constants/firestore_paths.dart';
 import '../core/constants/call_timing.dart';
 import 'app_log.dart';
 import 'call_latency_tracker.dart';
+import 'pending_call_ends.dart';
 
 class CallStartResult {
   const CallStartResult({
@@ -790,6 +791,10 @@ class FirestoreService {
       if (!pendingRegistered) {
         return null;
       }
+      // A last call the server has not heard the end of would block this one.
+      await PendingCallEnds.instance
+          .retryNow()
+          .timeout(const Duration(seconds: 8), onTimeout: () {});
       await cleanupMyStaleCalls();
       CallLatencyTracker.trace(
         'call.tap_call_now',
@@ -1190,6 +1195,40 @@ class FirestoreService {
     );
   }
 
+  /// Tells the server this call is over. Safe to send more than once.
+  static Future<void> endCallOnServer({
+    required String callId,
+    required int seconds,
+    required String reason,
+  }) async {
+    final traceId = _newFunctionTraceId('endCallAuthoritative_v1');
+    _traceFunction(
+      'function.endCallAuthoritative_v1.begin',
+      traceId,
+      fields: <String, Object?>{
+        'callId': callId,
+        'reason': reason,
+        'endedSeconds': _safeNonNegativeSeconds(seconds),
+      },
+    );
+    await fn()
+        .httpsCallable(
+      'endCallAuthoritative_v1',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+    )
+        .call({
+      'callId': callId,
+      'reason': reason,
+      'endedSeconds': _safeNonNegativeSeconds(seconds),
+      ..._functionTracePayload(traceId),
+    });
+    _traceFunction(
+      'function.endCallAuthoritative_v1.success',
+      traceId,
+      fields: <String, Object?>{'callId': callId},
+    );
+  }
+
   static Future<void> endCallWithBilling({
     required DocumentReference<Map<String, dynamic>> callRef,
     required int seconds,
@@ -1210,26 +1249,10 @@ class FirestoreService {
 
     final safeReason = (reason ?? '').trim();
 
-    final traceId = _newFunctionTraceId('endCallAuthoritative_v1');
-    _traceFunction(
-      'function.endCallAuthoritative_v1.begin',
-      traceId,
-      fields: <String, Object?>{
-        'callId': callRef.id,
-        'reason': safeReason,
-        'endedSeconds': _safeNonNegativeSeconds(seconds),
-      },
-    );
-    await fn().httpsCallable('endCallAuthoritative_v1').call({
-      'callId': callRef.id,
-      'reason': safeReason,
-      'endedSeconds': _safeNonNegativeSeconds(seconds),
-      ..._functionTracePayload(traceId),
-    });
-    _traceFunction(
-      'function.endCallAuthoritative_v1.success',
-      traceId,
-      fields: <String, Object?>{'callId': callRef.id},
+    await endCallOnServer(
+      callId: callRef.id,
+      seconds: seconds,
+      reason: safeReason,
     );
   }
 
@@ -1305,26 +1328,10 @@ class FirestoreService {
       return;
     }
 
-    final traceId = _newFunctionTraceId('endCallAuthoritative_v1');
-    _traceFunction(
-      'function.endCallAuthoritative_v1.begin',
-      traceId,
-      fields: <String, Object?>{
-        'callId': callRef.id,
-        'reason': safeReason,
-        'endedSeconds': _safeNonNegativeSeconds(seconds),
-      },
-    );
-    await fn().httpsCallable('endCallAuthoritative_v1').call({
-      'callId': callRef.id,
-      'reason': safeReason,
-      'endedSeconds': _safeNonNegativeSeconds(seconds),
-      ..._functionTracePayload(traceId),
-    });
-    _traceFunction(
-      'function.endCallAuthoritative_v1.success',
-      traceId,
-      fields: <String, Object?>{'callId': callRef.id},
+    await endCallOnServer(
+      callId: callRef.id,
+      seconds: seconds,
+      reason: safeReason,
     );
   }
 

@@ -22,6 +22,7 @@ import 'app_log.dart';
 import 'call_latency_tracker.dart';
 import 'call_session_manager.dart';
 import 'firestore_service.dart';
+import 'pending_call_ends.dart';
 import 'permissions_service.dart';
 import '../shared/app_toast.dart';
 
@@ -1368,7 +1369,7 @@ class CallManager {
 
       if (_endedWhileConnecting.contains(safeCallId)) {
         _markIncomingState(safeCallId, _stateEnded);
-        await _callRepository.requestEndById(
+        await PendingCallEnds.instance.end(
           callId: safeCallId,
           seconds: 0,
           reason: FirestorePaths.reasonUserEnd,

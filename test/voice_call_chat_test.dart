@@ -15,8 +15,17 @@ class _FakeSession extends CallSessionManager {
   int time = 134;
   CallState callState = CallState.connected;
 
+  String callId = '';
+  final List<String> ended = <String>[];
+
   @override
   bool get active => live;
+  @override
+  bool get iAmCaller => true;
+  @override
+  String get currentCallId => live ? callId : '';
+  @override
+  Future<void> endCall({required String reason}) async => ended.add(reason);
   @override
   bool get joined => isJoined;
   @override
@@ -24,8 +33,14 @@ class _FakeSession extends CallSessionManager {
   @override
   CallState get state => callState;
   @override
-  Map<String, dynamic> get call =>
-      live ? {'callerName': 'Ladki Hu', 'calleeName': 'Prashnt Kshyp'} : {};
+  Map<String, dynamic> get call => live
+      ? {
+          'callerId': 'me',
+          'calleeId': 'pk',
+          'callerName': 'Ladki Hu',
+          'calleeName': callId == 'c2' ? 'Second' : 'Prashnt Kshyp',
+        }
+      : {};
 
   void change(VoidCallback update) {
     update();
@@ -105,7 +120,7 @@ void main() {
           matching: find.text(text, skipOffstage: false),
           skipOffstage: false,
         );
-    for (final text in ['Ladki Hu', '02:14', 'Call ended']) {
+    for (final text in ['Prashnt Kshyp', '02:14', 'Call ended']) {
       expect(onCallPage(text), findsOneWidget,
           reason: 'the finished call keeps its name and time');
     }
@@ -122,5 +137,115 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Home'), findsOneWidget);
+  });
+
+  Future<List<String>> openCall(
+    WidgetTester t,
+    _FakeSession session,
+    GlobalKey<NavigatorState> nav, {
+    Object? failure,
+  }) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    CallSessionManager.instance = session;
+    final sent = <String>[];
+    await t.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      theme: ThemeData(fontFamily: 'Poppins'),
+      home: const Text('Home'),
+    ));
+    nav.currentState!.push(MaterialPageRoute<void>(
+      builder: (_) => VoiceCallScreen(
+        reportAndBlock: ({
+          required String userId,
+          required String callId,
+          required String reason,
+        }) async {
+          if (failure != null) throw failure;
+          sent.add('$userId $callId $reason');
+        },
+      ),
+    ));
+    await t.pump();
+    await t.pump(const Duration(seconds: 2));
+    return sent;
+  }
+
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+    }
+  }
+
+  testWidgets('Report & block ends the call', (t) async {
+    final session = _FakeSession()..callId = 'c1';
+    final sent = await openCall(t, session, GlobalKey<NavigatorState>());
+    await t.tap(find.byTooltip('Report / Block'));
+    await settle(t);
+    expect(session.ended, isEmpty, reason: 'nothing happens before a reason');
+    await t.tap(find.text('Threats / Violence'));
+    await settle(t);
+    expect(sent, ['pk c1 Threats / Violence']);
+    expect(session.ended, ['user_end']);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a report that failed keeps the call, to try again', (t) async {
+    final session = _FakeSession()..callId = 'c1';
+    await openCall(t, session, GlobalKey<NavigatorState>(),
+        failure: StateError('offline'));
+    await t.tap(find.byTooltip('Report / Block'));
+    await settle(t);
+    await t.tap(find.text('Threats / Violence'));
+    await settle(t);
+    expect(session.ended, isEmpty);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a report still goes out after the other person hung up',
+      (t) async {
+    final session = _FakeSession()..callId = 'c1';
+    final nav = GlobalKey<NavigatorState>();
+    final sent = await openCall(t, session, nav);
+    await t.tap(find.byTooltip('Report / Block'));
+    await settle(t);
+
+    session.change(() => session.live = false);
+    await settle(t);
+    expect(find.byType(BottomSheet), findsNWidgets(2),
+        reason: 'the end-of-call box opens over the reason list');
+    nav.currentState!.pop();
+    await settle(t);
+    expect(find.byType(VoiceCallScreen, skipOffstage: false), findsNothing);
+
+    await t.tap(find.text('Threats / Violence'));
+    await settle(t);
+    expect(sent, ['pk c1 Threats / Violence']);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a finished call keeps its own name when a new call starts',
+      (t) async {
+    final session = _FakeSession()..callId = 'c1';
+    await openCall(t, session, GlobalKey<NavigatorState>());
+    session.change(() => session.live = false);
+    await settle(t);
+    session.change(() {
+      session.live = true;
+      session.callId = 'c2';
+    });
+    await settle(t);
+    expect(find.text('Second'), findsNothing);
+    expect(find.text('Prashnt Kshyp'), findsWidgets);
+    await t.pump(const Duration(seconds: 25));
+  });
+
+  test('blocking someone else leaves the call alone', () async {
+    final session = _FakeSession()..callId = 'c1';
+    await session.endCallWith('stranger');
+    expect(session.ended, isEmpty);
+    await session.endCallWith('pk');
+    expect(session.ended, ['user_end']);
   });
 }

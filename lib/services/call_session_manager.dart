@@ -9,6 +9,7 @@ import '../repositories/call_repository.dart';
 import 'agora_service.dart';
 import 'call_latency_tracker.dart';
 import 'firestore_service.dart';
+import 'pending_call_ends.dart';
 import 'permissions_service.dart';
 
 enum CallState {
@@ -60,6 +61,7 @@ class CallSessionManager extends ChangeNotifier {
   bool _startLocked = false;
   bool _joined = false;
   bool _remoteConnected = false;
+  bool _otherPersonLeft = false;
   bool _ending = false;
   bool _closed = true;
   bool _agoraLeaving = false;
@@ -406,6 +408,7 @@ class CallSessionManager extends ChangeNotifier {
   void _resetSessionFlags() {
     _joined = false;
     _remoteConnected = false;
+    _otherPersonLeft = false;
     _ending = false;
     _closed = false;
     _agoraLeaving = false;
@@ -436,6 +439,12 @@ class CallSessionManager extends ChangeNotifier {
   }) async {
     final safeChannelId = channelId.trim();
     if (safeChannelId.isEmpty) return;
+
+    if (await PendingCallEnds.instance.isPending(callDocRef.id)) {
+      // This call was already ended here; the server just hasn't heard yet.
+      unawaited(PendingCallEnds.instance.retryNow());
+      return;
+    }
 
     if (_currentCallId != null && _currentCallId == callDocRef.id && active) {
       return;
@@ -553,20 +562,17 @@ class CallSessionManager extends ChangeNotifier {
 
     _billingEndRequested = true;
 
-    try {
-      _call = {
-        ..._call,
-        FirestorePaths.fieldEndedReason: reason,
-      };
+    _call = {
+      ..._call,
+      FirestorePaths.fieldEndedReason: reason,
+    };
 
-      await _callRepository.requestEndById(
-        callId: ref.id,
-        seconds: seconds ?? _secondsForBillingFromCurrentState(),
-        reason: reason,
-      );
-    } catch (_) {
-      _billingEndRequested = false;
-    }
+    // If this fails it is sent again until the server has it.
+    await PendingCallEnds.instance.end(
+      callId: ref.id,
+      seconds: seconds ?? _secondsForBillingFromCurrentState(),
+      reason: reason,
+    );
   }
 
   Future<void> _requestTechnicalFailureCleanup({
@@ -578,15 +584,11 @@ class CallSessionManager extends ChangeNotifier {
     final ref = _callDocRef;
     if (ref == null) return;
 
-    try {
-      await _callRepository.requestEndById(
-        callId: ref.id,
-        seconds: 0,
-        reason: reason,
-      );
-    } catch (_) {
-      // The backend cleanup call is best-effort; local teardown still proceeds.
-    }
+    await PendingCallEnds.instance.end(
+      callId: ref.id,
+      seconds: 0,
+      reason: reason,
+    );
   }
 
   void _startTimer(int sessionVersion) {
@@ -692,6 +694,55 @@ class CallSessionManager extends ChangeNotifier {
         _notify();
       }
     }
+  }
+
+  @visibleForTesting
+  void startForTesting() {
+    _resetSessionFlags();
+    _acceptedSessionObserved = true;
+    _state = CallState.connected;
+  }
+
+  /// The call record changed. That says nothing about who is still on the
+  /// line, so a running countdown goes on.
+  @visibleForTesting
+  void onAcceptedCallRecord() {
+    if (_reconnectTimer != null) return;
+    _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
+  }
+
+  @visibleForTesting
+  void onOtherPersonLeft(int uid, int sessionVersion) {
+    if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
+
+    if (_remoteUid == uid) {
+      _remoteUid = 0;
+    }
+    _remoteConnected = false;
+    _otherPersonLeft = true;
+    _notify();
+
+    if (_acceptedSessionObserved) {
+      _startReconnectGrace(
+        reason: FirestorePaths.reasonRemoteLeft,
+        sessionVersion: sessionVersion,
+      );
+    }
+  }
+
+  /// This phone's connection works again. If the other person has left, only
+  /// their coming back may stop the countdown.
+  @visibleForTesting
+  void onOwnConnectionBack(int sessionVersion) {
+    if (!_otherPersonLeft) {
+      _cancelReconnectGrace(status: _buildConnectedStatusFromCall());
+      return;
+    }
+    _connectionLostHandled = false;
+    _startReconnectGrace(
+      reason: FirestorePaths.reasonRemoteLeft,
+      sessionVersion: sessionVersion,
+    );
   }
 
   void _startReconnectGrace({
@@ -835,9 +886,7 @@ class CallSessionManager extends ChangeNotifier {
 
       if (status == FirestorePaths.statusAccepted) {
         _acceptedSessionObserved = true;
-        _cancelReconnectGrace(
-          status: _buildConnectedStatusFromCall(),
-        );
+        onAcceptedCallRecord();
 
         if (_joined && !_timerStarted) {
           _startTimer(_sessionVersion);
@@ -1117,6 +1166,7 @@ class CallSessionManager extends ChangeNotifier {
           _noAnswerTimer = null;
           _remoteUid = uid;
           _remoteConnected = true;
+          _otherPersonLeft = false;
           _status = _buildConnectedStatusFromCall();
           _setState(CallState.connected);
           CallLatencyTracker.trace(
@@ -1127,22 +1177,7 @@ class CallSessionManager extends ChangeNotifier {
 
           await recoverAudioFlow('onRemoteJoined');
         },
-        onRemoteLeft: (uid) {
-          if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
-
-          if (_remoteUid == uid) {
-            _remoteUid = 0;
-          }
-          _remoteConnected = false;
-          _notify();
-
-          if (_acceptedSessionObserved) {
-            _startReconnectGrace(
-              reason: FirestorePaths.reasonRemoteLeft,
-              sessionVersion: sessionVersion,
-            );
-          }
-        },
+        onRemoteLeft: (uid) => onOtherPersonLeft(uid, sessionVersion),
         onConnectionLost: () {
           if (!_isCurrentSession(sessionVersion)) return;
           if (_connectionLostHandled) return;
@@ -1176,9 +1211,7 @@ class CallSessionManager extends ChangeNotifier {
           _setPoorNetworkActive(false);
 
           if (_acceptedSessionObserved) {
-            _cancelReconnectGrace(
-              status: _buildConnectedStatusFromCall(),
-            );
+            onOwnConnectionBack(sessionVersion);
           } else {
             _status = _buildConnectedStatusFromCall();
             _notify();
@@ -1296,9 +1329,7 @@ class CallSessionManager extends ChangeNotifier {
 
       if (status == FirestorePaths.statusAccepted) {
         _acceptedSessionObserved = true;
-        _cancelReconnectGrace(
-          status: _buildConnectedStatusFromCall(),
-        );
+        onAcceptedCallRecord();
 
         if (!_timerStarted && _joined) {
           _startTimer(sessionVersion);
@@ -1344,10 +1375,18 @@ class CallSessionManager extends ChangeNotifier {
     _lastReconnectStartedAt = null;
     _notify();
 
+    // Saved first, so not even closing the app can lose it.
+    await PendingCallEnds.instance.remember(
+      callId: ref.id,
+      seconds: secondsAtEnd,
+      reason: reason,
+    );
+
+    var status = '';
     try {
-      final latest = await ref.get();
+      final latest = await ref.get().timeout(const Duration(seconds: 3));
       final latestData = latest.data() ?? <String, dynamic>{};
-      final status = _safeString(latestData[FirestorePaths.fieldStatus]);
+      status = _safeString(latestData[FirestorePaths.fieldStatus]);
 
       if (latestData.isNotEmpty) {
         _call = latestData;
@@ -1365,15 +1404,20 @@ class CallSessionManager extends ChangeNotifier {
             rejectedReason: reason,
           );
         }
-      } else if (status == FirestorePaths.statusAccepted) {
-        await _requestServerBilledEnd(
-          reason: reason,
-          sessionVersion: _sessionVersion,
-          seconds: secondsAtEnd,
-        );
       }
     } catch (_) {
-      // ignore close-path failures
+      // No answer from the server: the end below is what counts.
+    }
+
+    if (status == FirestorePaths.statusEnded ||
+        status == FirestorePaths.statusRejected) {
+      await PendingCallEnds.instance.forget(ref.id);
+    } else {
+      await _requestServerBilledEnd(
+        reason: reason,
+        sessionVersion: _sessionVersion,
+        seconds: secondsAtEnd,
+      );
     }
 
     await _disposeSessionInternal(
@@ -1386,6 +1430,17 @@ class CallSessionManager extends ChangeNotifier {
       actorRole: _iAmCaller ? 'caller' : 'callee',
       extra: <String, Object?>{'reason': reason},
     );
+  }
+
+  /// Ends the running call if it is with this person, who was just blocked.
+  Future<void> endCallWith(String userId) async {
+    final safeUserId = userId.trim();
+    if (safeUserId.isEmpty || !active) return;
+    final other = _safeString(call[iAmCaller
+        ? FirestorePaths.fieldCalleeId
+        : FirestorePaths.fieldCallerId]);
+    if (other != safeUserId) return;
+    await endCall(reason: FirestorePaths.reasonUserEnd);
   }
 
   Future<void> _disposeSessionInternal({
@@ -1415,6 +1470,7 @@ class CallSessionManager extends ChangeNotifier {
 
       _joined = false;
       _remoteConnected = false;
+      _otherPersonLeft = false;
       _ending = false;
       _closed = true;
       _connectionLostHandled = false;

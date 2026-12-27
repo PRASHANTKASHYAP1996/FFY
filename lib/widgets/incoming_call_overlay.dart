@@ -4,11 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../app.dart' show rootNavigatorKey;
 import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
-import '../screens/voice_call_screen.dart';
 import '../services/app_log.dart';
 import '../services/call_manager.dart';
 import '../services/call_session_manager.dart';
@@ -37,7 +35,6 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
   Timer? _expiryTimer;
   String _expiryTimerKey = '';
   bool _actionRunning = false;
-  bool _navigatingToCall = false;
   String _activeCallId = '';
   String _lastVisibleOwnerLoggedCallId = '';
   String _wakeLockCallId = '';
@@ -100,49 +97,6 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
         expiresAtMs: expiresAtMs,
       ));
     }
-  }
-
-  bool _navigatorHasPendingTransitions(NavigatorState navigator) {
-    final binding = SchedulerBinding.instance;
-    return navigator.userGestureInProgress ||
-        binding.transientCallbackCount > 0;
-  }
-
-  // This overlay sits above the app's navigator (MaterialApp.builder), so
-  // Navigator.of(context) finds nothing there: fall back to the root one.
-  NavigatorState? get _navigator =>
-      Navigator.maybeOf(context) ?? rootNavigatorKey.currentState;
-
-  Future<bool> _waitForNavigatorToSettle() async {
-    final navigator = _navigator;
-    if (navigator == null) return false;
-
-    var stableFrames = 0;
-    for (int attempt = 0; attempt < 24; attempt++) {
-      if (!mounted) return false;
-
-      final route = ModalRoute.of(context);
-      final navigatorBusy = _navigatorHasPendingTransitions(navigator);
-      final routeAnimating = (route?.animation?.isAnimating ?? false) ||
-          (route?.secondaryAnimation?.isAnimating ?? false);
-      final routeCurrent = route?.isCurrent ?? true;
-      final routeActive = route?.isActive ?? true;
-
-      if (!navigatorBusy && !routeAnimating && routeCurrent && routeActive) {
-        stableFrames += 1;
-        if (stableFrames >= 3) {
-          await WidgetsBinding.instance.endOfFrame;
-          return mounted && !_navigatorHasPendingTransitions(navigator);
-        }
-      } else {
-        stableFrames = 0;
-      }
-
-      await WidgetsBinding.instance.endOfFrame;
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-    }
-
-    return mounted && !_navigatorHasPendingTransitions(navigator);
   }
 
   int _nowMs() => DateTime.now().millisecondsSinceEpoch;
@@ -317,7 +271,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
   Future<void> _rejectCall(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
   ) async {
-    if (_actionRunning || _navigatingToCall) return;
+    if (_actionRunning) return;
 
     if (mounted) {
       setState(() {
@@ -353,40 +307,11 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
     }
   }
 
-  Future<void> _openVoiceCallScreen() async {
-    if (!mounted) return;
-
-    setState(() {
-      _navigatingToCall = true;
-    });
-
-    try {
-      final settled = await _waitForNavigatorToSettle();
-      final navigator = _navigator;
-      if (!settled || !mounted || navigator == null) return;
-
-      await navigator.push(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: VoiceCallScreen.routeName),
-          builder: (_) => const VoiceCallScreen(),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _navigatingToCall = false;
-          _actionRunning = false;
-          _activeCallId = '';
-        });
-      }
-    }
-  }
-
   Future<void> _acceptCall(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,
     String initialChannelId,
   ) async {
-    if (_actionRunning || _navigatingToCall) return;
+    if (_actionRunning) return;
 
     if (_callSession.active) {
       return;
@@ -461,7 +386,9 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
         return;
       }
 
-      await _openVoiceCallScreen();
+      // Not after waiting for the screen to be still: the last call's closing
+      // box can still be animating, and this call must not run without a page.
+      await CallManager.instance.openActiveCallScreen(source: 'in_app_card');
     } catch (e) {
       debugPrint('Accept from the incoming card failed: ${e.runtimeType}');
     } finally {
@@ -758,7 +685,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                                 backgroundColor:
                                     Colors.white.withValues(alpha: 0.12),
                               ),
-                              onPressed: (_actionRunning || _navigatingToCall)
+                              onPressed: _actionRunning
                                   ? null
                                   : () => _rejectCall(selected),
                               icon: const Icon(Icons.call_end_rounded),
@@ -779,9 +706,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
                                 disabledBackgroundColor:
                                     Colors.white.withValues(alpha: 0.20),
                               ),
-                              onPressed: (_actionRunning ||
-                                      _navigatingToCall ||
-                                      channelId.isEmpty)
+                              onPressed: (_actionRunning || channelId.isEmpty)
                                   ? null
                                   : () => _acceptCall(selected, channelId),
                               icon: const Icon(Icons.call_rounded),
