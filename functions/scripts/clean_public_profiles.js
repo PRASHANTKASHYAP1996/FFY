@@ -5,6 +5,9 @@
 // Shows only counts. Changes nothing without --apply. Safe to run again.
 //
 //   node scripts/clean_public_profiles.js --project <id> [--apply]
+//
+// Signs in with GCP_ACCESS_TOKEN (from `gcloud auth print-access-token`) if
+// set, otherwise with the default Google credentials.
 
 const admin = require("firebase-admin");
 const {publicReviewId} = require("../src/shared");
@@ -15,10 +18,21 @@ if (!process.argv.includes("--project") || !projectId) {
   console.error("--project <id> is required");
   process.exit(1);
 }
-if (!admin.apps.length) admin.initializeApp({projectId});
+
+function openDatabase() {
+  const token = process.env.GCP_ACCESS_TOKEN;
+  if (!token) {
+    if (!admin.apps.length) admin.initializeApp({projectId});
+    return admin.firestore();
+  }
+  const {OAuth2Client} = require("google-auth-library");
+  const authClient = new OAuth2Client();
+  authClient.setCredentials({access_token: token});
+  return new admin.firestore.Firestore({projectId, authClient});
+}
 
 async function main() {
-  const db = admin.firestore();
+  const db = openDatabase();
   const counts = {profiles: 0, genderRemoved: 0, reviews: 0, reviewsMoved: 0};
 
   // listDocuments also finds hidden profiles that only have reviews left.
