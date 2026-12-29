@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/constants/firestore_paths.dart';
 import 'firestore_service.dart';
 
 typedef CallEndSender = Future<void> Function(PendingCallEnd end);
@@ -98,12 +99,37 @@ class PendingCallEnds {
   static String _signedInUid() =>
       FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
 
-  static Future<void> _sendToServer(PendingCallEnd end) =>
-      FirestoreService.endCallOnServer(
-        callId: end.callId,
-        seconds: end.seconds,
-        reason: end.reason,
+  static Future<void> _sendToServer(PendingCallEnd end) => sendCancelOrEnd(
+        end,
+        cancel: () => FirestoreService.cancelCallOnServer(
+          callId: end.callId,
+          reason: end.reason,
+        ),
+        endCall: () => FirestoreService.endCallOnServer(
+          callId: end.callId,
+          seconds: end.seconds,
+          reason: end.reason,
+        ),
       );
+
+  /// Only a cancel also tells the other phone to stop ringing. If that person
+  /// answered at that very moment, the call is ended instead.
+  @visibleForTesting
+  static Future<void> sendCancelOrEnd(
+    PendingCallEnd end, {
+    required Future<void> Function() cancel,
+    required Future<void> Function() endCall,
+  }) async {
+    if (end.reason == FirestorePaths.reasonCallerCancel) {
+      try {
+        await cancel();
+        return;
+      } on FirebaseFunctionsException catch (e) {
+        if (e.code != 'failed-precondition') rethrow;
+      }
+    }
+    await endCall();
+  }
 
   /// Sends what an earlier run of the app could not. Safe to call again.
   void start() {

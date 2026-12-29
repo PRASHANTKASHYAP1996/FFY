@@ -12,6 +12,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import com.pravera.flutter_foreground_task.service.ForegroundServiceManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -81,6 +82,18 @@ class MainActivity : FlutterActivity() {
         deliverPendingActions(this)
     }
 
+    // The app was swiped away while its own call was still ringing. Nothing is
+    // left that could stop the microphone service later.
+    private fun stopRingingMicService() {
+        if (!micServiceOnlyRinging) return
+        micServiceOnlyRinging = false
+        try {
+            ForegroundServiceManager().stop(applicationContext)
+        } catch (e: Exception) {
+            Log.w(TAG, "native_call.ringing_mic_stop_failed ${e.javaClass.simpleName}")
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         nativeBridgeChannel = MethodChannel(
@@ -97,6 +110,7 @@ class MainActivity : FlutterActivity() {
         pendingUnlock?.success(false)
         pendingUnlock = null
         if (current?.get() === this) current = null
+        if (isFinishing) stopRingingMicService()
         super.onDestroy()
     }
 
@@ -268,6 +282,10 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
             "consumePendingNativeCallActions" -> result.success(consumePendingActions(this))
             "deviceKey" -> result.success(deviceKey())
+            "setMicServiceOnlyRinging" -> {
+                micServiceOnlyRinging = call.argument<Boolean>("onlyRinging") == true
+                result.success(null)
+            }
             "getFullScreenCallPermissionStatus" -> {
                 result.success(NativeCallNotificationHelper.fullScreenPermissionStatus(this))
             }
@@ -393,6 +411,7 @@ class MainActivity : FlutterActivity() {
         private val deliveredActionKeys = LinkedHashSet<String>()
         private var nativeBridgeChannel: MethodChannel? = null
         private var activityStartedInProcess = false
+        private var micServiceOnlyRinging = false
         private var current: WeakReference<MainActivity>? = null
 
         fun hasStartedInProcess(): Boolean = activityStartedInProcess

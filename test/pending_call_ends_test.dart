@@ -254,4 +254,54 @@ void main() {
       expect(session.countForTesting(), 1);
     });
   });
+
+  group('a cancel', () {
+    late List<String> asked;
+
+    Future<void> send(String reason, {String? cancelFails}) =>
+        PendingCallEnds.sendCancelOrEnd(
+          PendingCallEnd(
+            uid: 'me',
+            callId: 'c1',
+            seconds: 0,
+            reason: reason,
+            savedAtMs: 1,
+          ),
+          cancel: () async {
+            asked.add('cancel');
+            if (cancelFails != null) {
+              throw FirebaseFunctionsException(
+                code: cancelFails,
+                message: '',
+              );
+            }
+          },
+          endCall: () async => asked.add('end'),
+        );
+
+    setUp(() => asked = <String>[]);
+
+    test('stops the ringing on the other phone too', () async {
+      await send('caller_cancel');
+      expect(asked, ['cancel']);
+    });
+
+    test('ends the call when it was just answered', () async {
+      await send('caller_cancel', cancelFails: 'failed-precondition');
+      expect(asked, ['cancel', 'end']);
+    });
+
+    test('is tried again later when the server cannot be reached', () async {
+      await expectLater(
+        send('caller_cancel', cancelFails: 'unavailable'),
+        throwsA(isA<FirebaseFunctionsException>()),
+      );
+      expect(asked, ['cancel']);
+    });
+
+    test('is not used for a normal End', () async {
+      await send('user_end');
+      expect(asked, ['end']);
+    });
+  });
 }

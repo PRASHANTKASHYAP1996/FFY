@@ -20,6 +20,7 @@ import 'firebase_options.dart';
 import 'services/device_registration.dart';
 import 'services/app_log.dart';
 import 'services/call_latency_tracker.dart';
+import 'services/call_mic_service.dart';
 import 'services/call_session_manager.dart';
 import 'services/notification_channels.dart';
 import 'services/notifications_service.dart';
@@ -563,6 +564,7 @@ class _FriendifyBootstrapAppState extends State<FriendifyBootstrapApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     PendingCallEnds.instance.start();
+    unawaited(CallMicService.instance.check());
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -588,6 +590,7 @@ class _FriendifyBootstrapAppState extends State<FriendifyBootstrapApp>
     debugPrint('app_lifecycle.state=${state.name}');
     if (state == AppLifecycleState.resumed) {
       unawaited(PendingCallEnds.instance.retryNow());
+      unawaited(CallMicService.instance.check());
     }
   }
 

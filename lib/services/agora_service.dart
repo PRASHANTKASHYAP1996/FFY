@@ -1,6 +1,7 @@
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+
+import 'call_mic_service.dart';
 
 class AgoraService {
   final String appId;
@@ -281,7 +282,7 @@ class AgoraService {
     final safeToken = (token ?? '').trim();
 
     try {
-      await _startForegroundCallService();
+      await CallMicService.instance.startCall();
       if (_released || _leaving) {
         _joining = false;
         return;
@@ -289,7 +290,7 @@ class AgoraService {
 
       await engine.enableAudio();
       await engine.enableLocalAudio(true);
-      await engine.muteLocalAudioStream(false);
+      await engine.muteLocalAudioStream(_silenced);
 
       await engine.joinChannel(
         token: safeToken,
@@ -314,6 +315,9 @@ class AgoraService {
   bool _micMuted = false;
   bool _speakerOn = true;
 
+  // End was pressed. Never cleared: every call has its own AgoraService.
+  bool _silenced = false;
+
   bool get micMuted => _micMuted;
   bool get speakerOn => _speakerOn;
 
@@ -321,8 +325,21 @@ class AgoraService {
   Future<void> setMicMuted(bool muted) async {
     final engine = _engine;
     if (engine == null || _released) return;
-    await engine.muteLocalAudioStream(muted);
+    await engine.muteLocalAudioStream(muted || _silenced);
     _micMuted = muted;
+  }
+
+  /// Turns this phone's microphone off for the rest of the call. The server
+  /// can take seconds to answer, and nothing said after End may be heard.
+  Future<void> silenceMic() async {
+    _silenced = true;
+    final engine = _engine;
+    if (engine == null || _released) return;
+    try {
+      await engine.muteLocalAudioStream(true);
+    } catch (e) {
+      debugPrint('Agora silenceMic failed: ${e.runtimeType}');
+    }
   }
 
   /// Routes call audio to the loudspeaker (true) or the earpiece (false).
@@ -354,8 +371,9 @@ class AgoraService {
     }
 
     try {
-      await engine.muteLocalAudioStream(_micMuted);
-      onLog?.call('ensureAudioFlow: muteLocalAudioStream($_micMuted) OK');
+      final muted = _micMuted || _silenced;
+      await engine.muteLocalAudioStream(muted);
+      onLog?.call('ensureAudioFlow: muteLocalAudioStream($muted) OK');
     } catch (e) {
       onLog?.call(
         'ensureAudioFlow: muteLocalAudioStream failed: ${e.runtimeType}',
@@ -372,35 +390,6 @@ class AgoraService {
           '${e.runtimeType}',
         );
       }
-    }
-  }
-
-  Future<void> _startForegroundCallService() async {
-    try {
-      final isRunning = await FlutterForegroundTask.isRunningService;
-      if (isRunning) return;
-
-      await FlutterForegroundTask.startService(
-        serviceId: 2001,
-        // Only the microphone type: keeps the voice call running in the
-        // background and matches what is declared for Google Play.
-        serviceTypes: [ForegroundServiceTypes.microphone],
-        notificationTitle: 'Friendify call active',
-        notificationText: 'Voice call is running in background',
-      );
-    } catch (e) {
-      debugPrint('Foreground service start failed: ${e.runtimeType}');
-    }
-  }
-
-  Future<void> _stopForegroundCallService() async {
-    try {
-      final isRunning = await FlutterForegroundTask.isRunningService;
-      if (!isRunning) return;
-
-      await FlutterForegroundTask.stopService();
-    } catch (e) {
-      debugPrint('Foreground service stop failed: ${e.runtimeType}');
     }
   }
 
@@ -442,7 +431,7 @@ class AgoraService {
         // ignore
       }
     } finally {
-      await _stopForegroundCallService();
+      await CallMicService.instance.stopCall();
       _localUid = null;
       _joinedChannelId = null;
       _leaving = false;

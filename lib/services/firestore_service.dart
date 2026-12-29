@@ -1025,23 +1025,35 @@ class FirestoreService {
     if (status != FirestorePaths.statusRinging) return;
     if (callerId != safeUid) return;
 
-    final safeReason = reason.trim();
+    await cancelCallOnServer(callId: callRef.id, reason: reason.trim());
+  }
 
+  /// Stops a call that still rings, on both phones. The server refuses it
+  /// with 'failed-precondition' when the call was already answered.
+  static Future<void> cancelCallOnServer({
+    required String callId,
+    required String reason,
+  }) async {
     final traceId = _newFunctionTraceId('cancelOutgoingCall_v1');
     _traceFunction(
       'function.cancelOutgoingCall_v1.begin',
       traceId,
-      fields: <String, Object?>{'callId': callRef.id, 'reason': safeReason},
+      fields: <String, Object?>{'callId': callId, 'reason': reason},
     );
-    await fn().httpsCallable('cancelOutgoingCall_v1').call({
-      'callId': callRef.id,
-      'reason': safeReason,
+    await fn()
+        .httpsCallable(
+      'cancelOutgoingCall_v1',
+      options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+    )
+        .call({
+      'callId': callId,
+      'reason': reason,
       ..._functionTracePayload(traceId),
     });
     _traceFunction(
       'function.cancelOutgoingCall_v1.success',
       traceId,
-      fields: <String, Object?>{'callId': callRef.id},
+      fields: <String, Object?>{'callId': callId},
     );
   }
 

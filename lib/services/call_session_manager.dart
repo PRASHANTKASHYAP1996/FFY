@@ -587,6 +587,9 @@ class CallSessionManager extends ChangeNotifier {
     }
   }
 
+  /// The call is over for this person, also while the server still answers.
+  void _silenceMic() => unawaited(_agora?.silenceMic());
+
   Future<void> _requestServerBilledEnd({
     required String reason,
     required int sessionVersion,
@@ -601,6 +604,7 @@ class CallSessionManager extends ChangeNotifier {
     if (ref == null) return;
 
     _billingEndRequested = true;
+    _silenceMic();
 
     _call = {
       ..._call,
@@ -623,6 +627,7 @@ class CallSessionManager extends ChangeNotifier {
 
     final ref = _callDocRef;
     if (ref == null) return;
+    _silenceMic();
 
     await PendingCallEnds.instance.end(
       callId: ref.id,
@@ -1470,6 +1475,7 @@ class CallSessionManager extends ChangeNotifier {
     // answers.
     final secondsAtEnd = _secondsForBillingFromCurrentState();
     _ending = true;
+    _silenceMic();
     _setState(CallState.ending);
     CallLatencyTracker.trace(
       'call.end_tap',

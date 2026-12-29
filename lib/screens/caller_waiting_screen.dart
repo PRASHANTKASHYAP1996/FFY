@@ -9,9 +9,11 @@ import '../core/constants/call_timing.dart';
 import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_type.dart';
+import '../services/call_mic_service.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
+import '../services/pending_call_ends.dart';
 import 'voice_call_screen.dart';
 import '../shared/wallet_amount_formatter.dart';
 
@@ -48,6 +50,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
   bool _handledTerminalState = false;
   bool _disposed = false;
   bool _acceptedNavigationQueued = false;
+  bool _wasRunning = false;
 
   int _remainingSeconds = CallTiming.callerWaitingTimeoutSeconds;
 
@@ -368,6 +371,11 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
         _remainingSeconds = nextRemaining;
       }
 
+      if (status == FirestorePaths.statusEnded ||
+          status == FirestorePaths.statusRejected) {
+        _stopRingingMic();
+      }
+
       unawaited(_handleCallSnapshot(call));
     });
   }
@@ -402,12 +410,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
         !_acceptedNavigationQueued &&
         !_showingTerminalSheet &&
         !isSameRunningCall) {
-      _acceptedNavigationQueued = true;
-      try {
-        await _openVoiceCallIfAccepted();
-      } finally {
-        _acceptedNavigationQueued = false;
-      }
+      await _openAcceptedCall();
     }
   }
 
@@ -606,49 +609,102 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
     _ticker?.cancel();
 
-    // The other person may answer at the very moment of cancelling. The
-    // server then refuses the cancel, so look again and end the call instead.
+    if (reason == FirestorePaths.reasonCallerCancel) {
+      await _cancelByCaller();
+    } else {
+      final answered = await _cancelUnanswered(reason);
+      if (answered) {
+        // Answered in the last second: open the call, don't end it.
+        _closing = false;
+        await _openAcceptedCall();
+        return;
+      }
+    }
+
+    _stopRingingMic();
+    await _safePopFalse();
+  }
+
+  /// The caller doesn't want this call any more. Saved on the phone first, so
+  /// it still reaches the server after a moment without internet.
+  Future<void> _cancelByCaller() async {
+    _stopRingingMic();
+    if (_isSameRunningCall()) {
+      await _callSession.endCall(reason: FirestorePaths.reasonUserEnd);
+      return;
+    }
+    await PendingCallEnds.instance.end(
+      callId: widget.callDocRef.id,
+      seconds: 0,
+      reason: FirestorePaths.reasonCallerCancel,
+      wait: const Duration(seconds: 5),
+    );
+  }
+
+  /// Nobody answered in time. Returns true if someone did after all. Without
+  /// internet the server closes the call by itself.
+  Future<bool> _cancelUnanswered(String reason) async {
     for (var attempt = 0; attempt < 3; attempt++) {
+      if (_isSameRunningCall()) return true;
       try {
-        final snap = await widget.callDocRef.get();
+        final snap =
+            await widget.callDocRef.get().timeout(const Duration(seconds: 5));
         final data = snap.data() ?? <String, dynamic>{};
         final status = _asString(data[FirestorePaths.fieldStatus]);
 
-        if (_isSameRunningCall()) break;
-
-        if (status == FirestorePaths.statusRinging) {
-          await FirestoreService.cancelOutgoingCall(
-            callRef: widget.callDocRef,
-            reason: reason,
-          );
-        } else if (status == FirestorePaths.statusAccepted) {
-          if (reason == FirestorePaths.reasonCallerTimeout) {
-            // Answered in the last second: open the call, don't end it.
-            _closing = false;
-            _acceptedNavigationQueued = true;
-            try {
-              await _openVoiceCallIfAccepted();
-            } finally {
-              _acceptedNavigationQueued = false;
-            }
-            return;
-          }
-          await FirestoreService.endCallWithBilling(
-            callRef: widget.callDocRef,
-            seconds: _bestAcceptedSeconds(data),
-            reason: reason,
-          );
-        } else {
-          break;
-        }
+        if (status == FirestorePaths.statusAccepted) return true;
+        if (status != FirestorePaths.statusRinging) return false;
+        await FirestoreService.cancelOutgoingCall(
+          callRef: widget.callDocRef,
+          reason: reason,
+        ).timeout(const Duration(seconds: 10));
       } on FirebaseFunctionsException catch (e) {
+        // Refused because it was answered at that very moment: look again.
         if (e.code == 'unavailable' || e.code == 'deadline-exceeded') break;
       } catch (_) {
         break;
       }
     }
+    return false;
+  }
 
-    await _safePopFalse();
+  void _stopRingingMic() =>
+      unawaited(CallMicService.instance.stopRinging(widget.callDocRef.id));
+
+  /// Opens the call page, or shows how the call went if it was over first.
+  Future<void> _openAcceptedCall() async {
+    _acceptedNavigationQueued = true;
+    try {
+      await _openVoiceCallIfAccepted();
+    } finally {
+      _acceptedNavigationQueued = false;
+    }
+    await _finishIfCallOver();
+  }
+
+  /// The call can end while its page is about to open. Its last update was
+  /// skipped then, so look again instead of waiting for ever.
+  Future<void> _finishIfCallOver() async {
+    if (!mounted || _disposed || _closing || _isSameRunningCall()) return;
+    try {
+      final snap =
+          await widget.callDocRef.get().timeout(const Duration(seconds: 5));
+      final call = snap.data() ?? <String, dynamic>{};
+      if (mounted && _shouldHandleTerminal(call)) {
+        await _handleTerminalState(call);
+      }
+    } catch (_) {
+      // The next update of the call shows it.
+    }
+  }
+
+  void _onSessionChanged() {
+    final running = _isSameRunningCall();
+    final justStopped = _wasRunning && !running;
+    _wasRunning = running;
+    if (justStopped && !_navigatedToCall && !_acceptedNavigationQueued) {
+      unawaited(_finishIfCallOver());
+    }
   }
 
   /// Back hangs up, the same as Cancel call. Leaving without telling the
@@ -677,6 +733,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       try {
         final settled = await _waitForNavigatorToSettle();
         if (!settled || !mounted || _disposed) return;
+        if (!_isSameRunningCall()) return;
 
         await Navigator.pushReplacement(
           context,
@@ -711,6 +768,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
       final settled = await _waitForNavigatorToSettle();
       if (!settled || !mounted || _disposed) return;
+      if (!_isSameRunningCall()) return;
 
       await Navigator.pushReplacement(
         context,
@@ -745,12 +803,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       );
 
       if (restored && mounted && !_navigatedToCall && !_closing && !_disposed) {
-        _acceptedNavigationQueued = true;
-        try {
-          await _openVoiceCallIfAccepted();
-        } finally {
-          _acceptedNavigationQueued = false;
-        }
+        await _openAcceptedCall();
         return;
       }
 
@@ -860,6 +913,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                   try {
                     final settled = await _waitForNavigatorToSettle();
                     if (!settled || !mounted || _disposed) return;
+                    if (!_isSameRunningCall()) return;
 
                     await Navigator.pushReplacement(
                       context,
@@ -875,6 +929,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                       _navigatedToCall = false;
                     }
                   }
+                  await _finishIfCallOver();
                 },
                 child: const Text('Open'),
               ),
@@ -890,6 +945,9 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(CallWakeLockService.instance.enable('caller_waiting'));
+    unawaited(CallMicService.instance.startRinging(widget.callDocRef.id));
+    _wasRunning = _isSameRunningCall();
+    _callSession.addListener(_onSessionChanged);
     _startTicker();
     _listenToCallSnapshots();
 
@@ -902,6 +960,9 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    _callSession.removeListener(_onSessionChanged);
+    // An answered call takes the microphone over by itself.
+    if (!_isSameRunningCall()) _stopRingingMic();
     _callSnapshotSub?.cancel();
     _ticker?.cancel();
     unawaited(CallWakeLockService.instance.release('caller_waiting'));

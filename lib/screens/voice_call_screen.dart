@@ -109,6 +109,11 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     unawaited(CallWakeLockService.instance.enable('voice_call'));
     _captureSessionSnapshot();
     _session.addListener(_onSessionChanged);
+    // The call can end just before this page opens. Nothing would tell the
+    // page any more, and it would stay on "Connecting".
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_session.active) _onSessionChanged();
+    });
   }
 
   @override
@@ -234,6 +239,11 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     if (_showingEndedUi) return;
     _showingEndedUi = true;
 
+    if (_lastCallRef == null && _lastCallData.isEmpty) {
+      _leavePage();
+      return;
+    }
+
     final ref = _lastCallRef;
     Map<String, dynamic> finalCall = Map<String, dynamic>.from(_lastCallData);
 
@@ -309,7 +319,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
     final settled = await _waitForNavigatorToSettle();
     if (!settled || !mounted) return;
+    _leavePage();
+  }
 
+  void _leavePage() {
     final nav = Navigator.of(context);
     final myPage = ModalRoute.of(context);
     if (myPage != null && !myPage.isCurrent && myPage.isActive) {
