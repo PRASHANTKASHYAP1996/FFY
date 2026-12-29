@@ -8,6 +8,7 @@ const {
   intOr,
   adminActionCategory,
   assertCallableAppCheck,
+  logError,
   evaluateAgoraTokenConfig,
   walletTxRef,
   createWalletTxDoc,
@@ -20,6 +21,7 @@ const {
   computeWithdrawalUsableBalance,
   releaseWithdrawalHoldBalance,
 } = require("./withdrawals");
+const { _endLiveCallsOf: endLiveCallsOf } = require("./calls");
 
 async function requireAdmin(context) {
   if (!context.auth) {
@@ -1419,7 +1421,22 @@ exports.adminBlockUser_v1 = functions
       });
     });
 
-    return { ok: true, userId, status: "blocked", auditLogged: true };
+    // The block counts even if this fails, so say so instead of failing.
+    let callsEnded = 0;
+    try {
+      callsEnded = await endLiveCallsOf({ db, userId, endedBy: "admin" });
+    } catch (error) {
+      callsEnded = -1;
+      logError("admin.block_end_call_failed", error, {});
+    }
+
+    return {
+      ok: true,
+      userId,
+      status: "blocked",
+      auditLogged: true,
+      callsEnded,
+    };
   });
 
 exports.adminUnblockUser_v1 = functions

@@ -239,6 +239,7 @@ service cloud.firestore {
         ])
         && request.resource.data.uid == userId
         && request.resource.data.email is string
+        && request.resource.data.email.size() <= 320
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 60
         && request.resource.data.credits is int
@@ -288,7 +289,9 @@ service cloud.firestore {
         && request.resource.data.ratingCount == 0
         && request.resource.data.ratingSum is int
         && request.resource.data.ratingSum == 0
-        && request.resource.data.createdAt is timestamp
+        // The server's own time: a made-up date would stay on top of the admin
+        // list for ever.
+        && request.resource.data.createdAt == request.time
         && request.resource.data.lastSeen is timestamp
         && listSizeAtMost("topics", 20)
         && listSizeAtMost("languages", 20)
@@ -624,12 +627,11 @@ service cloud.firestore {
         && resource.data.reporterId == uid();
     }
 
-    function isReviewOwnerByResource() {
+    // Not the reviewed person: the app calls reviews anonymous, and this
+    // record says who wrote it. They read the copy in public_users.
+    function isReviewWriterByResource() {
       return signedIn()
-        && (
-          resource.data.reviewerId == uid() ||
-          resource.data.reviewedUserId == uid()
-        );
+        && resource.data.reviewerId == uid();
     }
 
     match /users/{userId} {
@@ -700,7 +702,7 @@ service cloud.firestore {
     }
 
     match /reviews/{reviewId} {
-      allow read: if isAdmin() || isReviewOwnerByResource();
+      allow read: if isAdmin() || isReviewWriterByResource();
       // The app checks for its own review (id "<callId>_<uid>") before the
       // first rating, when the doc does not exist yet.
       allow get: if signedIn()

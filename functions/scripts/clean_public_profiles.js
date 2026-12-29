@@ -1,7 +1,8 @@
 "use strict";
 
 // One-time clean-up of the public profiles, after the server stopped writing
-// these: the gender field, and reviews whose id holds the reviewer's user id.
+// these: the gender field, and reviews whose id says or gives away who wrote
+// them. New reviews get a random 20-letter id.
 // Shows only counts. Changes nothing without --apply. Safe to run again.
 //
 //   node scripts/clean_public_profiles.js --project <id> [--apply]
@@ -10,7 +11,6 @@
 // set, otherwise with the default Google credentials.
 
 const admin = require("firebase-admin");
-const {publicReviewId} = require("../src/shared");
 
 const APPLY = process.argv.includes("--apply");
 const projectId = process.argv[process.argv.indexOf("--project") + 1];
@@ -49,11 +49,11 @@ async function main() {
     const reviews = await ref.collection("reviews").get();
     for (const doc of reviews.docs) {
       counts.reviews += 1;
-      if (/^[0-9a-f]{40}$/.test(doc.id)) continue;
+      if (/^[A-Za-z0-9]{20}$/.test(doc.id)) continue;
       counts.reviewsMoved += 1;
       if (!APPLY) continue;
       const batch = db.batch();
-      batch.set(ref.collection("reviews").doc(publicReviewId(doc.id)), doc.data());
+      batch.set(ref.collection("reviews").doc(), doc.data());
       batch.delete(doc.ref);
       await batch.commit();
     }

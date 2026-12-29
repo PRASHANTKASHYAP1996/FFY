@@ -8,6 +8,7 @@ const {
   assertCallableAppCheck,
   callShouldHoldReserve,
   MAX_INSTANCES,
+  logError,
 } = require("./shared");
 const { requireAdmin } = require("./admin");
 
@@ -363,6 +364,35 @@ function withCacheMeta(payload, {
       ttlMs: DASHBOARD_TTL_MS,
     },
   };
+}
+
+// People choose some of these texts themselves. One huge text must not make
+// the whole dashboard too big to save or to open.
+const MAX_DASHBOARD_TEXT = 1000;
+
+function clipDashboardText(value) {
+  if (typeof value === "string") {
+    return value.length > MAX_DASHBOARD_TEXT
+      ? `${value.slice(0, MAX_DASHBOARD_TEXT)}…`
+      : value;
+  }
+  if (Array.isArray(value)) return value.map(clipDashboardText);
+  if (value && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, clipDashboardText(item)])
+    );
+  }
+  return value;
+}
+
+// The saved copy only makes the next opening faster, so the admin still gets
+// the dashboard when it can't be saved.
+async function writeCacheSafely(docId, payload) {
+  try {
+    await writeCache(docId, payload);
+  } catch (error) {
+    logError("admin_dashboard.cache_failed", error, { docId });
+  }
 }
 
 async function writeCache(docId, payload) {
@@ -805,6 +835,8 @@ async function buildDashboardPayload(adminMeta) {
       postId: strOr(data.postId || ""),
       commentId: strOr(data.commentId || ""),
       commentText: strOr(data.commentText || ""),
+      postCaption: strOr(data.postCaption || ""),
+      contentDeleted: data.contentDeleted === true,
       reason: strOr(data.lastReason || data.reason || data.category || ""),
       status,
       resolution: strOr(data.resolution || ""),
@@ -1108,8 +1140,8 @@ exports.adminGetDashboard_v1 = functions
     }
   }
 
-  const payload = await buildDashboardPayload(adminMeta);
-  await writeCache("dashboard_v1", payload);
+  const payload = clipDashboardText(await buildDashboardPayload(adminMeta));
+  await writeCacheSafely("dashboard_v1", payload);
   return withCacheMeta(payload, { source: "fresh" });
 });
 
@@ -1120,7 +1152,7 @@ exports.adminRefreshDashboardCache_v1 = functions
     assertCallableAppCheck(context, "adminRefreshDashboardCache_v1");
 
     const adminMeta = await requireAdmin(context);
-    const payload = await buildDashboardPayload(adminMeta);
+    const payload = clipDashboardText(await buildDashboardPayload(adminMeta));
     await writeCache("dashboard_v1", payload);
     const refreshedAtMs = Date.now();
     const auditRef = adminActionRef();
@@ -1141,6 +1173,7 @@ exports.adminRefreshDashboardCache_v1 = functions
   });
 
 exports._pickReportsForAdmin = pickReportsForAdmin;
+exports._clipDashboardText = clipDashboardText;
 exports._buildFinanceReconciliation = buildFinanceReconciliation;
 exports._buildWithdrawalDashboardRows = buildWithdrawalDashboardRows;
 exports._buildDashboardCacheRefreshAuditDoc =

@@ -446,3 +446,16 @@ test("fake or finished reports can't hide real open ones", () => {
   assert.equal(few[0].id, "real");
   assert.equal(few[1].id, "done29");
 });
+
+test("one huge text can't make the dashboard too big", () => {
+  const { _clipDashboardText } = require("../src/admin_dashboard");
+  const clipped = _clipDashboardText({
+    users: [{ email: "x".repeat(600_000), credits: 5, ok: true, none: null }],
+    note: "short",
+  });
+  assert.equal(clipped.users[0].email.length, 1001);
+  assert.deepEqual(
+    { ...clipped.users[0], email: "" },
+    { email: "", credits: 5, ok: true, none: null });
+  assert.equal(clipped.note, "short");
+});

@@ -547,6 +547,7 @@ async function endAcceptedCallIfStillAccepted({
   reason,
   nowMs = currentServerMs(),
   shouldEnd,
+  endedBy = "system",
 }) {
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(callRef);
@@ -561,11 +562,47 @@ async function endAcceptedCallIfStillAccepted({
       endedAt: admin.firestore.FieldValue.serverTimestamp(),
       endedAtMs: nowMs,
       endedReason: strOr(reason, "system_cleanup"),
-      endedBy: "system",
+      endedBy,
       endedSeconds: 0,
     });
   });
 }
+
+/** Ends whatever call a person is in, ringing or running. Returns how many. */
+async function endLiveCallsOf({ db, userId, endedBy }) {
+  const snaps = await Promise.all(
+    ["callerId", "calleeId"].map((field) =>
+      db
+        .collection("calls")
+        .where(field, "==", userId)
+        .where("status", "in", ["ringing", "accepted"])
+        .limit(OPEN_CALLS_LIMIT)
+        .get()
+    )
+  );
+  const calls = snaps.flatMap((snap) => snap.docs);
+  await Promise.all(calls.map(async (doc) => {
+    // Each does nothing if the call is no longer in that state, so a call
+    // answered at this very moment is still caught by the second one.
+    await endCallAsRejectedIfStillRinging({
+      db,
+      callRef: doc.ref,
+      reason: "callee_reject",
+      endedBy,
+    });
+    await endAcceptedCallIfStillAccepted({
+      db,
+      callRef: doc.ref,
+      reason: "user_end",
+      endedBy,
+    });
+    if (strOr(doc.get("status")) === "ringing") {
+      await sendCallCancelledPush(doc.get("calleeId"), doc.id);
+    }
+  }));
+  return calls.length;
+}
+exports._endLiveCallsOf = endLiveCallsOf;
 
 function buildChatSystemMessage({
   senderId,
@@ -1751,6 +1788,10 @@ async function assertNoLiveCallForUser({
 // ended ones not paid out yet. Asking for exactly these (instead of the first
 // few calls ever made) keeps old finished calls from hiding a live one.
 const OPEN_CALLS_LIMIT = 50;
+
+// An answered call whose billing never starts. The apps give up after 45 s; a
+// changed app could otherwise go on talking for free.
+const NOT_JOINED_LIMIT_MS = 90 * 1000;
 
 function openCallQueries(db, field, userId) {
   const calls = db.collection("calls");
@@ -4726,7 +4767,7 @@ exports.cleanupStaleAcceptedCalls_v2 = functions
   .onRun(async () => {
     const db = admin.firestore();
     const nowMs = Date.now();
-    const staleBeforeMs = nowMs - 5 * 60 * 1000;
+    const staleBeforeMs = nowMs - NOT_JOINED_LIMIT_MS;
 
     await forEachCleanupCallQueryBatch({
       buildQuery: () => db
@@ -4745,7 +4786,7 @@ exports.cleanupStaleAcceptedCalls_v2 = functions
             shouldEnd: (callNow) =>
               isAcceptedStaleCleanupCandidate(
                 callNow,
-                currentServerMs() - 5 * 60 * 1000
+                currentServerMs() - NOT_JOINED_LIMIT_MS
               ),
           });
         } catch (e) {
@@ -4783,7 +4824,7 @@ exports.cleanupStaleAcceptedCalls_v2 = functions
               }
               return isAcceptedStaleCleanupCandidate(
                 callNow,
-                currentServerMs() - 5 * 60 * 1000
+                currentServerMs() - NOT_JOINED_LIMIT_MS
               );
             },
           });

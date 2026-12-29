@@ -8,6 +8,9 @@ const {
   initializeTestEnvironment,
 } = require("@firebase/rules-unit-testing");
 
+const firebase = require("firebase/compat/app").default;
+require("firebase/compat/firestore");
+
 const PROJECT_ID = "friendify-user-rules";
 const USERS = "users";
 
@@ -71,7 +74,7 @@ function baseUserDoc(uid) {
     ratingAvg: 0,
     ratingCount: 0,
     ratingSum: 0,
-    createdAt: new Date("2026-04-24T00:00:00.000Z"),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     lastSeen: new Date("2026-04-24T00:00:00.000Z"),
   };
 }
@@ -655,4 +658,16 @@ test("profile text has length limits and photos must be the person's own upload"
   await assertFails(me.update({ displayName: "x".repeat(61) }));
   await assertFails(me.update({ bio: "x".repeat(301) }));
   await assertFails(me.update({ city: "x".repeat(81) }));
+});
+
+test("sign-up can't store a huge email or its own date", async () => {
+  const db = testEnv.authenticatedContext("new_user").firestore();
+  const ref = db.collection(USERS).doc("new_user");
+  await assertFails(ref.set({
+    ...baseUserDoc("new_user"), email: "x".repeat(321),
+  }));
+  await assertFails(ref.set({
+    ...baseUserDoc("new_user"), createdAt: new Date("2200-01-01T00:00:00.000Z"),
+  }));
+  await assertSucceeds(ref.set(baseUserDoc("new_user")));
 });

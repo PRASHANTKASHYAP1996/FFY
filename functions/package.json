@@ -21,7 +21,7 @@
     "test:rules:reviews-reports": "firebase emulators:exec --only firestore \"node --test test/firestore.reviews_reports.rules.test.js\"",
     "test:rules:chat-messages": "firebase emulators:exec --only firestore \"node --test test/firestore.chat_messages.rules.test.js\"",
     "test:rules:call-tokens": "firebase emulators:exec --only firestore \"node --test test/firestore.call_tokens.rules.test.js\"",
-    "test:rules": "firebase emulators:exec --only firestore \"node --test test/firestore.users.rules.test.js test/firestore.reviews_reports.rules.test.js test/firestore.chat_messages.rules.test.js test/firestore.call_tokens.rules.test.js\"",
+    "test:rules": "firebase emulators:exec --only firestore \"node --test test/firestore.users.rules.test.js test/firestore.reviews_reports.rules.test.js test/firestore.chat_messages.rules.test.js test/firestore.call_tokens.rules.test.js test/firestore.server_flows.test.js\"",
     "test:critical-contracts": "npm run test:behavioral && npm run test:rules",
     "test": "npm run test:behavioral",
     "serve": "firebase emulators:start --only functions",

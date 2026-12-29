@@ -272,6 +272,103 @@ async function reviewReportsForDeletedPost({
   return reviewed;
 }
 
+const CLOSED_REPORT_STATUSES = new Set(["reviewed", "resolved", "closed"]);
+const REPORT_EVIDENCE_PREFIX = "report_evidence/";
+
+function isOpenReport(report = {}) {
+  const status = strOr(report.status, "open").trim().toLowerCase();
+  return !CLOSED_REPORT_STATUSES.has(status);
+}
+
+// A private copy of a reported picture: the owner can delete or replace the
+// original at any time. Only the server can read this folder. Returns its
+// path, or "" when there is nothing to copy.
+async function copyReportedImage({ postId, ownerId, imagePath }) {
+  const from = strOr(imagePath).trim();
+  const safePostId = strOr(postId).trim();
+  const safeOwnerId = strOr(ownerId).trim();
+  if (!from || !safePostId || !safeOwnerId) return "";
+  if (!from.startsWith(`social_uploads/${safeOwnerId}/`) || from.includes("..")) {
+    return "";
+  }
+  try {
+    const bucket = admin.storage().bucket();
+    const [info] = await bucket.file(from).getMetadata();
+    // One copy per version of the picture, however many people report it.
+    const to = `${REPORT_EVIDENCE_PREFIX}${safePostId}/${info.generation}.jpg`;
+    // New metadata, so the old public link does not open the copy.
+    await bucket.file(from).copy(bucket.file(to), {
+      contentType: strOr(info.contentType, "image/jpeg"),
+      metadata: { source: "report" },
+    });
+    return to;
+  } catch (error) {
+    logError("report.evidence_copy_failed", error, { postId: safePostId });
+    return "";
+  }
+}
+
+// Someone other than an admin removed reported content. That must not close
+// the reports: the admin still has to look at the person who posted it.
+async function markReportsContentDeleted({
+  postId,
+  commentId = "",
+  deletedBy,
+  post = {},
+}) {
+  const safePostId = strOr(postId).trim();
+  const safeCommentId = strOr(commentId).trim();
+  if (!safePostId) return 0;
+
+  const snap = await admin.firestore()
+    .collection("reports")
+    .where("postId", "==", safePostId)
+    .get();
+  const open = snap.docs.filter((doc) => {
+    const report = doc.data() || {};
+    return isOpenReport(report) &&
+      (!safeCommentId || strOr(report.commentId).trim() === safeCommentId);
+  });
+  if (open.length === 0) return 0;
+
+  // Reports from before the copy was made at once don't have one yet.
+  const isPostReport = (doc) => strOr(doc.get("type")) === "social_post";
+  const evidence =
+    !safeCommentId &&
+    open.some((doc) => isPostReport(doc) && !strOr(doc.get("evidenceImagePath")))
+      ? await copyReportedImage({
+        postId: safePostId,
+        ownerId: post.ownerId,
+        imagePath: post.imagePath,
+      })
+      : "";
+
+  const now = Date.now();
+  for (let i = 0; i < open.length; i += 250) {
+    const batch = admin.firestore().batch();
+    for (const doc of open.slice(i, i + 250)) {
+      const patch = {
+        contentDeleted: true,
+        contentDeletedAtMs: now,
+        contentDeletedBy: strOr(deletedBy).trim(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAtMs: now,
+      };
+      if (!safeCommentId && isPostReport(doc)) {
+        if (!strOr(doc.get("postCaption"))) {
+          patch.postCaption = strOr(post.caption).trim();
+        }
+        if (evidence && !strOr(doc.get("evidenceImagePath"))) {
+          patch.evidenceImagePath = evidence;
+        }
+      }
+      batch.update(doc.ref, patch);
+    }
+    await batch.commit();
+  }
+  return open.length;
+}
+
 async function reviewReportsForDeletedComment({
   postId,
   commentId,
@@ -772,14 +869,6 @@ function endDelayCreditMs({ call, endedAtMs, reportedSeconds, reason }) {
 // The id of a review holds the reviewer's user id, so the public copy gets
 // another one. Always the same for one review: a repeated trigger run must not
 // add a second copy.
-function publicReviewId(reviewId) {
-  return crypto
-    .createHash("sha256")
-    .update(`public_review:${reviewId}`)
-    .digest("hex")
-    .slice(0, 40);
-}
-
 function isFinalStatus(status) {
   return status === "ended" || status === "rejected";
 }
@@ -1229,6 +1318,8 @@ module.exports = {
   deleteCollectionGroupDocsByField,
   reviewReportsForDeletedPost,
   reviewReportsForDeletedComment,
+  copyReportedImage,
+  markReportsContentDeleted,
   assertCallableAppCheck,
   stringArray,
   payoutFromVisibleRate,
@@ -1254,7 +1345,6 @@ module.exports = {
   computeFinalSeconds,
   serverBillableSeconds,
   endDelayCreditMs,
-  publicReviewId,
   isFinalStatus,
   isLiveStatus,
   isMissedReason,

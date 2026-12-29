@@ -95,7 +95,7 @@ test("review comment is capped", async () => {
   }));
 });
 
-test("raw reviews are readable only by reviewer, reviewed user, or admin", async () => {
+test("raw reviews are readable only by the writer or admin", async () => {
   await seedEndedCall();
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await context.firestore().collection(REVIEWS).doc("call_1_caller_a").set(
@@ -107,10 +107,11 @@ test("raw reviews are readable only by reviewer, reviewed user, or admin", async
     testEnv.authenticatedContext("caller_a").firestore()
       .collection(REVIEWS).doc("call_1_caller_a").get(),
   );
-  await assertSucceeds(
-    testEnv.authenticatedContext("callee_b").firestore()
-      .collection(REVIEWS).doc("call_1_caller_a").get(),
-  );
+  // The app calls reviews anonymous, so not even the reviewed person.
+  const reviewed = testEnv.authenticatedContext("callee_b").firestore();
+  await assertFails(reviewed.collection(REVIEWS).doc("call_1_caller_a").get());
+  await assertFails(reviewed.collection(REVIEWS)
+    .where("reviewedUserId", "==", "callee_b").get());
   await assertFails(
     testEnv.authenticatedContext("stranger_c").firestore()
       .collection(REVIEWS).doc("call_1_caller_a").get(),

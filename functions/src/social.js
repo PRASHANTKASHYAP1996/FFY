@@ -7,8 +7,8 @@ const {
   logEvent,
   deleteStoragePathIfSafe,
   deleteCollectionGroupDocsByField,
-  reviewReportsForDeletedPost,
-  reviewReportsForDeletedComment,
+  copyReportedImage,
+  markReportsContentDeleted,
 } = require("./shared");
 
 const SOCIAL_POSTS = "social_posts";
@@ -714,21 +714,19 @@ const deleteSocialPostComment_v1 = functions.region(REGION).https.onCall(
       });
     });
 
-    const reportsReviewed = await reviewReportsForDeletedComment({
+    const reportsKept = await markReportsContentDeleted({
       postId,
       commentId,
-      resolution: "comment_deleted_by_user",
-      reviewedBy: uid,
-      note: "Comment deleted by user.",
+      deletedBy: uid,
     });
 
     logEvent("social.comment_deleted", {
       postId,
       commentId,
       uid,
-      reportsReviewed,
+      reportsKept,
     });
-    return { ok: true, reportsReviewed };
+    return { ok: true };
   }
 );
 
@@ -753,6 +751,12 @@ const deleteSocialPost_v1 = functions.region(REGION).https.onCall(
       );
     }
 
+    // First, while the picture and the text are still there.
+    const reportsKept = await markReportsContentDeleted({
+      postId,
+      deletedBy: uid,
+      post,
+    });
     const childDeletes = {};
     for (const childName of SOCIAL_SUBCOLLECTIONS) {
       childDeletes[childName] = await deleteCollectionDocs(
@@ -764,12 +768,6 @@ const deleteSocialPost_v1 = functions.region(REGION).https.onCall(
       collectionId: "notifications",
       field: "postId",
       value: postId,
-    });
-    const reportsReviewed = await reviewReportsForDeletedPost({
-      postId,
-      resolution: "post_deleted_by_owner",
-      reviewedBy: uid,
-      note: "Post deleted by owner.",
     });
     const imagePath = strOr(post.imagePath).trim();
 
@@ -784,7 +782,7 @@ const deleteSocialPost_v1 = functions.region(REGION).https.onCall(
       childDeletes,
       savedRefsDeleted,
       notificationsDeleted,
-      reportsReviewed,
+      reportsKept,
       storageDeleteAttempted: storageDelete.attempted === true,
       storageDeleted: storageDelete.deleted === true,
     });
@@ -793,7 +791,6 @@ const deleteSocialPost_v1 = functions.region(REGION).https.onCall(
       childDeletes,
       savedRefsDeleted,
       notificationsDeleted,
-      reportsReviewed,
       storageDelete,
     };
   }
@@ -808,6 +805,16 @@ const reportSocialPost_v1 = functions.region(REGION).https.onCall(
     const postRef = postRefFor(postId);
     const reportRef = reportRefFor(["social_post", postId, uid]);
     const now = Date.now();
+
+    const reported = (await postRef.get()).data() || {};
+    const earlier = await reportRef.get();
+    const evidenceImagePath =
+      strOr(earlier.exists ? earlier.get("evidenceImagePath") : "") ||
+      await copyReportedImage({
+        postId,
+        ownerId: reported.ownerId,
+        imagePath: reported.imagePath,
+      });
 
     await admin.firestore().runTransaction(async (tx) => {
       const postSnap = await assertPostExists(tx, postRef);
@@ -827,6 +834,8 @@ const reportSocialPost_v1 = functions.region(REGION).https.onCall(
           reporterId: uid,
           reportedUserId: ownerId,
           postId,
+          postCaption: strOr(post.caption).trim(),
+          evidenceImagePath,
         },
         reason,
         now

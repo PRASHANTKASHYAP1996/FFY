@@ -15,7 +15,6 @@
   stringArray,
   levelFromFollowers,
   sanitizeListenerRateForFollowers,
-  publicReviewId,
   shouldSendMissedCall,
   endCallAsRejectedIfStillRinging,
   isStoredUnderAge,
@@ -860,7 +859,6 @@ async function reviewTargetsOtherParticipant(review) {
   });
 }
 
-exports._publicReviewId = publicReviewId;
 
 exports.aggregateReviewToUser_v2 = functions
   .region(REGION)
@@ -886,8 +884,18 @@ exports.aggregateReviewToUser_v2 = functions
     }
 
     const userRef = admin.firestore().collection("users").doc(userId);
+    // A random id: one worked out from the call or the reviewer would let the
+    // reviewed person find out who wrote it.
+    const publicReviewRef = admin.firestore()
+      .collection("public_users")
+      .doc(userId)
+      .collection("reviews")
+      .doc();
 
     await db.runTransaction(async (tx) => {
+      const reviewSnap = await tx.get(snap.ref);
+      // The server can deliver the same review twice. Count it once.
+      if (!reviewSnap.exists || strOr(reviewSnap.get("publicReviewId"))) return;
       const userSnap = await tx.get(userRef);
       if (!userSnap.exists) return;
 
@@ -905,24 +913,16 @@ exports.aggregateReviewToUser_v2 = functions
         ratingAvg: newAvg,
         lastSeen: admin.firestore.FieldValue.serverTimestamp(),
       });
+      tx.update(snap.ref, { publicReviewId: publicReviewRef.id });
+      // An anonymous copy on the listener's public profile, so anyone can read
+      // reviews without seeing who left them (no reviewerId / callId).
+      tx.set(publicReviewRef, {
+        stars,
+        comment: strOr(data.comment).trim().slice(0, 1000),
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAtMs: Date.now(),
+      });
     });
-
-    // Mirror an anonymized copy to the listener's public profile so anyone can
-    // read reviews without exposing who left them (no reviewerId / callId).
-    await admin.firestore()
-      .collection("public_users")
-      .doc(userId)
-      .collection("reviews")
-      .doc(publicReviewId(snap.id))
-      .set(
-        {
-          stars,
-          comment: strOr(data.comment).trim().slice(0, 1000),
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdAtMs: Date.now(),
-        },
-        { merge: true }
-      );
 
     return null;
   });

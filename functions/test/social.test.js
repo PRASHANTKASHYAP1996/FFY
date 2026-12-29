@@ -197,13 +197,8 @@ test("social post draft allows a text-only thought, but still needs words", () =
     { postId: "post_9", caption: "x", imageURL: "https://a/b.jpg" }, "user_123"));
 });
 
-test("public review id hides the reviewer and stays the same", () => {
-  const { _publicReviewId, _buildPublicUserProjection } =
-    require("../src/triggers");
-  const id = _publicReviewId("call123_reviewerUid");
-  assert.match(id, /^[0-9a-f]{40}$/);
-  assert.equal(id, _publicReviewId("call123_reviewerUid"));
-  assert.notEqual(id, _publicReviewId("call124_reviewerUid"));
+test("public profile leaves the gender out", () => {
+  const { _buildPublicUserProjection } = require("../src/triggers");
   const profile = _buildPublicUserProjection("u1", { gender: "Female" });
   assert.ok(!("gender" in profile), "others never see gender");
 });
@@ -241,4 +236,63 @@ test("a banned person can't ask for a withdrawal", () => {
   const banAt = source.indexOf("user.adminBlocked === true", start);
   const writeAt = source.indexOf("tx.set(", start);
   assert.ok(start > 0 && banAt > start && banAt < writeAt);
+});
+
+test("deleting reported content keeps the reports open, with a copy", async (t) => {
+  const reports = {
+    open_post: { type: "social_post", postId: "p1" },
+    has_copy: {
+      type: "social_post", postId: "p1", status: "open",
+      evidenceImagePath: "report_evidence/p1/1.jpg", postCaption: "old words",
+    },
+    open_comment: { type: "social_comment", postId: "p1", commentId: "c1" },
+    closed: { type: "social_post", postId: "p1", status: "reviewed" },
+  };
+  const patches = {};
+  const copies = [];
+  const docs = Object.entries(reports).map(([id, data]) => ({
+    id, ref: id, data: () => data, get: (field) => data[field],
+  }));
+  const firestore = Object.assign(() => ({
+    collection: () => ({ where: () => ({ get: async () => ({ docs }) }) }),
+    batch: () => ({
+      update: (ref, patch) => { patches[ref] = patch; },
+      commit: async () => {},
+    }),
+  }), { FieldValue: { serverTimestamp: () => "now" } });
+  t.mock.getter(admin, "firestore", () => firestore);
+  t.mock.getter(admin, "storage", () => () => ({
+    bucket: () => ({
+      file: (name) => ({
+        name,
+        getMetadata: async () => [{ generation: "77", contentType: "image/png" }],
+        copy: async (to, options) => { copies.push([name, to.name, options]); },
+      }),
+    }),
+  }));
+  const { markReportsContentDeleted } = require("../src/shared");
+  const post = {
+    ownerId: "bad", caption: "the words", imagePath: "social_uploads/bad/p1.jpg",
+  };
+
+  assert.equal(
+    await markReportsContentDeleted({ postId: "p1", deletedBy: "bad", post }), 3);
+  assert.deepEqual(Object.keys(patches).sort(),
+    ["has_copy", "open_comment", "open_post"]);
+  for (const patch of Object.values(patches)) {
+    assert.ok(!("status" in patch), "still open for the admin");
+    assert.equal(patch.contentDeletedBy, "bad");
+  }
+  assert.equal(patches.open_post.postCaption, "the words");
+  assert.equal(patches.open_post.evidenceImagePath, "report_evidence/p1/77.jpg");
+  assert.ok(!("evidenceImagePath" in patches.has_copy), "the first copy stays");
+  assert.deepEqual(copies, [[
+    "social_uploads/bad/p1.jpg", "report_evidence/p1/77.jpg",
+    { contentType: "image/png", metadata: { source: "report" } },
+  ]]);
+
+  for (const key of Object.keys(patches)) delete patches[key];
+  assert.equal(await markReportsContentDeleted(
+    { postId: "p1", commentId: "c1", deletedBy: "bad" }), 1);
+  assert.deepEqual(Object.keys(patches), ["open_comment"]);
 });
