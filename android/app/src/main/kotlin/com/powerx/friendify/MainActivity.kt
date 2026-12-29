@@ -82,13 +82,27 @@ class MainActivity : FlutterActivity() {
         deliverPendingActions(this)
     }
 
-    // The app was swiped away while its own call was still ringing. Nothing is
-    // left that could stop the microphone service later.
-    private fun stopRingingMicService() {
+    // The app was swiped away before a call had started. Nothing is left that
+    // could cancel it or stop the microphone service later. The service stops
+    // last: without it Android may close the app before the cancel is sent.
+    private fun leaveRingingCall() {
         if (!micServiceOnlyRinging) return
         micServiceOnlyRinging = false
+        val callId = ringingCallToCancel
+        ringingCallToCancel = ""
+        val app = applicationContext
+        if (callId.isEmpty()) {
+            stopMicService(app)
+        } else {
+            NativeCallReject.cancelMine(app, callId) { stopMicService(app) }
+        }
+    }
+
+    private fun stopMicService(app: Context) {
+        // Opened again meanwhile: the app looks after the service itself.
+        if (current?.get() != null) return
         try {
-            ForegroundServiceManager().stop(applicationContext)
+            ForegroundServiceManager().stop(app)
         } catch (e: Exception) {
             Log.w(TAG, "native_call.ringing_mic_stop_failed ${e.javaClass.simpleName}")
         }
@@ -110,7 +124,7 @@ class MainActivity : FlutterActivity() {
         pendingUnlock?.success(false)
         pendingUnlock = null
         if (current?.get() === this) current = null
-        if (isFinishing) stopRingingMicService()
+        if (isFinishing) leaveRingingCall()
         super.onDestroy()
     }
 
@@ -284,6 +298,7 @@ class MainActivity : FlutterActivity() {
             "deviceKey" -> result.success(deviceKey())
             "setMicServiceOnlyRinging" -> {
                 micServiceOnlyRinging = call.argument<Boolean>("onlyRinging") == true
+                ringingCallToCancel = call.argument<String>("cancelCallId")?.trim().orEmpty()
                 result.success(null)
             }
             "getFullScreenCallPermissionStatus" -> {
@@ -412,6 +427,7 @@ class MainActivity : FlutterActivity() {
         private var nativeBridgeChannel: MethodChannel? = null
         private var activityStartedInProcess = false
         private var micServiceOnlyRinging = false
+        private var ringingCallToCancel = ""
         private var current: WeakReference<MainActivity>? = null
 
         fun hasStartedInProcess(): Boolean = activityStartedInProcess

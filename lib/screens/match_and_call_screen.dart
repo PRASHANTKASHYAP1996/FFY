@@ -681,7 +681,10 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
         listenerId: safeListenerId,
       );
 
-      if (!mounted) return;
+      if (!mounted) {
+        _callRepository.cancelUnopenedCall(callStart);
+        return;
+      }
       setState(() {
         callingFor = '';
         _callStartInFlight = false;
@@ -693,6 +696,7 @@ class _MatchAndCallScreenState extends State<MatchAndCallScreen> {
       }
 
       if (!callStart.canOpenWaitingScreen) {
+        _callRepository.cancelUnopenedCall(callStart);
         _showSnack('The call couldn\'t connect. Please try again.');
         return;
       }

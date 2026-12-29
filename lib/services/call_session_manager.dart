@@ -49,6 +49,13 @@ class CallSessionManager extends ChangeNotifier {
   /// enough for them to unlock and allow the microphone.
   static const Duration otherSideJoinLimit = Duration(seconds: 45);
 
+  /// How long the listener talks while the server has not started the call
+  /// clock. It starts once both phones report in, normally within seconds; a
+  /// changed app could leave its report out and talk for free.
+  @visibleForTesting
+  static const Duration callClockLimit = Duration(seconds: 45);
+  static const Duration _callClockRetry = Duration(seconds: 15);
+
   /// Waits between tries to tell the server this phone has joined.
   @visibleForTesting
   static Duration joinedRetryDelay(int attempt) =>
@@ -108,6 +115,7 @@ class CallSessionManager extends ChangeNotifier {
   Timer? _reconnectTimer;
   Timer? _noAnswerTimer;
   Timer? _ownConnectionTimer;
+  Timer? _callClockTimer;
 
   Map<String, dynamic> _call = <String, dynamic>{};
 
@@ -707,6 +715,39 @@ class CallSessionManager extends ChangeNotifier {
     });
   }
 
+  void _watchCallClock(int sessionVersion, [Duration wait = callClockLimit]) {
+    if (_iAmCaller || _callClockTimer != null) return;
+    if (callClockStarted(_call)) return;
+    _callClockTimer = Timer(wait, () async {
+      _callClockTimer = null;
+      if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
+      if (callClockStarted(_call)) return;
+
+      Map<String, dynamic>? latest;
+      try {
+        final snap = await _callDocRef
+            ?.get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 5));
+        latest = snap?.data();
+      } catch (_) {
+        // No connection: that has its own countdown. Look again later.
+      }
+      if (!_isCurrentSession(sessionVersion) || _closed || _ending) return;
+      if (latest == null) {
+        _watchCallClock(sessionVersion, _callClockRetry);
+      } else if (!callClockStarted(latest)) {
+        unawaited(endCall(reason: FirestorePaths.reasonConnectionLost));
+      }
+    });
+  }
+
+  /// The server has started counting this call.
+  @visibleForTesting
+  static bool callClockStarted(Map<String, dynamic> call) =>
+      ((call['billableStartedAtMs'] as num?) ?? 0) > 0 ||
+      ((call['bothJoinedAtMs'] as num?) ?? 0) > 0 ||
+      call[FirestorePaths.fieldStartedAt] != null;
+
   void _stopTimer() {
     _timer?.cancel();
     _timer = null;
@@ -1275,6 +1316,7 @@ class CallSessionManager extends ChangeNotifier {
           _remoteUid = uid;
           _remoteConnected = true;
           _otherPersonLeft = false;
+          _watchCallClock(sessionVersion);
           _status = _buildConnectedStatusFromCall();
           _setState(CallState.connected);
           CallLatencyTracker.trace(
@@ -1574,6 +1616,8 @@ class CallSessionManager extends ChangeNotifier {
       _noAnswerTimer = null;
       _ownConnectionTimer?.cancel();
       _ownConnectionTimer = null;
+      _callClockTimer?.cancel();
+      _callClockTimer = null;
       _reconnectTimer?.cancel();
       _reconnectTimer = null;
 

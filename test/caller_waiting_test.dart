@@ -89,13 +89,15 @@ class _Phone implements CallMicBackend {
   @override
   Future<bool> micAllowed() async => true;
   @override
+  bool appOnScreen() => true;
+  @override
   Future<bool> isRunning() async => running;
   @override
   Future<bool> start() async => running = true;
   @override
   Future<void> stop() async => running = false;
   @override
-  Future<void> setOnlyRinging(bool onlyRinging) async {}
+  Future<void> setOnlyRinging(bool onlyRinging, String cancelCallId) async {}
 }
 
 void main() {

@@ -15,7 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Tells the server a call was declined, straight from Android. The caller's
- * phone stops ringing even when Friendify itself never opens.
+ * phone stops ringing even when Friendify itself never opens. The same for a
+ * call this phone started, when Friendify was closed while it rang.
  */
 object NativeCallReject {
     private const val TAG = "NativeCallReject"
@@ -23,7 +24,40 @@ object NativeCallReject {
     private const val RETRY_BEFORE_MS = 4000L
     private val appCheckReady = AtomicBoolean(false)
 
-    fun send(context: Context, callId: String, onDone: (Boolean) -> Unit) {
+    private class Request(
+        val function: String,
+        val data: Map<String, Any>,
+        val refusedMessage: String,
+        // What to send when the call was answered at that very moment.
+        val ifAnswered: Request? = null
+    )
+
+    fun send(context: Context, callId: String, onDone: (Boolean) -> Unit) = run(
+        context,
+        Request(
+            "rejectIncomingCall_v1",
+            mapOf("callId" to callId, "rejectedReason" to "callee_reject"),
+            "Only ringing calls can be rejected"
+        ),
+        onDone
+    )
+
+    fun cancelMine(context: Context, callId: String, onDone: (Boolean) -> Unit) = run(
+        context,
+        Request(
+            "cancelOutgoingCall_v1",
+            mapOf("callId" to callId, "reason" to "caller_cancel"),
+            "Only ringing calls can be cancelled",
+            ifAnswered = Request(
+                "endCallAuthoritative_v1",
+                mapOf("callId" to callId, "reason" to "user_end", "endedSeconds" to 0),
+                "Only live calls can be ended"
+            )
+        ),
+        onDone
+    )
+
+    private fun run(context: Context, request: Request, onDone: (Boolean) -> Unit) {
         val main = Handler(Looper.getMainLooper())
         val finished = AtomicBoolean(false)
         fun finish(ok: Boolean, reason: String) {
@@ -36,32 +70,35 @@ object NativeCallReject {
         val startedAt = SystemClock.elapsedRealtime()
         try {
             prepareAppCheck(context)
-            attempt(callId, startedAt, retriesLeft = 1, onResult = ::finish)
+            attempt(request, startedAt, retriesLeft = 1, onResult = ::finish)
         } catch (error: Throwable) {
             finish(false, error.javaClass.simpleName)
         }
     }
 
     private fun attempt(
-        callId: String,
+        request: Request,
         startedAt: Long,
         retriesLeft: Int,
         onResult: (Boolean, String) -> Unit
     ) {
         FirebaseFunctions.getInstance("us-central1")
-            .getHttpsCallable("rejectIncomingCall_v1")
+            .getHttpsCallable(request.function)
             .apply { setTimeout(TOTAL_LIMIT_MS, TimeUnit.MILLISECONDS) }
-            .call(mapOf("callId" to callId, "rejectedReason" to "callee_reject"))
+            .call(request.data)
             .addOnSuccessListener { onResult(true, "sent") }
             .addOnFailureListener { error ->
                 val code = (error as? FirebaseFunctionsException)?.code
-                val alreadyOver = code == FirebaseFunctionsException.Code.NOT_FOUND ||
-                    error.message == "Only ringing calls can be rejected"
+                val refused = error.message == request.refusedMessage
+                val alreadyOver =
+                    code == FirebaseFunctionsException.Code.NOT_FOUND || refused
                 val inTime = SystemClock.elapsedRealtime() - startedAt < RETRY_BEFORE_MS
                 when {
+                    refused && request.ifAnswered != null ->
+                        attempt(request.ifAnswered, startedAt, retriesLeft, onResult)
                     alreadyOver -> onResult(true, "already_over")
                     retriesLeft > 0 && inTime ->
-                        attempt(callId, startedAt, retriesLeft - 1, onResult)
+                        attempt(request, startedAt, retriesLeft - 1, onResult)
                     else -> onResult(false, code?.name ?: error.javaClass.simpleName)
                 }
             }

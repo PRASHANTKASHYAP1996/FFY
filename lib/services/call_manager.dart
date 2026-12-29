@@ -20,6 +20,7 @@ import '../screens/call_connecting_screen.dart';
 import '../screens/voice_call_screen.dart';
 import 'app_log.dart';
 import 'call_latency_tracker.dart';
+import 'call_mic_service.dart';
 import 'call_session_manager.dart';
 import 'firestore_service.dart';
 import 'pending_call_ends.dart';
@@ -1342,6 +1343,7 @@ class CallManager {
         ]);
         return;
       }
+      unawaited(CallMicService.instance.startAnswering(safeCallId));
 
       final acceptResult = await _callRepository.acceptCallById(safeCallId);
       if (acceptResult == null ||
@@ -1418,6 +1420,9 @@ class CallManager {
       _markIncomingState(safeCallId, _stateEnded);
       await clearIncomingUi(safeCallId);
     } finally {
+      if (!_isActiveCall(safeCallId)) {
+        unawaited(CallMicService.instance.stopRinging(safeCallId));
+      }
       await _finishFailedConnect(safeCallId);
       _endedWhileConnecting.remove(safeCallId);
       _acceptOpsInProgress.remove(safeCallId);
@@ -1425,6 +1430,9 @@ class CallManager {
       _syncCallOverLockScreen();
     }
   }
+
+  bool _isActiveCall(String callId) =>
+      _callSession.active && _callSession.callDocRef?.id == callId;
 
   String _safeAcceptFailureReason(Object error) {
     if (error is FirebaseFunctionsException) {

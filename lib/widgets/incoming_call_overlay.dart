@@ -9,6 +9,7 @@ import '../core/constants/firestore_paths.dart';
 import '../core/theme/app_palette.dart';
 import '../services/app_log.dart';
 import '../services/call_manager.dart';
+import '../services/call_mic_service.dart';
 import '../services/call_session_manager.dart';
 import '../services/call_wake_lock_service.dart';
 import '../services/firestore_service.dart';
@@ -331,6 +332,7 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
         showAppToast(null, 'Allow the microphone to take calls.');
         return;
       }
+      unawaited(CallMicService.instance.startAnswering(doc.id));
 
       final latest = await doc.reference.get();
       final latestData = latest.data() ?? <String, dynamic>{};
@@ -392,6 +394,11 @@ class _IncomingCallOverlayState extends State<IncomingCallOverlay> {
     } catch (e) {
       debugPrint('Accept from the incoming card failed: ${e.runtimeType}');
     } finally {
+      final connected = _callSession.active &&
+          _callSession.callDocRef?.path == doc.reference.path;
+      if (!connected) {
+        unawaited(CallMicService.instance.stopRinging(doc.id));
+      }
       // On every way out, or the buttons stay dead for the next call.
       if (mounted) {
         setState(() {

@@ -71,8 +71,12 @@ class _CallSetupScreenState extends State<CallSetupScreen> {
         listenerId: safeId,
         expectedRate: _rate,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        _callRepository.cancelUnopenedCall(callStart);
+        return;
+      }
       if (callStart == null || !callStart.canOpenWaitingScreen) {
+        _callRepository.cancelUnopenedCall(callStart);
         _showMessage('Call could not start. Please try again.');
         return;
       }

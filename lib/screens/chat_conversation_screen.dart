@@ -2516,12 +2516,16 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
 
       if (!callStart.canOpenWaitingScreen) {
         debugPrint('call.start_callable_failed reason=missing_channel');
+        _callRepository.cancelUnopenedCall(callStart);
         _showSnack('The call couldn\'t connect. Please try again.');
         _beginCallStartCooldown();
         return;
       }
 
-      if (!mounted) return;
+      if (!mounted) {
+        _callRepository.cancelUnopenedCall(callStart);
+        return;
+      }
 
       debugPrint(
         'call.start_outgoing_flow_begin '

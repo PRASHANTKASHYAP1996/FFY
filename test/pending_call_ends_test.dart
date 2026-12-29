@@ -304,4 +304,21 @@ void main() {
       expect(asked, ['end']);
     });
   });
+
+  test('the call clock runs once the server has both phones', () {
+    bool started(Map<String, dynamic> call) =>
+        CallSessionManager.callClockStarted(call);
+    expect(
+      started({
+        'status': 'accepted',
+        'billableStartedAtMs': 0,
+        'bothJoinedAtMs': 0,
+        'calleeJoinedAtMs': 5,
+        'startedAt': null,
+      }),
+      false,
+    );
+    expect(started({'billableStartedAtMs': 5}), true);
+    expect(started({'bothJoinedAtMs': 5}), true);
+  });
 }

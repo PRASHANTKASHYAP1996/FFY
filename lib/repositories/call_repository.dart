@@ -11,6 +11,7 @@ import '../core/constants/ui_copy.dart';
 import '../services/call_session_manager.dart';
 import '../services/app_log.dart';
 import '../services/firestore_service.dart';
+import '../services/pending_call_ends.dart';
 import '../services/permissions_service.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/listener_availability.dart';
@@ -1463,6 +1464,18 @@ class CallRepository {
       snap.id,
       snap.data() ?? <String, dynamic>{},
     );
+  }
+
+  /// The call was created, but its waiting page can't open: the caller left
+  /// meanwhile, or it can't connect. Without this the other phone rings on
+  /// with nobody there.
+  void cancelUnopenedCall(CallStartResult? callStart) {
+    if (callStart == null) return;
+    unawaited(PendingCallEnds.instance.end(
+      callId: callStart.callRef.id,
+      seconds: 0,
+      reason: FirestorePaths.reasonCallerCancel,
+    ));
   }
 
   Future<CallStartResult?> createCallToListener({

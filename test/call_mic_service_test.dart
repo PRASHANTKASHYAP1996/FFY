@@ -6,10 +6,14 @@ class _FakePhone implements CallMicBackend {
   bool refuses = false;
   bool running = false;
   bool onlyRinging = false;
+  bool onScreen = true;
+  String cancelCallId = '';
   int starts = 0;
 
   @override
   Future<bool> micAllowed() async => allowed;
+  @override
+  bool appOnScreen() => onScreen;
   @override
   Future<bool> isRunning() async => running;
   @override
@@ -22,7 +26,10 @@ class _FakePhone implements CallMicBackend {
   @override
   Future<void> stop() async => running = false;
   @override
-  Future<void> setOnlyRinging(bool value) async => onlyRinging = value;
+  Future<void> setOnlyRinging(bool value, String callId) async {
+    onlyRinging = value;
+    cancelCallId = callId;
+  }
 }
 
 void main() {
@@ -38,10 +45,12 @@ void main() {
     await mic.startRinging('c1');
     expect(phone.running, true);
     expect(phone.onlyRinging, true);
+    expect(phone.cancelCallId, 'c1', reason: 'cancelled if swiped away');
 
     await mic.startCall();
     expect(phone.starts, 1, reason: 'no gap: Home may already be pressed');
     expect(phone.onlyRinging, false);
+    expect(phone.cancelCallId, '');
 
     await mic.stopRinging('c1');
     expect(phone.running, true, reason: 'the waiting page closing late');
@@ -89,6 +98,33 @@ void main() {
     phone.running = true;
     await mic.check();
     expect(phone.running, false);
+  });
+
+  test('it is ready from the Answer tap, and stops if that fails', () async {
+    await mic.startAnswering('c1');
+    expect(phone.running, true);
+    expect(phone.onlyRinging, true);
+    expect(phone.cancelCallId, '', reason: 'not this phone\'s call to cancel');
+
+    phone.onScreen = false;
+    await mic.startCall();
+    expect(phone.starts, 1);
+    expect(phone.running, true);
+    await mic.stopCall();
+
+    phone.onScreen = true;
+    await mic.startAnswering('c2');
+    await mic.stopRinging('c2');
+    expect(phone.running, false);
+  });
+
+  test('it waits for the app to be on screen', () async {
+    phone.onScreen = false;
+    await mic.startCall();
+    expect(phone.starts, 0);
+    phone.onScreen = true;
+    await mic.check();
+    expect(phone.running, true);
   });
 
   test('it never starts without the microphone permission', () async {

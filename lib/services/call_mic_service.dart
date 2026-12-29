@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import '../core/constants/call_timing.dart';
@@ -10,21 +10,26 @@ import 'permissions_service.dart';
 /// What [CallMicService] needs from the phone.
 abstract class CallMicBackend {
   Future<bool> micAllowed();
+
+  /// Android refuses a start from the background, and can close the app for it.
+  bool appOnScreen();
   Future<bool> isRunning();
 
   /// Returns false when the phone did not start it.
   Future<bool> start();
   Future<void> stop();
 
-  /// While it only rings, swiping the app away must also stop the service.
-  Future<void> setOnlyRinging(bool onlyRinging);
+  /// While the call has not started, swiping the app away must also stop the
+  /// service, and cancel [cancelCallId], this phone's own ringing call.
+  Future<void> setOnlyRinging(bool onlyRinging, String cancelCallId);
 }
 
 /// Keeps the microphone working while Friendify is not on screen.
 ///
 /// Android lets an app start this only while it is on screen. So it starts
-/// when the caller begins to ring, not when the call is answered: by then the
-/// caller may have pressed Home, and the other person would hear nothing.
+/// when the caller begins to ring, and when the other person taps Answer, not
+/// when the call connects: by then either may have pressed Home, and the other
+/// person would hear nothing.
 class CallMicService {
   CallMicService._() : _backend = _PhoneBackend();
 
@@ -42,24 +47,31 @@ class CallMicService {
 
   bool _inCall = false;
   String _ringingCallId = '';
+  bool _ringingIsMine = false;
   Timer? _ringingTimer;
-  bool _onlyRingingSent = false;
+  String _sentToPhone = 'false ';
   Future<void> _work = Future<void>.value();
 
   bool get _wanted => _inCall || _ringingCallId.isNotEmpty;
 
   /// This phone is calling someone and waits for the answer.
-  Future<void> startRinging(String callId) {
+  Future<void> startRinging(String callId) => _hold(callId, mine: true);
+
+  /// This phone answers a call, which still has to connect.
+  Future<void> startAnswering(String callId) => _hold(callId, mine: false);
+
+  Future<void> _hold(String callId, {required bool mine}) {
     final safeCallId = callId.trim();
     if (safeCallId.isEmpty) return Future<void>.value();
     _ringingCallId = safeCallId;
+    _ringingIsMine = mine;
     _ringingTimer?.cancel();
     _ringingTimer = Timer(ringingLimit, () => stopRinging(safeCallId));
     return _apply();
   }
 
-  /// The call was cancelled, declined or not answered. Does nothing once the
-  /// call itself has taken over.
+  /// The call was cancelled, declined, not answered or didn't connect. Does
+  /// nothing once the call itself has taken over.
   Future<void> stopRinging(String callId) {
     if (_ringingCallId.isEmpty || _ringingCallId != callId.trim()) {
       return Future<void>.value();
@@ -93,9 +105,12 @@ class CallMicService {
   Future<void> _apply() => _work = _work.then((_) async {
         try {
           final onlyRinging = _wanted && !_inCall;
-          if (onlyRinging != _onlyRingingSent) {
-            await _backend.setOnlyRinging(onlyRinging);
-            _onlyRingingSent = onlyRinging;
+          final cancelCallId =
+              onlyRinging && _ringingIsMine ? _ringingCallId : '';
+          final toPhone = '$onlyRinging $cancelCallId';
+          if (toPhone != _sentToPhone) {
+            await _backend.setOnlyRinging(onlyRinging, cancelCallId);
+            _sentToPhone = toPhone;
           }
 
           final running = await _backend.isRunning();
@@ -104,8 +119,8 @@ class CallMicService {
             await _backend.stop();
             return;
           }
-          // Starting it without the permission would crash the app.
-          if (!await _backend.micAllowed()) return;
+          // Either would close the app. [check] starts it on return.
+          if (!await _backend.micAllowed() || !_backend.appOnScreen()) return;
           if (!await _backend.start()) {
             debugPrint('CallMicService: the phone did not start it');
           }
@@ -121,6 +136,14 @@ class _PhoneBackend implements CallMicBackend {
 
   @override
   Future<bool> micAllowed() => PermissionsService.microphoneAllowed();
+
+  @override
+  bool appOnScreen() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == null ||
+        state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive;
+  }
 
   @override
   Future<bool> isRunning() => FlutterForegroundTask.isRunningService;
@@ -142,11 +165,14 @@ class _PhoneBackend implements CallMicBackend {
   Future<void> stop() => FlutterForegroundTask.stopService();
 
   @override
-  Future<void> setOnlyRinging(bool onlyRinging) async {
+  Future<void> setOnlyRinging(bool onlyRinging, String cancelCallId) async {
     try {
       await _channel.invokeMethod<void>(
         'setMicServiceOnlyRinging',
-        <String, Object?>{'onlyRinging': onlyRinging},
+        <String, Object?>{
+          'onlyRinging': onlyRinging,
+          'cancelCallId': cancelCallId,
+        },
       );
     } catch (e) {
       debugPrint('CallMicService: setOnlyRinging failed: ${e.runtimeType}');

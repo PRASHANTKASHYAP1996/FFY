@@ -756,7 +756,10 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
         listenerId: safeListenerId,
       );
 
-      if (!mounted) return;
+      if (!mounted) {
+        _callRepository.cancelUnopenedCall(callStart);
+        return;
+      }
       setState(() {
         _callingFor = '';
         _callStartInFlight = false;
@@ -768,6 +771,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
       }
 
       if (!callStart.canOpenWaitingScreen) {
+        _callRepository.cancelUnopenedCall(callStart);
         _showSnack('The call couldn\'t connect. Please try again.');
         return;
       }
