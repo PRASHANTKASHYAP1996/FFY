@@ -268,3 +268,17 @@ test("unrelated block lists still allow messages", async () => {
   await seedUser("listener_b", { blocked: ["another_person"] });
   await assertSucceeds(sendAsSpeaker(sessionId, "m_ok"));
 });
+
+test("a person banned by an admin cannot message, the other one still can", async () => {
+  const sessionId = "speaker_a_listener_b";
+  await seedSession(sessionId, canonicalSessionDoc({ speakerId: "speaker_a", listenerId: "listener_b" }));
+  await seedUser("speaker_a", { adminBlocked: true });
+  await seedUser("listener_b", { adminBlocked: false });
+  await assertFails(sendAsSpeaker(sessionId, "m_banned"));
+  await assertSucceeds(
+    testEnv.authenticatedContext("listener_b").firestore()
+      .collection(CHAT_SESSIONS).doc(sessionId)
+      .collection(MESSAGES).doc("m_reply")
+      .set(messagePayload({ senderId: "listener_b", receiverId: "speaker_a" }))
+  );
+});

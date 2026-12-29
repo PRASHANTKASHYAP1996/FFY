@@ -46,6 +46,27 @@ function sortByCreatedDesc(items) {
   return items;
 }
 
+// The reports an admin sees. Open ones come first, and no single person can
+// fill the list: beyond three reports from one reporter, others go first.
+function pickReportsForAdmin(rows, limit = 20) {
+  const newestFirst = sortByCreatedDesc([...rows]);
+  const isOpen = (row) =>
+    !["reviewed", "resolved", "closed"].includes(row.status);
+  const perReporter = new Map();
+  const first = [];
+  const extra = [];
+  for (const row of newestFirst.filter(isOpen)) {
+    const count = (perReporter.get(row.reporterId) || 0) + 1;
+    perReporter.set(row.reporterId, count);
+    (count <= 3 ? first : extra).push(row);
+  }
+  return [
+    ...first,
+    ...extra,
+    ...newestFirst.filter((row) => !isOpen(row)),
+  ].slice(0, limit);
+}
+
 function buildFinanceReconciliation({
   totalCredits = 0,
   totalEarningsCredits = 0,
@@ -792,7 +813,8 @@ async function buildDashboardPayload(adminMeta) {
         tsToMillis(data.reviewedAt),
         intOr(data.reviewedAtMs, 0)
       ),
-      createdAtMs: Math.max(
+      // When the database stored it: the sender can't choose that.
+      createdAtMs: tsToMillis(doc.createTime) || Math.max(
         tsToMillis(data.createdAt),
         intOr(data.createdAtMs, 0)
       ),
@@ -1021,7 +1043,7 @@ async function buildDashboardPayload(adminMeta) {
     lists: {
       recentUsers: recentUsers.slice(0, 20),
       recentCalls: recentCalls.slice(0, 20),
-      recentReports: recentReports.slice(0, 20),
+      recentReports: pickReportsForAdmin(recentReports),
       recentWithdrawals: recentWithdrawals.slice(0, 20),
       withdrawalsMissingPaymentReference:
         withdrawalsMissingPaymentReference.slice(0, 20),
@@ -1057,7 +1079,7 @@ async function buildDashboardPayload(adminMeta) {
     totalPaymentOrders,
     totalTopupAmount: verifiedPaymentAmount,
     latestUsers: recentUsers.slice(0, 20),
-    latestReports: recentReports.slice(0, 20),
+    latestReports: pickReportsForAdmin(recentReports),
     latestPendingWithdrawals: recentWithdrawals.slice(0, 20),
     latestAccountDeletionRequests: recentAccountDeletionRequests.slice(0, 20),
     latestAdminActions: recentAdminActions.slice(0, 20),
@@ -1118,6 +1140,7 @@ exports.adminRefreshDashboardCache_v1 = functions
     };
   });
 
+exports._pickReportsForAdmin = pickReportsForAdmin;
 exports._buildFinanceReconciliation = buildFinanceReconciliation;
 exports._buildWithdrawalDashboardRows = buildWithdrawalDashboardRows;
 exports._buildDashboardCacheRefreshAuditDoc =

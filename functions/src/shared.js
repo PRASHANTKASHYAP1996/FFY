@@ -52,6 +52,8 @@ const MISSED_CALL_MIN_RING_MS = 5000;
 // Long enough for a call that ends because a phone lost its internet: about
 // 20 s until that is noticed, a 15 s countdown, and the request itself.
 const MAX_END_DELAY_CREDIT_MS = 45_000;
+// When the phone gives no talk time there is nothing to go by.
+const MAX_UNREPORTED_END_DELAY_CREDIT_MS = 10_000;
 
 // Small buffer for timer-based automatic endings.
 const PREPAID_END_GRACE_MS = 1500;
@@ -747,8 +749,9 @@ function serverBillableSeconds(callData = {}) {
 }
 
 // How much of the call's length was only waiting, for the server or for a lost
-// connection, going by the talk time the phone counted. App versions up to 31 send 0
-// for every call that was under a minute.
+// connection, going by the talk time the phone counted. App versions up to 31
+// send 0 for every call that was under a minute, and all versions send 0 when
+// they could not join (again).
 function endDelayCreditMs({ call, endedAtMs, reportedSeconds, reason }) {
   if (strOr(reason).trim() === "credit_limit_reached") return 0;
   const measured = serverBillableSeconds({
@@ -760,8 +763,21 @@ function endDelayCreditMs({ call, endedAtMs, reportedSeconds, reason }) {
   const shown = reported > 0 ? reported : BILLING_GRACE_SECONDS - 1;
   return Math.min(
     Math.max(0, measured - shown) * 1000,
-    MAX_END_DELAY_CREDIT_MS
+    reported > 0
+      ? MAX_END_DELAY_CREDIT_MS
+      : MAX_UNREPORTED_END_DELAY_CREDIT_MS
   );
+}
+
+// The id of a review holds the reviewer's user id, so the public copy gets
+// another one. Always the same for one review: a repeated trigger run must not
+// add a second copy.
+function publicReviewId(reviewId) {
+  return crypto
+    .createHash("sha256")
+    .update(`public_review:${reviewId}`)
+    .digest("hex")
+    .slice(0, 40);
 }
 
 function isFinalStatus(status) {
@@ -1238,6 +1254,7 @@ module.exports = {
   computeFinalSeconds,
   serverBillableSeconds,
   endDelayCreditMs,
+  publicReviewId,
   isFinalStatus,
   isLiveStatus,
   isMissedReason,

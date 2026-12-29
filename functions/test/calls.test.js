@@ -1454,9 +1454,29 @@ test("a call ended without internet is billed up to the End", () => {
   );
 });
 
+test("without a talk time from the phone, at most 10 seconds are taken off", () => {
+  assert.equal(billedSeconds({ shown: 0, measured: 100 }), 90);
+  assert.equal(
+    billedSeconds({ shown: 0, measured: 100, reason: "agora_join_failed" }),
+    90
+  );
+});
+
+test("refunded money that is still owed can't be spent on calls", () => {
+  assert.equal(_availableCreditsForCalls({
+    credits: 495,
+    refundDebtCredits: 495,
+  }), 0);
+  assert.equal(_availableCreditsForCalls({
+    credits: 594,
+    reservedCredits: 20,
+    refundDebtCredits: 495,
+  }), 79);
+});
+
 test("a tampered app can hide at most 45 seconds, and nobody can add time", () => {
   assert.equal(billedSeconds({ shown: 1, measured: 600 }), 555);
-  assert.equal(billedSeconds({ shown: 0, measured: 600 }), 555);
+  assert.equal(billedSeconds({ shown: 0, measured: 600 }), 590);
   assert.equal(billedSeconds({ shown: 9999, measured: 100 }), 100);
   assert.equal(
     serverBillableSeconds({

@@ -31,6 +31,18 @@ function requireUid(context) {
   return uid;
 }
 
+// Reading, deleting and reporting stay possible for a banned person.
+async function assertNotBanned(uid) {
+  const snap = await admin.firestore().collection("users").doc(uid).get();
+  const user = snap.exists ? snap.data() || {} : {};
+  if (user.adminBlocked === true) {
+    throw new functions.https.HttpsError(
+      "permission-denied",
+      "account_restricted"
+    );
+  }
+}
+
 function requirePostId(data) {
   const postId = strOr(data && data.postId).trim();
   if (!postId || postId.includes("/") || postId.length > 128) {
@@ -359,6 +371,7 @@ const createSocialPost_v1 = functions.region(REGION).https.onCall(
     assertCallableAppCheck(context, "createSocialPost_v1");
     const uid = requireUid(context);
     const draft = requireCreatePostDraft(data, uid);
+    await assertNotBanned(uid);
     await enforceSocialRateLimit(uid, "post");
     const postRef = postRefFor(draft.postId);
     const owner = await profileFor(uid);
@@ -393,6 +406,7 @@ const likeSocialPost_v1 = functions.region(REGION).https.onCall(
     assertCallableAppCheck(context, "likeSocialPost_v1");
     const uid = requireUid(context);
     const postId = requirePostId(data);
+    await assertNotBanned(uid);
     const postRef = postRefFor(postId);
     const likeRef = postRef.collection(SOCIAL_LIKES).doc(uid);
     const actor = await profileFor(uid);
@@ -568,6 +582,7 @@ const shareSocialPost_v1 = functions.region(REGION).https.onCall(
     assertCallableAppCheck(context, "shareSocialPost_v1");
     const uid = requireUid(context);
     const postId = requirePostId(data);
+    await assertNotBanned(uid);
     await enforceSocialRateLimit(uid, "share");
     const postRef = postRefFor(postId);
     const shareRef = postRef.collection(SOCIAL_SHARES).doc();
@@ -612,6 +627,7 @@ const addSocialPostComment_v1 = functions.region(REGION).https.onCall(
     const uid = requireUid(context);
     const postId = requirePostId(data);
     const text = requireCommentText(data);
+    await assertNotBanned(uid);
     await enforceSocialRateLimit(uid, "comment");
     const postRef = postRefFor(postId);
     const commentRef = postRef.collection(SOCIAL_COMMENTS).doc();
@@ -894,4 +910,5 @@ module.exports = {
   _requireCreatePostDraft: requireCreatePostDraft,
   _notificationReadPatch: notificationReadPatch,
   _savedPostDoc: savedPostDoc,
+  _assertNotBanned: assertNotBanned,
 };

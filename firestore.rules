@@ -451,8 +451,15 @@ service cloud.firestore {
           || !(receiverId in userDoc(uid()).data.get("blocked", [])));
     }
 
+    // A person banned by an admin can still read, but not write to others.
+    function notBanned() {
+      return !userExists(uid())
+        || userDoc(uid()).data.get("adminBlocked", false) != true;
+    }
+
     function validMessageCreate(sessionId) {
       return signedIn()
+        && notBanned()
         && parentSessionMatchesPath(sessionId)
         && validMessageDocShape(request.resource.data)
         && validClientTextMessageCreate(request.resource.data)
@@ -543,6 +550,7 @@ service cloud.firestore {
 
     function validReviewCreate(reviewId) {
       return signedIn()
+        && notBanned()
         && request.resource.data.keys().hasOnly([
           "callId",
           "reviewerId",
@@ -606,7 +614,9 @@ service cloud.firestore {
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 1000
-        && request.resource.data.createdAt is timestamp;
+        // The server's own time: a made-up date could keep a report on top of
+        // the admin list for ever.
+        && request.resource.data.createdAt == request.time;
     }
 
     function isReportOwnerByResource() {

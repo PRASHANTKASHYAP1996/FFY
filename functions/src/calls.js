@@ -302,7 +302,12 @@ function availableCreditsForCalls(user = {}) {
     0,
     intOr(user.pendingWithdrawalCredits, 0)
   );
-  return Math.max(0, credits - reservedCredits - pendingWithdrawalCredits);
+  // Money from a refunded purchase that could not be taken back yet.
+  const refundDebtCredits = Math.max(0, intOr(user.refundDebtCredits, 0));
+  return Math.max(
+    0,
+    credits - reservedCredits - pendingWithdrawalCredits - refundDebtCredits
+  );
 }
 
 exports._availableCreditsForCalls = availableCreditsForCalls;

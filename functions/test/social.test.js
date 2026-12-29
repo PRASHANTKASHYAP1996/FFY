@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const { admin } = require("../src/shared");
 const {
+  _assertNotBanned,
   _buildSocialPostDoc,
   _notificationReadPatch,
   _requireCreatePostDraft,
@@ -193,4 +195,50 @@ test("social post draft allows a text-only thought, but still needs words", () =
   assert.throws(() => _requireCreatePostDraft({ postId: "post_9", caption: "" }, "user_123"));
   assert.throws(() => _requireCreatePostDraft(
     { postId: "post_9", caption: "x", imageURL: "https://a/b.jpg" }, "user_123"));
+});
+
+test("public review id hides the reviewer and stays the same", () => {
+  const { _publicReviewId, _buildPublicUserProjection } =
+    require("../src/triggers");
+  const id = _publicReviewId("call123_reviewerUid");
+  assert.match(id, /^[0-9a-f]{40}$/);
+  assert.equal(id, _publicReviewId("call123_reviewerUid"));
+  assert.notEqual(id, _publicReviewId("call124_reviewerUid"));
+  const profile = _buildPublicUserProjection("u1", { gender: "Female" });
+  assert.ok(!("gender" in profile), "others never see gender");
+});
+
+test("a banned person can't post, like, share or comment", async (t) => {
+  const users = { banned: { adminBlocked: true }, fine: {} };
+  t.mock.getter(admin, "firestore", () => () => ({
+    collection: () => ({
+      doc: (uid) => ({
+        get: async () => ({
+          exists: uid in users,
+          data: () => users[uid],
+        }),
+      }),
+    }),
+  }));
+  await assert.rejects(_assertNotBanned("banned"), /account_restricted/);
+  await _assertNotBanned("fine");
+  await _assertNotBanned("no_profile");
+
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "src", "social.js"), "utf8");
+  for (const name of ["createSocialPost_v1", "likeSocialPost_v1",
+    "shareSocialPost_v1", "addSocialPostComment_v1"]) {
+    const start = source.indexOf(`const ${name} =`);
+    const body = source.slice(start, source.indexOf("runTransaction", start));
+    assert.ok(body.includes("await assertNotBanned(uid)"), name);
+  }
+});
+
+test("a banned person can't ask for a withdrawal", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "src", "payments.js"), "utf8");
+  const start = source.indexOf('"requestWithdrawal_v1"');
+  const banAt = source.indexOf("user.adminBlocked === true", start);
+  const writeAt = source.indexOf("tx.set(", start);
+  assert.ok(start > 0 && banAt > start && banAt < writeAt);
 });

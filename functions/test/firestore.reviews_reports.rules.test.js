@@ -8,6 +8,12 @@ const {
   initializeTestEnvironment,
 } = require("@firebase/rules-unit-testing");
 
+const firebase = require("firebase/compat/app").default;
+require("firebase/compat/firestore");
+
+const serverTimestamp = () =>
+  firebase.firestore.FieldValue.serverTimestamp();
+
 const PROJECT_ID = "friendify-review-report-rules";
 const CALLS = "calls";
 const REVIEWS = "reviews";
@@ -62,7 +68,7 @@ function reportPayload({reportedUserId, reason = "abuse"}) {
     reporterId: "caller_a",
     reportedUserId,
     reason,
-    createdAt: new Date("2026-04-24T00:00:00.000Z"),
+    createdAt: serverTimestamp(),
   };
 }
 
@@ -166,7 +172,7 @@ test("report from a chat or profile works without a call, for a real user", asyn
     reportedUserId: "callee_b",
     callId: "",
     reason: "Harassment",
-    createdAt: new Date(),
+    createdAt: serverTimestamp(),
   };
   await assertSucceeds(db.collection(REPORTS).doc("r_chat").set({...base, context: "chat"}));
   await assertSucceeds(db.collection(REPORTS).doc("r_profile").set({...base, context: "profile"}));
@@ -188,4 +194,28 @@ test("rating flow: the app can check its own review before writing it", async ()
   // Someone else's missing review is still not readable.
   const other = testEnv.authenticatedContext("stranger_c").firestore();
   await assertFails(other.collection(REVIEWS).doc("call_1_caller_a").get());
+});
+
+test("a report can't choose its own date", async () => {
+  await seedEndedCall();
+  const db = testEnv.authenticatedContext("caller_a").firestore();
+  const report = reportPayload({reportedUserId: "callee_b"});
+  await assertFails(db.collection(REPORTS).doc("r_future").set(
+    {...report, createdAt: new Date("9999-01-01T00:00:00.000Z")},
+  ));
+  await assertFails(db.collection(REPORTS).doc("r_past").set(
+    {...report, createdAt: new Date("2026-04-24T00:00:00.000Z")},
+  ));
+});
+
+test("a person banned by an admin cannot review", async () => {
+  await seedEndedCall();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("users").doc("caller_a")
+      .set({adminBlocked: true});
+  });
+  const db = testEnv.authenticatedContext("caller_a").firestore();
+  await assertFails(db.collection(REVIEWS).doc("call_1_caller_a").set(
+    reviewPayload({reviewedUserId: "callee_b"}),
+  ));
 });

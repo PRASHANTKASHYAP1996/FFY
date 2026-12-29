@@ -1244,6 +1244,13 @@ exports.requestWithdrawal_v1 = functions.region(REGION).https.onCall(async (data
     }
 
     const user = userSnap.data() || {};
+    if (user.adminBlocked === true) {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Your account is restricted, so withdrawals are paused. " +
+          "Please contact support."
+      );
+    }
     const earningsCredits = intOr(user.earningsCredits, 0);
     const credits = intOr(user.credits, 0);
     const reservedCredits = intOr(user.reservedCredits, 0);

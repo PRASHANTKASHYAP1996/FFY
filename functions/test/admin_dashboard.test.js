@@ -428,3 +428,21 @@ test("admin action dashboard rows expose sorted category drilldowns", () => {
     moderation: 1,
   });
 });
+
+test("fake or finished reports can't hide real open ones", () => {
+  const { _pickReportsForAdmin } = require("../src/admin_dashboard");
+  const spam = Array.from({ length: 30 }, (_, i) => ({
+    id: `spam${i}`, reporterId: "spammer", status: "open", createdAtMs: 9000 + i,
+  }));
+  const done = Array.from({ length: 30 }, (_, i) => ({
+    id: `done${i}`, reporterId: `d${i}`, status: "reviewed", createdAtMs: 8000 + i,
+  }));
+  const real = { id: "real", reporterId: "u1", status: "open", createdAtMs: 1 };
+  const picked = _pickReportsForAdmin([...spam, ...done, real]);
+  assert.equal(picked.length, 20);
+  assert.equal(picked.findIndex((row) => row.id === "real"), 3);
+
+  const few = _pickReportsForAdmin([...done, real]);
+  assert.equal(few[0].id, "real");
+  assert.equal(few[1].id, "done29");
+});

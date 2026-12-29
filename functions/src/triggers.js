@@ -15,6 +15,7 @@
   stringArray,
   levelFromFollowers,
   sanitizeListenerRateForFollowers,
+  publicReviewId,
   shouldSendMissedCall,
   endCallAsRejectedIfStillRinging,
   isStoredUnderAge,
@@ -491,7 +492,7 @@ function buildPublicUserProjection(userId, raw) {
     displayName: strOr(data.displayName),
     photoURL: strOr(data.photoURL),
     bio: strOr(data.bio),
-    gender: strOr(data.gender),
+    // Gender is left out: the privacy policy says others never see it.
     city: strOr(data.city),
     state: strOr(data.state),
     country: strOr(data.country),
@@ -549,7 +550,6 @@ function publicProjectionChanged(before, after) {
     "displayName",
     "photoURL",
     "bio",
-    "gender",
     "city",
     "state",
     "country",
@@ -860,6 +860,8 @@ async function reviewTargetsOtherParticipant(review) {
   });
 }
 
+exports._publicReviewId = publicReviewId;
+
 exports.aggregateReviewToUser_v2 = functions
   .region(REGION)
   .firestore.document("reviews/{reviewId}")
@@ -911,7 +913,7 @@ exports.aggregateReviewToUser_v2 = functions
       .collection("public_users")
       .doc(userId)
       .collection("reviews")
-      .doc(snap.id)
+      .doc(publicReviewId(snap.id))
       .set(
         {
           stars,

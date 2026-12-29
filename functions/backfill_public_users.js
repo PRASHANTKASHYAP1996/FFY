@@ -68,7 +68,6 @@ function buildPublicUserProjection(userId, raw) {
     displayName: strOr(data.displayName),
     photoURL: strOr(data.photoURL),
     bio: strOr(data.bio),
-    gender: strOr(data.gender),
     city: strOr(data.city),
     state: strOr(data.state),
     country: strOr(data.country),
