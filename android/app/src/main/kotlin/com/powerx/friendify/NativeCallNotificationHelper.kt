@@ -162,19 +162,33 @@ object NativeCallNotificationHelper {
         }
 
         createChannels(context)
-        val notification = buildIncomingNotification(context, call)
         if (postedAlerts.size > 50) postedAlerts.clear()
         postedAlerts.add(call.callId)
-        try {
+        // Android refuses some call-style alerts with an error that would close
+        // the app. A plain alert with the same buttons still rings.
+        if (!notifyIncoming(context, call, callStyle = true) &&
+            !notifyIncoming(context, call, callStyle = false)
+        ) {
+            postedAlerts.remove(call.callId)
+        }
+    }
+
+    private fun notifyIncoming(
+        context: Context,
+        call: NativeIncomingCallData,
+        callStyle: Boolean
+    ): Boolean {
+        return try {
             notificationManager(context).notify(
                 notificationTag(call.callId),
                 incomingNotificationId(call.callId),
-                notification
+                buildIncomingNotification(context, call, callStyle)
             )
-            Log.d(TAG, "native_call.notification_posted callIdShort=${shortId(call.callId)}")
-        } catch (securityError: SecurityException) {
-            postedAlerts.remove(call.callId)
-            Log.d(TAG, "native_call.notification_post_failed reason=permission")
+            Log.d(TAG, "native_call.notification_posted callIdShort=${shortId(call.callId)} callStyle=$callStyle")
+            true
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "native_call.notification_post_failed callStyle=$callStyle reason=${error.javaClass.simpleName}")
+            false
         }
     }
 
@@ -349,7 +363,8 @@ object NativeCallNotificationHelper {
 
     private fun buildIncomingNotification(
         context: Context,
-        call: NativeIncomingCallData
+        call: NativeIncomingCallData,
+        callStyle: Boolean
     ): Notification {
         val answerIntent = actionPendingIntent(
             context = context,
@@ -375,8 +390,6 @@ object NativeCallNotificationHelper {
             requestOffset = 40,
             expiresAtMs = call.expiresAtMs
         )
-        val canUseFullScreen = canUseFullScreenIntent(context)
-
         val builder = notificationBuilder(context, INCOMING_CHANNEL_ID)
             .setSmallIcon(context.applicationInfo.icon)
             .setContentTitle(call.callerName)
@@ -396,11 +409,12 @@ object NativeCallNotificationHelper {
             if (timeoutMs > 0L) builder.setTimeoutAfter(timeoutMs)
         }
 
-        if (canUseFullScreen) {
-            builder.setFullScreenIntent(fullScreenIntent, true)
-        }
+        // Always, also when the person switched full screen off: Android then
+        // shows a normal ringing alert. Without it, Android 14 and newer refuse
+        // the call-style alert.
+        builder.setFullScreenIntent(fullScreenIntent, true)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (callStyle && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val person = Person.Builder().setName(call.callerName).build()
             builder.setStyle(
                 Notification.CallStyle.forIncomingCall(
@@ -485,15 +499,6 @@ object NativeCallNotificationHelper {
 
     private fun isExpired(call: NativeIncomingCallData): Boolean {
         return call.expiresAtMs > 0L && call.expiresAtMs <= System.currentTimeMillis()
-    }
-
-    private fun canUseFullScreenIntent(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
-        return try {
-            notificationManager(context).canUseFullScreenIntent()
-        } catch (_: Throwable) {
-            false
-        }
     }
 
     private fun notificationManager(context: Context): NotificationManager {

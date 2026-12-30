@@ -260,7 +260,8 @@ String _formatChatMessageTime(dynamic createdAtMsValue) {
       ? createdAtMsValue
       : (createdAtMsValue is num ? createdAtMsValue.floor() : 0);
 
-  if (createdAtMs <= 0) return '';
+  // Outside these limits there is no such date, and asking for it throws.
+  if (createdAtMs <= 0 || createdAtMs > 8640000000000000) return '';
 
   final dt = DateTime.fromMillisecondsSinceEpoch(createdAtMs);
   final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
