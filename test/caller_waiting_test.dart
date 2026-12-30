@@ -106,6 +106,7 @@ void main() {
   late _Phone phone;
   late List<PendingCallEnd> sent;
   late bool offline;
+  Completer<void>? noAnswer;
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -129,6 +130,7 @@ void main() {
     PendingCallEnds.instance = PendingCallEnds.forTesting(
       send: (end) async {
         sent.add(end);
+        await noAnswer?.future;
         if (offline) throw StateError('offline');
       },
       currentUid: () => 'me',
@@ -172,6 +174,22 @@ void main() {
     await t.pump();
     expect(await PendingCallEnds.instance.isPending('c1'), false);
     expect(sent.every((end) => end.reason == 'caller_cancel'), true);
+  });
+
+  testWidgets('Cancel shows at once that it is working', (t) async {
+    await open(t);
+    noAnswer = Completer<void>();
+    await t.tap(find.text('Cancel call'));
+    await t.pump();
+    expect(find.text('Cancelling...'), findsOneWidget);
+    expect(find.text('Cancel call'), findsNothing);
+    expect(find.byIcon(Icons.call_end_rounded), findsNothing);
+
+    noAnswer!.complete();
+    noAnswer = null;
+    await settle(t);
+    expect(find.text('Home'), findsOneWidget);
+    expect(sent.length, 1);
   });
 
   testWidgets('a call that ends before its page opens shows its result',

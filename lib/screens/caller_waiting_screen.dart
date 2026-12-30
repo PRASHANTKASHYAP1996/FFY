@@ -605,7 +605,8 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
   Future<void> _safeCancel({required String reason}) async {
     if (_closing || _disposed) return;
-    _closing = true;
+    // Shown at once: without internet the page stays a few seconds longer.
+    _setClosing(true);
 
     _ticker?.cancel();
 
@@ -615,7 +616,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       final answered = await _cancelUnanswered(reason);
       if (answered) {
         // Answered in the last second: open the call, don't end it.
-        _closing = false;
+        _setClosing(false);
         await _openAcceptedCall();
         return;
       }
@@ -623,6 +624,11 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
     _stopRingingMic();
     await _safePopFalse();
+  }
+
+  void _setClosing(bool closing) {
+    _closing = closing;
+    if (mounted) setState(() {});
   }
 
   /// The caller doesn't want this call any more. Saved on the phone first, so
@@ -1217,7 +1223,8 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
                                 reason: FirestorePaths.reasonCallerCancel,
                               )
                           : null,
-                      icon: const Icon(Icons.call_end_rounded),
+                      icon:
+                          _closing ? null : const Icon(Icons.call_end_rounded),
                       label: Text(
                         _closing ? 'Cancelling...' : 'Cancel call',
                         style: const TextStyle(
