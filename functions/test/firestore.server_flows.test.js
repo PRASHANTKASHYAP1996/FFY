@@ -7,6 +7,7 @@ process.env.GCLOUD_PROJECT = "friendify-server-flows";
 
 const {admin, reviewReportsForDeletedPost} = require("../src/shared");
 const calls = require("../src/calls");
+const payments = require("../src/payments");
 const social = require("../src/social");
 const dashboard = require("../src/admin_dashboard");
 const {_endLiveCallsOf} = calls;
@@ -78,7 +79,10 @@ test("a second report after a closed one goes back to the admin", async () => {
     {postId: "p1", reason}, asUser("reader"));
   const {reportId} = await report("Spam");
   const ref = db.collection("reports").doc(reportId);
-  await ref.update({status: "reviewed", resolution: "no_action"});
+  await ref.update({
+    status: "reviewed", resolution: "no_action", reviewedAtMs: 5,
+    reviewedAt: admin.firestore.Timestamp.fromMillis(5),
+  });
   await db.collection("social_posts").doc("p1").update({caption: "new words"});
 
   await report("Harassment");
@@ -89,6 +93,8 @@ test("a second report after a closed one goes back to the admin", async () => {
   assert.equal(again.postCaption, "new words");
   assert.equal(again.reportCount, 2);
   assert.ok(again.reopenedAtMs > 0);
+  assert.equal(again.reviewedAt, null);
+  assert.equal(again.reviewedAtMs, 0);
 });
 
 test("removing a post keeps the reports about its comments open", async () => {
@@ -124,6 +130,40 @@ test("a giant end reason is cut before it is stored", async () => {
     assert.notEqual(after.status, status, name);
     assert.ok(JSON.stringify(after).length < 5000, name);
   }
+});
+
+test("one person's flood of reports can't hide the others", async () => {
+  const reports = db.collection("reports");
+  await reports.doc("quiet").set({
+    reporterId: "quiet_one", reportedUserId: "y", callId: "", reason: "Help",
+    createdAt: admin.firestore.Timestamp.now(),
+  });
+  for (let page = 0; page < 5; page += 1) {
+    const batch = db.batch();
+    for (let i = 0; i < 420; i += 1) {
+      batch.set(reports.doc(`flood_${page}_${i}`), {
+        reporterId: "flooder", reportedUserId: "y", callId: "", reason: "x",
+        createdAt: admin.firestore.Timestamp.now(),
+      });
+    }
+    await batch.commit();
+  }
+  const result = await dashboard.adminGetDashboard_v1.run(
+    {forceRefresh: true}, asUser("boss", {admin: true}));
+  assert.ok(result.latestReports.some((row) => row.id === "quiet"));
+  assert.equal(result.latestReports.length, 20);
+  assert.ok(result.summary.reports.total > 2100);
+});
+
+test("a huge payment failure text is cut", async () => {
+  await db.collection("payment_orders").doc("o1").set({
+    userId: "u", status: "created", amount: 99,
+  });
+  await payments.failTopupOrder_v1.run(
+    {orderId: "o1", failureReason: "x".repeat(900000)}, asUser("u"));
+  const order = (await db.collection("payment_orders").doc("o1").get()).data();
+  assert.equal(order.status, "failed");
+  assert.equal(order.failureReason.length, 200);
 });
 
 test("the admin dashboard opens and shows what waits", async () => {

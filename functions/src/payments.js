@@ -686,7 +686,8 @@ exports.failTopupOrder_v1 = functions.region(REGION).https.onCall(async (data, c
 
   const userId = context.auth.uid;
   const orderId = strOr(data && data.orderId).trim();
-  const failureReason = strOr(data && data.failureReason, "user_cancelled").trim();
+  const failureReason = strOr(data && data.failureReason, "user_cancelled")
+    .trim().slice(0, 200);
 
   if (!orderId) {
     throw new functions.https.HttpsError("invalid-argument", "orderId required");

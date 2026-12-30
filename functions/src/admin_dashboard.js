@@ -95,21 +95,49 @@ const DASHBOARD_REPORT_FIELDS = [
   "reviewedAtMs", "createdAt", "createdAtMs", "reopenedAtMs", "updatedAt",
   "updatedAtMs",
 ];
-const MAX_DASHBOARD_REPORTS = 2000;
+const DASHBOARD_PAYMENT_ORDER_FIELDS = [
+  "userId", "gateway", "status", "amount", "currency", "createdAt",
+  "createdAtMs", "updatedAt", "updatedAtMs", "verifiedAt", "verifiedAtMs",
+];
 
+// When the database stored it: the sender can't choose that. A closed report
+// that was sent again counts from then.
+function reportSentAtMs(doc) {
+  const data = doc.data() || {};
+  return intOr(data.reopenedAtMs, 0) ||
+    tsToMillis(doc.createTime) ||
+    Math.max(tsToMillis(data.createdAt), intOr(data.createdAtMs, 0));
+}
+
+// Looks at every report, so that nobody can push the others out by sending
+// many, but keeps only a few words of each. The chosen ones are then loaded.
 async function loadReportsForDashboard(db) {
   const reports = db.collection("reports");
-  const [total, closed, newest] = await Promise.all([
-    reports.count().get(),
-    reports.where("status", "in", ["reviewed", "resolved", "closed"])
-      .count().get(),
-    reports.orderBy("createdAt", "desc").limit(MAX_DASHBOARD_REPORTS)
-      .select(...DASHBOARD_REPORT_FIELDS).get(),
-  ]);
+  const rows = [];
+  let reviewedReports = 0;
+  const all = reports
+    .select("reporterId", "status", "createdAt", "createdAtMs", "reopenedAtMs")
+    .stream();
+  for await (const doc of all) {
+    const status = strOr(doc.get("status") || "open").toLowerCase();
+    if (["reviewed", "resolved", "closed"].includes(status)) {
+      reviewedReports += 1;
+    }
+    rows.push({
+      id: doc.id,
+      reporterId: strOr(doc.get("reporterId")),
+      status,
+      createdAtMs: reportSentAtMs(doc),
+    });
+  }
+  const refs = pickReportsForAdmin(rows).map((row) => reports.doc(row.id));
+  const reportsDocs = refs.length
+    ? await db.getAll(...refs, { fieldMask: DASHBOARD_REPORT_FIELDS })
+    : [];
   return {
-    totalReports: total.data().count,
-    reviewedReports: closed.data().count,
-    reportsDocs: newest.docs,
+    totalReports: rows.length,
+    reviewedReports,
+    reportsDocs: reportsDocs.filter((doc) => doc.exists),
   };
 }
 
@@ -677,7 +705,8 @@ async function buildDashboardPayload(adminMeta) {
     db.collection("delete_account_requests").get(),
     db.collection("admin_actions").get(),
     db.collection("reviews").get(),
-    db.collection("payment_orders").get(),
+    db.collection("payment_orders")
+      .select(...DASHBOARD_PAYMENT_ORDER_FIELDS).get(),
     db.collection("wallet_transactions").get(),
   ]);
 
@@ -884,11 +913,7 @@ async function buildDashboardPayload(adminMeta) {
         tsToMillis(data.reviewedAt),
         intOr(data.reviewedAtMs, 0)
       ),
-      // When the database stored it: the sender can't choose that. A closed
-      // report that was sent again counts from then.
-      createdAtMs: intOr(data.reopenedAtMs, 0) ||
-        tsToMillis(doc.createTime) ||
-        Math.max(tsToMillis(data.createdAt), intOr(data.createdAtMs, 0)),
+      createdAtMs: reportSentAtMs(doc),
       updatedAtMs: Math.max(
         tsToMillis(data.updatedAt),
         intOr(data.updatedAtMs, 0)

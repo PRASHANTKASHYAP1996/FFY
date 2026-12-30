@@ -193,6 +193,10 @@ function upsertReport(tx, reportRef, createData, reason, now) {
         ...createData,
         status: "open",
         resolution: "",
+        adminNote: "",
+        reviewedAt: null,
+        reviewedAtMs: 0,
+        reviewedBy: "",
         reopenedAtMs: now,
       };
       const missingPicture =
