@@ -671,3 +671,50 @@ test("sign-up can't store a huge email or its own date", async () => {
   }));
   await assertSucceeds(ref.set(baseUserDoc("new_user")));
 });
+
+test("the whole Create profile page can be saved at once", async () => {
+  const page = {
+    displayName: "Asha K",
+    birthDate: "1998-05-04",
+    zodiac: "Taurus",
+    gender: "Female",
+    occupation: "Student",
+    country: "India",
+    state: "Delhi",
+    city: "New Delhi",
+    lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  const full = {
+    ...baseUserDoc("me"),
+    bio: "b".repeat(300),
+    topics: Array.from({ length: 20 }, (_, i) => `topic ${i}`),
+    languages: ["Hindi", "English"],
+    following: Array.from({ length: 200 }, (_, i) => `user_${i}`),
+    fcmTokens: Array.from({ length: 20 }, (_, i) => `token_${i}`),
+    refundDebtCredits: 0,
+    adminBlocked: false,
+  };
+  for (const start of [baseUserDoc("me"), full]) {
+    await seedUser("me", start);
+    const ref = testEnv.authenticatedContext("me").firestore()
+      .collection(USERS).doc("me");
+    await assertSucceeds(ref.set(page, { merge: true }));
+
+    // Alone or hidden in the page, none of these may change or disappear.
+    for (const field of [
+      "credits", "reservedCredits", "earningsCredits",
+      "platformRevenueCredits", "followersCount", "level", "ratingAvg",
+      "ratingCount", "ratingSum", "activeCallId", "isOnCall", "email", "uid",
+      "adminBlocked", "refundDebtCredits", "createdAt",
+    ]) {
+      const value = field === "adminBlocked" ? null : 777;
+      await assertFails(ref.update({ [field]: value }));
+      await assertFails(ref.set({ ...page, [field]: value }, { merge: true }));
+      if (field in start) {
+        await assertFails(ref.update({
+          [field]: firebase.firestore.FieldValue.delete(),
+        }));
+      }
+    }
+  }
+});

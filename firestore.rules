@@ -108,11 +108,6 @@ service cloud.firestore {
       return affectedKeys().hasAny([fieldName]);
     }
 
-    function protectedFieldUnchangedIfPresent(fieldName) {
-      return !(fieldName in resource.data) ||
-        request.resource.data[fieldName] == resource.data[fieldName];
-    }
-
     function validAffectedStringList(fieldName) {
       return !affects(fieldName) ||
         (
@@ -301,6 +296,10 @@ service cloud.firestore {
         && listSizeAtMost("favoriteListeners", 500);
     }
 
+    // Only these fields may change, so money, level, rating and ban fields are
+    // safe without a check of their own. Keep it short: Firestore refuses a
+    // save that needs more than 1000 expressions, and the Create profile page
+    // changes nine fields at once.
     function isAllowedSelfUserUpdate() {
       return affectedKeys().hasOnly([
         "displayName",
@@ -345,15 +344,6 @@ service cloud.firestore {
         && validAffectedStringList("fcmTokens")
         && validAffectedStringList("favoriteListeners")
         && validAffectedCallAvailability("callAvailability", uid())
-        && protectedFieldUnchangedIfPresent("credits")
-        && protectedFieldUnchangedIfPresent("reservedCredits")
-        && protectedFieldUnchangedIfPresent("earningsCredits")
-        && protectedFieldUnchangedIfPresent("platformRevenueCredits")
-        && protectedFieldUnchangedIfPresent("followersCount")
-        && protectedFieldUnchangedIfPresent("level")
-        && protectedFieldUnchangedIfPresent("ratingAvg")
-        && protectedFieldUnchangedIfPresent("ratingCount")
-        && protectedFieldUnchangedIfPresent("ratingSum")
         && listSizeAtMost("topics", 20)
         && listSizeAtMost("languages", 20)
         && listSizeAtMost("following", 2000)
