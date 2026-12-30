@@ -59,7 +59,7 @@ const MAX_UNREPORTED_END_DELAY_CREDIT_MS = 10_000;
 const PREPAID_END_GRACE_MS = 1500;
 
 // ---------- HELPERS ----------
-function intOr(val, fallback) {
+function intOr(val, fallback = 0) {
   const n = Number(val);
   return Number.isFinite(n) ? Math.floor(n) : fallback;
 }
@@ -240,33 +240,40 @@ async function reviewReportsForDeletedPost({
   const snap = await admin.firestore()
     .collection("reports")
     .where("postId", "==", safePostId)
-    .limit(batchSize)
     .get();
-  if (snap.empty) return 0;
-
-  const closedStatuses = new Set(["reviewed", "resolved", "closed"]);
-  const batch = admin.firestore().batch();
+  const open = snap.docs.filter((doc) => isOpenReport(doc.data() || {}));
+  const reviewer = strOr(reviewedBy, "system").trim() || "system";
+  const changed = {
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAtMs: now,
+  };
   let reviewed = 0;
 
-  snap.docs.forEach((doc) => {
-    const data = doc.data() || {};
-    const status = strOr(data.status, "open").trim().toLowerCase();
-    if (closedStatuses.has(status)) return;
-
-    batch.update(doc.ref, {
-      status: "reviewed",
-      resolution: strOr(resolution, "post_deleted").trim() || "post_deleted",
-      adminNote: strOr(note).trim(),
-      reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
-      reviewedAtMs: now,
-      reviewedBy: strOr(reviewedBy, "system").trim() || "system",
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAtMs: now,
-    });
-    reviewed += 1;
-  });
-
-  if (reviewed > 0) {
+  for (let i = 0; i < open.length; i += batchSize) {
+    const batch = admin.firestore().batch();
+    for (const doc of open.slice(i, i + batchSize)) {
+      // A report on a comment is about someone else, whom nobody has looked at
+      // yet. It keeps the comment's text, so it stays open.
+      if (strOr(doc.get("type")).trim() === "social_comment") {
+        batch.update(doc.ref, {
+          contentDeleted: true,
+          contentDeletedAtMs: now,
+          contentDeletedBy: reviewer,
+          ...changed,
+        });
+        continue;
+      }
+      batch.update(doc.ref, {
+        status: "reviewed",
+        resolution: strOr(resolution, "post_deleted").trim() || "post_deleted",
+        adminNote: strOr(note).trim(),
+        reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+        reviewedAtMs: now,
+        reviewedBy: reviewer,
+        ...changed,
+      });
+      reviewed += 1;
+    }
     await batch.commit();
   }
   return reviewed;
@@ -1318,6 +1325,7 @@ module.exports = {
   deleteCollectionGroupDocsByField,
   reviewReportsForDeletedPost,
   reviewReportsForDeletedComment,
+  isOpenReport,
   copyReportedImage,
   markReportsContentDeleted,
   assertCallableAppCheck,

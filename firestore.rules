@@ -98,22 +98,24 @@ service cloud.firestore {
         );
     }
 
-    function listSizeAtMost(fieldName, maxSize) {
-      return !(fieldName in request.resource.data) ||
-        !(request.resource.data[fieldName] is list) ||
-        request.resource.data[fieldName].size() <= maxSize;
-    }
-
     function affects(fieldName) {
       return affectedKeys().hasAny([fieldName]);
     }
 
-    function validAffectedStringList(fieldName) {
+    // The text is limited too: a profile filled up to Firestore's 1 MB could no
+    // longer be changed by the server, so a refund or a ban would fail.
+    function validAffectedStringList(fieldName, maxItems, maxText) {
       return !affects(fieldName) ||
         (
           fieldName in request.resource.data &&
-          request.resource.data[fieldName] is list
+          validStringList(request.resource.data[fieldName], maxItems, maxText)
         );
+    }
+
+    function validStringList(value, maxItems, maxText) {
+      return value is list
+        && value.size() <= maxItems
+        && value.join("").size() <= maxText;
     }
 
     function validAffectedOptionalString(fieldName) {
@@ -259,8 +261,8 @@ service cloud.firestore {
         && request.resource.data.state.size() <= 80
         && request.resource.data.country is string
         && request.resource.data.country.size() <= 80
-        && request.resource.data.topics is list
-        && request.resource.data.languages is list
+        && validStringList(request.resource.data.topics, 20, 1200)
+        && validStringList(request.resource.data.languages, 20, 1200)
         && request.resource.data.isListener is bool
         && request.resource.data.isAvailable is bool
         && request.resource.data.isOnCall is bool
@@ -271,10 +273,10 @@ service cloud.firestore {
         && request.resource.data.level == 1
         && request.resource.data.listenerRate is int
         && validRate(request.resource.data.listenerRate)
-        && request.resource.data.following is list
-        && request.resource.data.blocked is list
-        && request.resource.data.fcmTokens is list
-        && request.resource.data.favoriteListeners is list
+        && validStringList(request.resource.data.following, 2000, 80000)
+        && validStringList(request.resource.data.blocked, 2000, 80000)
+        && validStringList(request.resource.data.fcmTokens, 20, 8000)
+        && validStringList(request.resource.data.favoriteListeners, 500, 20000)
         && validCallAvailability(request.resource.data.callAvailability, userId)
         && request.resource.data.activeCallId is string
         && request.resource.data.activeCallId == ""
@@ -287,13 +289,7 @@ service cloud.firestore {
         // The server's own time: a made-up date would stay on top of the admin
         // list for ever.
         && request.resource.data.createdAt == request.time
-        && request.resource.data.lastSeen is timestamp
-        && listSizeAtMost("topics", 20)
-        && listSizeAtMost("languages", 20)
-        && listSizeAtMost("following", 2000)
-        && listSizeAtMost("blocked", 2000)
-        && listSizeAtMost("fcmTokens", 20)
-        && listSizeAtMost("favoriteListeners", 500);
+        && request.resource.data.lastSeen is timestamp;
     }
 
     // Only these fields may change, so money, level, rating and ban fields are
@@ -334,22 +330,17 @@ service cloud.firestore {
         && validAffectedBirthDate("birthDate")
         && validAffectedShortString("zodiac", 20)
         && validAffectedShortString("occupation", 40)
-        && validAffectedStringList("topics")
-        && validAffectedStringList("languages")
+        && validAffectedStringList("topics", 20, 1200)
+        && validAffectedStringList("languages", 20, 1200)
         && validAffectedOptionalBool("isListener")
         && validAffectedOptionalBool("isAvailable")
         && validAffectedRate("listenerRate")
-        && validAffectedStringList("following")
-        && validAffectedStringList("blocked")
-        && validAffectedStringList("fcmTokens")
-        && validAffectedStringList("favoriteListeners")
-        && validAffectedCallAvailability("callAvailability", uid())
-        && listSizeAtMost("topics", 20)
-        && listSizeAtMost("languages", 20)
-        && listSizeAtMost("following", 2000)
-        && listSizeAtMost("blocked", 2000)
-        && listSizeAtMost("fcmTokens", 20)
-        && listSizeAtMost("favoriteListeners", 500);
+        && validAffectedStringList("following", 2000, 80000)
+        && validAffectedStringList("blocked", 2000, 80000)
+        && validAffectedStringList("fcmTokens", 20, 8000)
+        && validAffectedStringList("favoriteListeners", 500, 20000)
+        && (!affects("lastSeen") || request.resource.data.lastSeen is timestamp)
+        && validAffectedCallAvailability("callAvailability", uid());
     }
 
     function parentSession(sessionId) {
@@ -416,10 +407,14 @@ service cloud.firestore {
         && data.text.size() > 0
         && data.text.size() <= 2000
         && ("createdAt" in data)
-        && data.createdAt is timestamp
+        && data.createdAt == request.time
         && ("createdAtMs" in data)
         && data.createdAtMs is int
-        && data.createdAtMs > 0;
+        && data.createdAtMs > 0
+        // A date far ahead would stay the newest message for ever, and one
+        // beyond what a phone can show breaks the chat. An old date is fine:
+        // the message may have waited for internet.
+        && data.createdAtMs <= request.time.toMillis() + 86400000;
     }
     function senderReceiverMatchParent(sessionId, data) {
       return parentSessionMatchesPath(sessionId) && (
@@ -586,6 +581,7 @@ service cloud.firestore {
         && request.resource.data.reportedUserId is string
         && request.resource.data.reportedUserId != uid()
         && request.resource.data.callId is string
+        && request.resource.data.get("context", "") in ["", "chat", "profile", "call"]
         && (
           // Report about a call both people were on.
           (

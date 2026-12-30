@@ -8,6 +8,9 @@ const {
   initializeTestEnvironment,
 } = require("@firebase/rules-unit-testing");
 
+const firebase = require("firebase/compat/app").default;
+require("firebase/compat/firestore");
+
 const PROJECT_ID = "friendify-chat-message-rules";
 const CHAT_SESSIONS = "chat_sessions";
 const MESSAGES = "messages";
@@ -60,7 +63,7 @@ function messagePayload({ senderId, receiverId, overrides = {} }) {
     type: "text",
     senderId,
     receiverId,
-    createdAt: new Date("2026-04-24T00:00:00.000Z"),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     createdAtMs: 1713916800000,
     seen: false,
     ...overrides,
@@ -217,6 +220,22 @@ test("message create rejects empty, oversized, non-text, and missing timestamp p
   await assertRejected("missing_created_at", {}, ["createdAt"]);
   await assertRejected("missing_created_at_ms", {}, ["createdAtMs"]);
   await assertRejected("invalid_created_at_ms", { createdAtMs: 0 });
+  // A made-up date: it breaks the page or stays on top for ever.
+  await assertRejected("far_ms", { createdAtMs: 9000000000000000 });
+  await assertRejected("next_week", { createdAtMs: Date.now() + 7 * 86400000 });
+  await assertRejected("far_date", { createdAt: new Date("9999-01-01T00:00:00.000Z") });
+
+  // A phone clock that runs an hour fast, or a message that waited offline.
+  for (const [id, createdAtMs] of [
+    ["fast_clock", Date.now() + 3600000],
+    ["waited", Date.now() - 30 * 86400000],
+  ]) {
+    await assertSucceeds(messagesRef.doc(id).set(messagePayload({
+      senderId: "speaker_a",
+      receiverId: "listener_b",
+      overrides: { createdAtMs },
+    })));
+  }
 });
 
 async function seedUser(userId, data) {

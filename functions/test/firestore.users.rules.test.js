@@ -718,3 +718,38 @@ test("the whole Create profile page can be saved at once", async () => {
     }
   }
 });
+
+test("nobody can fill their own record with huge lists", async () => {
+  const huge = (count, size) => Array.from({ length: count }, () => "x".repeat(size));
+  await seedUser("me");
+  const users = testEnv.authenticatedContext("me").firestore().collection(USERS);
+  for (const [field, list] of [
+    ["topics", huge(20, 45000)], ["languages", huge(1, 1201)],
+    ["following", huge(2000, 450)], ["blocked", huge(2001, 1)],
+    ["fcmTokens", huge(20, 45000)], ["favoriteListeners", huge(500, 1800)],
+    ["topics", huge(21, 1)], ["topics", "text"], ["topics", { a: "b" }],
+  ]) {
+    await assertFails(users.doc("me").update({ [field]: list }));
+  }
+  await assertFails(users.doc("me").update({ lastSeen: "x".repeat(900000) }));
+
+  // The most a real person can have still fits.
+  await assertSucceeds(users.doc("me").update({
+    topics: huge(20, 40), languages: huge(20, 30),
+  }));
+  await assertSucceeds(users.doc("me").update({ following: huge(2000, 28) }));
+  await assertSucceeds(users.doc("me").update({ blocked: huge(2000, 28) }));
+  await assertSucceeds(users.doc("me").update({ fcmTokens: huge(20, 200) }));
+  await assertSucceeds(users.doc("me").update({ favoriteListeners: huge(500, 28) }));
+
+  const fresh = testEnv.authenticatedContext("new_one", {
+    email: "new_one@example.test",
+  }).firestore().collection(USERS).doc("new_one");
+  const doc = {
+    ...baseUserDoc("new_one"),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    lastSeen: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  await assertFails(fresh.set({ ...doc, blocked: huge(20, 45000) }));
+  await assertSucceeds(fresh.set(doc));
+});

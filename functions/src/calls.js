@@ -98,6 +98,12 @@ function generateAgoraChannelId() {
 
 exports._generateAgoraChannelId = generateAgoraChannelId;
 
+// Why a call ended, as the phone sends it. The apps send short codes. A huge
+// text would fill the call record, and the call could never be paid out.
+function endReasonFrom(value) {
+  return strOr(value).trim().slice(0, 60);
+}
+
 function clientTraceFields(data = {}) {
   return {
     clientTraceId: strOr(data && data.clientTraceId).trim(),
@@ -2925,7 +2931,7 @@ exports.rejectIncomingCall_v1 = functions
 
     const actorUid = strOr(context.auth.uid).trim();
     const callId = strOr(data && data.callId).trim();
-    const rejectedReason = strOr(data && data.rejectedReason).trim();
+    const rejectedReason = endReasonFrom(data && data.rejectedReason);
     logFunctionTrace("rejectIncomingCall_v1", "begin", data, {
       callId,
       actorUid: shortLogId(actorUid),
@@ -3111,7 +3117,7 @@ exports.cancelOutgoingCall_v1 = functions
 
     const actorUid = strOr(context.auth.uid).trim();
     const callId = strOr(data && data.callId).trim();
-    const reason = strOr(data && data.reason).trim();
+    const reason = endReasonFrom(data && data.reason);
     logFunctionTrace("cancelOutgoingCall_v1", "begin", data, {
       callId,
       actorUid: shortLogId(actorUid),
@@ -3233,7 +3239,7 @@ exports.endCallAuthoritative_v1 = functions
 
     const actorUid = strOr(context.auth.uid).trim();
     const callId = strOr(data && data.callId).trim();
-    const reason = strOr(data && data.reason).trim();
+    const reason = endReasonFrom(data && data.reason);
     const endedSeconds = Math.max(0, intOr(data && data.endedSeconds, 0));
     const functionStartMs = timingNowMs();
     let endStage = "end_begin";

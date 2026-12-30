@@ -7,6 +7,7 @@ const {
   logEvent,
   deleteStoragePathIfSafe,
   deleteCollectionGroupDocsByField,
+  isOpenReport,
   copyReportedImage,
   markReportsContentDeleted,
 } = require("./shared");
@@ -185,7 +186,22 @@ function reportRefFor(parts) {
 function upsertReport(tx, reportRef, createData, reason, now) {
   return tx.get(reportRef).then((reportSnap) => {
     if (reportSnap.exists) {
+      const earlier = reportSnap.data() || {};
+      // Closed before: this is a new complaint, so it goes back to the admin,
+      // with the text and picture as they are now.
+      const again = isOpenReport(earlier) ? {} : {
+        ...createData,
+        status: "open",
+        resolution: "",
+        reopenedAtMs: now,
+      };
+      const missingPicture =
+        createData.evidenceImagePath && !strOr(earlier.evidenceImagePath)
+          ? { evidenceImagePath: createData.evidenceImagePath }
+          : {};
       tx.update(reportRef, {
+        ...missingPicture,
+        ...again,
         lastReason: reason,
         reportCount: admin.firestore.FieldValue.increment(1),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -807,14 +823,16 @@ const reportSocialPost_v1 = functions.region(REGION).https.onCall(
     const now = Date.now();
 
     const reported = (await postRef.get()).data() || {};
-    const earlier = await reportRef.get();
+    const earlier = (await reportRef.get()).data() || {};
+    const earlierPicture = strOr(earlier.evidenceImagePath);
     const evidenceImagePath =
-      strOr(earlier.exists ? earlier.get("evidenceImagePath") : "") ||
+      (isOpenReport(earlier) && earlierPicture) ||
       await copyReportedImage({
         postId,
         ownerId: reported.ownerId,
         imagePath: reported.imagePath,
-      });
+      }) ||
+      earlierPicture;
 
     await admin.firestore().runTransaction(async (tx) => {
       const postSnap = await assertPostExists(tx, postRef);

@@ -68,6 +68,51 @@ function pickReportsForAdmin(rows, limit = 20) {
   ].slice(0, limit);
 }
 
+// The withdrawals an admin sees. Everyone still waiting comes first, longest
+// wait on top, and closed requests can't push them out.
+function pickWithdrawalsForAdmin(rows) {
+  const waiting = rows.filter((row) => row.status === "pending");
+  const closed = rows.filter((row) => row.status !== "pending");
+  return [
+    ...sortByCreatedDesc(waiting).reverse().slice(0, 100),
+    ...sortByCreatedDesc(closed).slice(0, Math.max(10, 20 - waiting.length)),
+  ];
+}
+
+// Only what the dashboard shows is loaded. Whole records, some of them filled
+// by the people themselves, could use up the server's memory.
+const DASHBOARD_USER_FIELDS = [
+  "isListener", "isAvailable", "adminBlocked", "activeCallId", "credits",
+  "earningsCredits", "reservedCredits", "pendingWithdrawalCredits",
+  "displayName", "name", "email", "photoURL", "followersCount", "ratingAvg",
+  "createdAt", "createdAtMs", "updatedAt", "updatedAtMs", "lastSeen",
+  "lastSeenMs",
+];
+const DASHBOARD_REPORT_FIELDS = [
+  "type", "reporterId", "reportedUserId", "callId", "postId", "commentId",
+  "commentText", "postCaption", "contentDeleted", "reason", "lastReason",
+  "category", "status", "resolution", "reportCount", "reviewedAt",
+  "reviewedAtMs", "createdAt", "createdAtMs", "reopenedAtMs", "updatedAt",
+  "updatedAtMs",
+];
+const MAX_DASHBOARD_REPORTS = 2000;
+
+async function loadReportsForDashboard(db) {
+  const reports = db.collection("reports");
+  const [total, closed, newest] = await Promise.all([
+    reports.count().get(),
+    reports.where("status", "in", ["reviewed", "resolved", "closed"])
+      .count().get(),
+    reports.orderBy("createdAt", "desc").limit(MAX_DASHBOARD_REPORTS)
+      .select(...DASHBOARD_REPORT_FIELDS).get(),
+  ]);
+  return {
+    totalReports: total.data().count,
+    reviewedReports: closed.data().count,
+    reportsDocs: newest.docs,
+  };
+}
+
 function buildFinanceReconciliation({
   totalCredits = 0,
   totalEarningsCredits = 0,
@@ -258,6 +303,12 @@ function buildWithdrawalDashboardRows(withdrawalsDocs = []) {
       rejectedWithdrawalAmount += amount;
     }
 
+    const requestedAtMs = Math.max(
+      tsToMillis(data.requestedAt),
+      intOr(data.requestedAtMs, 0),
+      tsToMillis(data.createdAt),
+      intOr(data.createdAtMs, 0)
+    );
     const withdrawalRow = {
       id: strOr(doc.id || data.id || ""),
       userId: strOr(data.userId || ""),
@@ -270,10 +321,8 @@ function buildWithdrawalDashboardRows(withdrawalsDocs = []) {
       settlementLedgerTxId,
       adminNote: strOr(data.adminNote || ""),
       statusReason: strOr(data.statusReason || ""),
-      createdAtMs: Math.max(
-        tsToMillis(data.createdAt),
-        intOr(data.createdAtMs, 0)
-      ),
+      createdAtMs: requestedAtMs,
+      requestedAt: requestedAtMs,
       updatedAtMs: Math.max(
         tsToMillis(data.updatedAt),
         intOr(data.updatedAtMs, 0),
@@ -613,7 +662,7 @@ async function buildDashboardPayload(adminMeta) {
   const [
     usersSnap,
     callsSnap,
-    reportsSnap,
+    { totalReports, reviewedReports, reportsDocs },
     withdrawalsSnap,
     accountDeletionRequestsSnap,
     adminActionsSnap,
@@ -621,9 +670,9 @@ async function buildDashboardPayload(adminMeta) {
     paymentOrdersSnap,
     walletTransactionsSnap,
   ] = await Promise.all([
-    db.collection("users").get(),
+    db.collection("users").select(...DASHBOARD_USER_FIELDS).get(),
     db.collection("calls").get(),
-    db.collection("reports").get(),
+    loadReportsForDashboard(db),
     db.collection("withdrawal_requests").get(),
     db.collection("delete_account_requests").get(),
     db.collection("admin_actions").get(),
@@ -634,7 +683,6 @@ async function buildDashboardPayload(adminMeta) {
 
   const usersDocs = usersSnap.docs;
   const callsDocs = callsSnap.docs;
-  const reportsDocs = reportsSnap.docs;
   const withdrawalsDocs = withdrawalsSnap.docs;
   const accountDeletionRequestDocs = accountDeletionRequestsSnap.docs;
   const adminActionDocs = adminActionsSnap.docs;
@@ -810,21 +858,12 @@ async function buildDashboardPayload(adminMeta) {
     });
   }
 
-  let totalReports = 0;
-  let openReports = 0;
-  let reviewedReports = 0;
+  const openReports = Math.max(0, totalReports - reviewedReports);
   const recentReports = [];
 
   for (const doc of reportsDocs) {
     const data = doc.data() || {};
-    totalReports += 1;
-
     const status = strOr(data.status || "open").toLowerCase();
-    if (status === "reviewed" || status === "resolved" || status === "closed") {
-      reviewedReports += 1;
-    } else {
-      openReports += 1;
-    }
 
     recentReports.push({
       id: doc.id,
@@ -845,11 +884,11 @@ async function buildDashboardPayload(adminMeta) {
         tsToMillis(data.reviewedAt),
         intOr(data.reviewedAtMs, 0)
       ),
-      // When the database stored it: the sender can't choose that.
-      createdAtMs: tsToMillis(doc.createTime) || Math.max(
-        tsToMillis(data.createdAt),
-        intOr(data.createdAtMs, 0)
-      ),
+      // When the database stored it: the sender can't choose that. A closed
+      // report that was sent again counts from then.
+      createdAtMs: intOr(data.reopenedAtMs, 0) ||
+        tsToMillis(doc.createTime) ||
+        Math.max(tsToMillis(data.createdAt), intOr(data.createdAtMs, 0)),
       updatedAtMs: Math.max(
         tsToMillis(data.updatedAt),
         intOr(data.updatedAtMs, 0)
@@ -1076,7 +1115,7 @@ async function buildDashboardPayload(adminMeta) {
       recentUsers: recentUsers.slice(0, 20),
       recentCalls: recentCalls.slice(0, 20),
       recentReports: pickReportsForAdmin(recentReports),
-      recentWithdrawals: recentWithdrawals.slice(0, 20),
+      recentWithdrawals: pickWithdrawalsForAdmin(recentWithdrawals),
       withdrawalsMissingPaymentReference:
         withdrawalsMissingPaymentReference.slice(0, 20),
       withdrawalsMissingLedgerSettlement:
@@ -1112,7 +1151,7 @@ async function buildDashboardPayload(adminMeta) {
     totalTopupAmount: verifiedPaymentAmount,
     latestUsers: recentUsers.slice(0, 20),
     latestReports: pickReportsForAdmin(recentReports),
-    latestPendingWithdrawals: recentWithdrawals.slice(0, 20),
+    latestPendingWithdrawals: pickWithdrawalsForAdmin(recentWithdrawals),
     latestAccountDeletionRequests: recentAccountDeletionRequests.slice(0, 20),
     latestAdminActions: recentAdminActions.slice(0, 20),
     latestReviews: recentReviews.slice(0, 20),
@@ -1173,6 +1212,7 @@ exports.adminRefreshDashboardCache_v1 = functions
   });
 
 exports._pickReportsForAdmin = pickReportsForAdmin;
+exports._pickWithdrawalsForAdmin = pickWithdrawalsForAdmin;
 exports._clipDashboardText = clipDashboardText;
 exports._buildFinanceReconciliation = buildFinanceReconciliation;
 exports._buildWithdrawalDashboardRows = buildWithdrawalDashboardRows;

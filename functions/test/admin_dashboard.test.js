@@ -459,3 +459,34 @@ test("one huge text can't make the dashboard too big", () => {
     { email: "", credits: 5, ok: true, none: null });
   assert.equal(clipped.note, "short");
 });
+
+test("waiting withdrawals are never pushed out by newer closed ones", () => {
+  const { _pickWithdrawalsForAdmin } = require("../src/admin_dashboard");
+  const at = (ms) => ({ toMillis: () => ms });
+  const doc = (id, status, ms) => ({
+    id, data: () => ({ status, amount: 200, requestedAt: at(ms), requestedAtMs: ms }),
+  });
+  const docs = [
+    doc("wait_new", "pending", 50), doc("wait_old", "pending", 10),
+    ...Array.from({ length: 40 }, (_, i) => doc(`done${i}`, "approved", 1000 + i)),
+  ];
+  const picked = _pickWithdrawalsForAdmin(
+    _buildWithdrawalDashboardRows(docs).recentWithdrawals
+  );
+  assert.deepEqual(picked.slice(0, 3).map((row) => row.id),
+    ["wait_old", "wait_new", "done39"]);
+  assert.equal(picked[0].requestedAt, 10);
+  assert.equal(picked.length, 20);
+
+  const many = Array.from({ length: 60 }, (_, i) => doc(`w${i}`, "pending", i + 1));
+  assert.equal(_pickWithdrawalsForAdmin(
+    _buildWithdrawalDashboardRows([...many, ...docs]).recentWithdrawals
+  ).filter((row) => row.status === "pending").length, 62);
+});
+
+test("a missing number counts as zero", () => {
+  const { intOr } = require("../src/shared");
+  assert.equal(intOr(undefined), 0);
+  assert.equal(intOr("7.9"), 7);
+  assert.equal(intOr("x", 3), 3);
+});

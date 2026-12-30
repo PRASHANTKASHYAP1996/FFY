@@ -131,6 +131,22 @@ test("report can target only the other call participant", async () => {
   ));
 });
 
+test("a call report can't carry a huge or unknown context", async () => {
+  await seedEndedCall();
+  const reports = testEnv.authenticatedContext("caller_a").firestore()
+    .collection(REPORTS);
+  const report = reportPayload({reportedUserId: "callee_b"});
+  for (const [id, context] of [
+    ["huge", "x".repeat(900000)], ["word", "anything"], ["number", 5],
+    ["list", ["chat"]],
+  ]) {
+    await assertFails(reports.doc(id).set({...report, context}));
+  }
+  for (const context of ["", "chat", "profile", "call"]) {
+    await assertSucceeds(reports.doc(`ok_${context}`).set({...report, context}));
+  }
+});
+
 test("report reason is capped", async () => {
   await seedEndedCall();
   const db = testEnv.authenticatedContext("caller_a").firestore();
