@@ -245,6 +245,7 @@ class FirestorePaths {
   static const String fieldParticipantIds = 'participantIds';
   static const String fieldPairKey = 'pairKey';
   static const String fieldActualListenerId = 'actualListenerId';
+  static const String fieldApprovedCallerIds = 'approvedCallerIds';
   static const String fieldRequesterId = 'requesterId';
   static const String fieldResponderId = 'responderId';
   static const String fieldPendingFor = 'pendingFor';
@@ -422,6 +423,7 @@ class FirestorePaths {
 
   static const String txTypeCallCharge = 'call_charge';
   static const String txTypeCallEarning = 'call_earning';
+  static const String txTypeEarningReversal = 'earning_reversal';
   static const String txTypeTopup = 'topup';
   static const String txTypeWithdrawal = 'withdrawal';
   static const String txTypeRefund = 'refund';

@@ -265,13 +265,7 @@ function hasUsablePayoutAccountSnapshot(snapshot = {}) {
   if (payoutMethod === "upi") {
     return /^[^\s@]+@[^\s@]+$/.test(strOr(snapshot.upiId));
   }
-  if (payoutMethod === "bank") {
-    return Boolean(
-      strOr(snapshot.accountHolderName) &&
-      strOr(snapshot.ifsc) &&
-      strOr(snapshot.maskedAccountNumber)
-    );
-  }
+  // Only the last digits of a bank account are kept, so nobody could pay it.
   return false;
 }
 
@@ -1162,6 +1156,13 @@ exports.requestWithdrawal_v1 = functions.region(REGION).https.onCall(async (data
   const payoutAccountSnapshot = sanitizePayoutAccountSnapshot(
     data && data.payoutAccountSnapshot
   );
+
+  if (payoutAccountSnapshot.payoutMethod === "bank") {
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "Bank transfer isn't available yet. Please use a UPI ID instead."
+    );
+  }
 
   if (!hasUsablePayoutAccountSnapshot(payoutAccountSnapshot)) {
     throw new functions.https.HttpsError(

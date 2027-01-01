@@ -64,11 +64,19 @@ function computeEarningsHold({
 }) {
   const cutoff = nowMs - holdDays * 24 * 60 * 60 * 1000;
   let held = 0;
+  const heldCalls = new Set();
   for (const tx of transactions || []) {
     if (!tx || tx.type !== "call_earning") continue;
     if (txMillis(tx.createdAt) <= cutoff) continue;
     held += Math.max(0, intOr(tx.amount, 0));
+    if (tx.callId) heldCalls.add(tx.callId);
   }
+  // Earnings taken back after a refund aren't waiting any more.
+  for (const tx of transactions || []) {
+    if (!tx || tx.type !== "earning_reversal") continue;
+    if (heldCalls.has(tx.callId)) held += Math.min(0, intOr(tx.amount, 0));
+  }
+  held = Math.max(0, held);
   const safeEarnings = Math.max(0, intOr(earningsCredits, 0));
   held = Math.min(held, safeEarnings);
   return {held, withdrawable: safeEarnings - held};

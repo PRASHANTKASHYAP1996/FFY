@@ -186,3 +186,123 @@ test("the admin dashboard opens and shows what waits", async () => {
   assert.equal(result.latestPendingWithdrawals[0].id, "w1");
   assert.ok(JSON.stringify(result).length < 100000);
 });
+
+test("two people say yes to each other, and keep each other's yes", async () => {
+  for (const uid of ["A1", "B1"]) {
+    await db.collection("users").doc(uid).set({displayName: uid, credits: 100});
+  }
+  const chatRef = db.collection("chat_sessions").doc("A1_B1");
+  const chat = async () => (await chatRef.get()).data();
+  const ask = (from, to) => calls.speakerRequestChatAccess_v1.run(
+    {listenerId: to}, asUser(from));
+  const answer = (from, to, action) => calls.listenerRespondToChatRequest_v1.run(
+    {speakerId: to, action}, asUser(from));
+  const mayCall = async (speakerId, listenerId) =>
+    calls._directionalCallApprovalError({
+      chatExists: true, reverseExists: false, chat: await chat(),
+      speakerId, listenerId,
+    }) === null;
+
+  await calls.ensureChatSession_v1.run(
+    {speakerId: "A1", listenerId: "B1"}, asUser("A1"));
+  await ask("A1", "B1");
+  assert.equal(await mayCall("A1", "B1"), false);
+  await answer("B1", "A1", "allow_call");
+  assert.equal(await mayCall("A1", "B1"), true);
+  assert.equal(await mayCall("B1", "A1"), false);
+
+  // B asks back: no free pass, and A can still call meanwhile.
+  await ask("B1", "A1");
+  assert.equal((await chat()).pendingFor, "A1");
+  assert.equal(await mayCall("B1", "A1"), false);
+  assert.equal(await mayCall("A1", "B1"), true);
+
+  await answer("A1", "B1", "deny_call");
+  assert.equal(await mayCall("B1", "A1"), false);
+  assert.equal(await mayCall("A1", "B1"), true);
+  assert.equal((await chat()).actualListenerId, "B1");
+
+  await ask("B1", "A1");
+  await answer("A1", "B1", "allow_call");
+  assert.equal(await mayCall("B1", "A1"), true);
+  assert.equal(await mayCall("A1", "B1"), true);
+  assert.equal((await ask("A1", "B1")).callAllowed, true);
+  assert.equal(await mayCall("A1", "B1"), true);
+
+  // Each person's request is a line of its own in the chat, which also
+  // sends the other phone its alert.
+  const lines = (await chatRef.collection("messages").get()).docs
+    .map((d) => d.data()).filter((m) => m.systemAction.startsWith("request_"));
+  assert.deepEqual(lines.map((m) => m.senderId).sort(), ["A1", "B1"]);
+});
+
+test("a blocked person can't like, share or comment on the post", async () => {
+  await db.collection("users").doc("own5").set({blocked: ["bad5"]});
+  await db.collection("social_posts").doc("p5").set({
+    ownerId: "own5", caption: "hi", likeCount: 0, shareCount: 0, commentCount: 0,
+  });
+  const all = (uid) => [
+    () => social.likeSocialPost_v1.run({postId: "p5"}, asUser(uid)),
+    () => social.shareSocialPost_v1.run({postId: "p5"}, asUser(uid)),
+    () => social.addSocialPostComment_v1.run(
+      {postId: "p5", text: "x"}, asUser(uid)),
+  ];
+  for (const act of all("bad5")) {
+    await assert.rejects(act(), (e) => e.code === "permission-denied");
+  }
+  const post = async () => (await db.collection("social_posts").doc("p5").get()).data();
+  assert.equal((await post()).likeCount, 0);
+  const alerts = () => db.collection("users").doc("own5")
+    .collection("notifications").get();
+  assert.equal((await alerts()).size, 0);
+  for (const act of all("good5")) await act();
+  assert.equal((await post()).commentCount, 1);
+  assert.equal((await alerts()).size, 3);
+});
+
+test("a Google refund takes back what the listener still has", async () => {
+  const play = require("../src/play_billing");
+  const at = (ms) => admin.firestore.Timestamp.fromMillis(ms);
+  const t0 = Date.now() - 3600000;
+  await db.collection("users").doc("buyer").set({credits: 9, earningsCredits: 0});
+  await db.collection("users").doc("earner").set({credits: 60, earningsCredits: 54});
+  const call = async (id, ms, charge, payout) => {
+    await db.collection("calls").doc(id).set({
+      callerId: "buyer", calleeId: "earner", status: "ended", settled: true,
+      speakerCharge: charge, listenerPayout: payout,
+    });
+    await db.collection("wallet_transactions").doc(`${id}_c`).set({
+      userId: "buyer", type: "call_charge", amount: -charge, callId: id,
+      createdAt: at(ms),
+    });
+    await db.collection("wallet_transactions").doc(`${id}_e`).set({
+      userId: "earner", type: "call_earning", amount: payout, callId: id,
+      createdAt: at(ms),
+    });
+  };
+  await call("before", t0 - 1000, 40, 24);
+  await call("after1", t0 + 1000, 50, 30);
+  await call("after2", t0 + 2000, 40, 24);
+  const docId = play.playPurchaseDocId("token1");
+  await db.collection("play_purchases").doc(docId).set({
+    userId: "buyer", credits: 99, status: "credited", createdAt: at(t0),
+  });
+
+  assert.equal(
+    await play.reversePlayPurchase(db, {purchaseToken: "token1"}), "reversed");
+  const earner = async () => (await db.collection("users").doc("earner").get()).data();
+  assert.equal((await earner()).earningsCredits, 0);
+  assert.equal((await earner()).credits, 6);
+  const lines = await db.collection("wallet_transactions")
+    .where("type", "==", "earning_reversal").get();
+  assert.deepEqual(
+    lines.docs.map((d) => [d.get("callId"), d.get("amount"), d.get("balanceAfter")])
+      .sort(),
+    [["after1", -30, 6], ["after2", -24, 36]]);
+  const buyer = (await db.collection("users").doc("buyer").get()).data();
+  assert.deepEqual([buyer.credits, buyer.refundDebtCredits], [0, 90]);
+
+  // Google lists the same refund again every hour.
+  await play.reversePlayPurchase(db, {purchaseToken: "token1"});
+  assert.equal((await earner()).credits, 6);
+});

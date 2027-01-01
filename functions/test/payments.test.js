@@ -180,7 +180,7 @@ test("withdrawal payout snapshot validator requires a usable destination", () =>
     accountHolderName: "Friend User",
     ifsc: "HDFC0001234",
     maskedAccountNumber: "****9012",
-  }), true);
+  }), false, "only the last digits are kept: nobody could pay it");
   assert.equal(_hasUsablePayoutAccountSnapshot({
     payoutMethod: "manual_support",
   }), false);

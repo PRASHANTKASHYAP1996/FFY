@@ -90,6 +90,165 @@ function planPlayRefundReversal({user, purchaseCredits}) {
 }
 
 /**
+ * The caller spent refunded money on calls: works out what goes back from the
+ * listeners. The newest calls come first. `spent` is the refunded money that
+ * is no longer in the caller's wallet. `calls` are their charged calls since
+ * the purchase, newest first, each with what its listener still has of it
+ * (`unpaidEarning`); earnings already paid out stay with the listener.
+ */
+function planListenerReversals({spent, calls = []}) {
+  let left = Math.max(0, intOr(spent, 0));
+  const out = [];
+  for (const call of calls) {
+    if (left <= 0) break;
+    const charge = Math.max(0, intOr(call.charge, 0));
+    const open = Math.max(0, charge - intOr(call.reversedCharge, 0));
+    const part = Math.min(left, open);
+    if (part <= 0) continue;
+    left -= part;
+    const share = Math.floor(
+      (part * Math.max(0, intOr(call.payout, 0))) / charge);
+    out.push({
+      callId: call.callId,
+      listenerId: call.listenerId,
+      chargeReversed: part,
+      take: Math.min(share, Math.max(0, intOr(call.unpaidEarning, 0))),
+    });
+  }
+  return out;
+}
+
+/**
+ * How much of one call's earning its listener still has. Payouts use up the
+ * oldest earnings first, so the balance is made of the newest ones.
+ * `transactions` are the listener's since that earning.
+ */
+function unpaidEarningOfCall({user, callId, transactions = []}) {
+  const millis = (tx) =>
+    tx.createdAt && typeof tx.createdAt.toMillis === "function" ?
+      tx.createdAt.toMillis() : 0;
+  const earnings = transactions.filter((tx) => tx.type === "call_earning");
+  const own = earnings.find((tx) => tx.callId === callId);
+  if (!own) return 0;
+  const newer = new Set(earnings
+    .filter((tx) => tx !== own && millis(tx) > millis(own))
+    .map((tx) => tx.callId));
+  let ownAmount = 0;
+  let newerAmount = 0;
+  for (const tx of transactions) {
+    if (tx.type !== "call_earning" && tx.type !== "earning_reversal") continue;
+    if (tx.callId === callId) ownAmount += intOr(tx.amount, 0);
+    else if (newer.has(tx.callId)) newerAmount += intOr(tx.amount, 0);
+  }
+  const pending = Math.max(0, intOr(user.pendingWithdrawalCredits, 0));
+  const reserved = Math.max(0, intOr(user.reservedCredits, 0));
+  const inBalance = Math.min(
+    intOr(user.earningsCredits, 0) - pending - newerAmount,
+    intOr(user.credits, 0) - pending - reserved
+  );
+  return Math.max(0, Math.min(ownAmount, inBalance));
+}
+
+/** Reads the calls a refunded top-up was spent on. Writes nothing. */
+async function readCallsSpentSinceTx({tx, db, callerId, since}) {
+  const walletSince = (userId, from) => tx.get(
+    db.collection("wallet_transactions")
+      .where("userId", "==", userId)
+      .where("createdAt", ">=", from)
+      // Newest first is the only order the live database has an index for.
+      .orderBy("createdAt", "desc"));
+  if (!since) return {calls: [], listeners: new Map()};
+
+  const chargeSnap = await walletSince(callerId, since);
+  const callIds = chargeSnap.docs
+    .map((d) => d.data())
+    .filter((t) => t.type === "call_charge" && intOr(t.amount, 0) < 0)
+    .map((t) => strOr(t.callId).trim())
+    .filter(Boolean);
+  if (!callIds.length) return {calls: [], listeners: new Map()};
+
+  const callSnaps = await tx.getAll(
+    ...callIds.map((id) => db.collection("calls").doc(id)));
+  const calls = callSnaps.filter((s) => s.exists).map((s) => {
+    const c = s.data() || {};
+    return {
+      callId: s.id,
+      listenerId: strOr(c.calleeId).trim(),
+      charge: intOr(c.speakerCharge, 0),
+      payout: intOr(c.listenerPayout, 0),
+      reversedCharge: intOr(c.refundReversedCharge, 0),
+      unpaidEarning: 0,
+    };
+  });
+
+  const listeners = new Map();
+  for (const listenerId of new Set(calls.map((c) => c.listenerId))) {
+    if (!listenerId || listenerId === callerId) continue;
+    const ref = db.collection("users").doc(listenerId);
+    const [userSnap, txSnap] = await Promise.all([
+      tx.get(ref), walletSince(listenerId, since),
+    ]);
+    if (!userSnap.exists) continue;
+    const user = userSnap.data() || {};
+    const transactions = txSnap.docs.map((d) => d.data() || {});
+    listeners.set(listenerId, {ref, user});
+    for (const call of calls) {
+      if (call.listenerId !== listenerId) continue;
+      call.unpaidEarning = unpaidEarningOfCall({
+        user, callId: call.callId, transactions,
+      });
+    }
+  }
+  return {calls, listeners};
+}
+
+/** Takes the listeners' share back. Every read must be done by then. */
+function writeListenerReversals({tx, db, docId, plans, listeners}) {
+  let taken = 0;
+  const left = new Map();
+  for (const plan of plans) {
+    tx.update(db.collection("calls").doc(plan.callId), {
+      refundReversedCharge:
+        admin.firestore.FieldValue.increment(plan.chargeReversed),
+      refundReversedPayout: admin.firestore.FieldValue.increment(plan.take),
+    });
+    const listener = listeners.get(plan.listenerId);
+    if (!listener || plan.take <= 0) continue;
+    const now = left.get(plan.listenerId) || {
+      credits: intOr(listener.user.credits, 0),
+      earnings: intOr(listener.user.earningsCredits, 0),
+    };
+    now.credits -= plan.take;
+    now.earnings -= plan.take;
+    left.set(plan.listenerId, now);
+    taken += plan.take;
+    const txId = `play_${docId}_reversal_${plan.callId}`;
+    tx.set(walletTxRef(db, txId), createWalletTxDoc({
+      userId: plan.listenerId,
+      type: "earning_reversal",
+      amount: -plan.take,
+      balanceAfter: now.credits,
+      callId: plan.callId,
+      status: "completed",
+      method: "system",
+      notes: "Google refunded the caller's payment for this call",
+      source: "gateway",
+      currency: "INR",
+      direction: "debit",
+      idempotencyKey: txId,
+      metadata: {callId: plan.callId},
+    }));
+  }
+  for (const [listenerId, now] of left) {
+    tx.update(listeners.get(listenerId).ref, {
+      credits: now.credits,
+      earningsCredits: now.earnings,
+    });
+  }
+  return taken;
+}
+
+/**
  * Checks a Google Play products.get record. Returns {ok, reason, test}.
  * purchaseState: 0 purchased, 1 cancelled, 2 pending.
  * purchaseType: missing for real money, 0 for license-tester purchases.
@@ -387,6 +546,18 @@ async function reversePlayPurchase(db, voided) {
       user,
       purchaseCredits: purchase.credits,
     });
+    const spentOn = plan.debt > 0 ?
+      await readCallsSpentSinceTx({
+        tx, db, callerId: uid, since: purchase.createdAt,
+      }) :
+      {calls: [], listeners: new Map()};
+    const earningsTakenBack = writeListenerReversals({
+      tx,
+      db,
+      docId,
+      plans: planListenerReversals({spent: plan.debt, calls: spentOn.calls}),
+      listeners: spentOn.listeners,
+    });
     tx.update(userRef, {
       credits: plan.newCredits,
       earningsCredits: plan.newEarningsCredits,
@@ -397,6 +568,7 @@ async function reversePlayPurchase(db, voided) {
       status: "reversed",
       reversedCredits: plan.deduct,
       refundDebtAdded: plan.debt,
+      listenerEarningsTakenBack: earningsTakenBack,
       reversedAt: admin.firestore.FieldValue.serverTimestamp(),
       ...voidedInfo,
     }, {merge: true});
@@ -489,9 +661,11 @@ module.exports = {
   playPurchaseDocId,
   validatePlayPurchaseRecord,
   applyRefundDebtToTopup,
+  planListenerReversals,
   planPlayRefundReversal,
   playAckStateForError,
   reversePlayPurchase,
+  unpaidEarningOfCall,
   verifyPlayPurchase_v1,
   reconcilePlayPurchases_v1,
 };

@@ -72,6 +72,8 @@ class WalletTransactionsRepository {
         return 'Call charge';
       case FirestorePaths.txTypeCallEarning:
         return 'Call earning';
+      case FirestorePaths.txTypeEarningReversal:
+        return 'Earnings taken back';
       case FirestorePaths.txTypeWithdrawal:
         return 'Withdrawal';
       case 'withdrawal_debit':

@@ -386,6 +386,19 @@ async function assertPostExists(tx, postRef) {
   return postSnap;
 }
 
+// Someone the owner blocked can't like, share or comment on their posts.
+async function assertNotBlockedByOwner(tx, post, uid) {
+  const ownerId = strOr(post && post.ownerId).trim();
+  if (!ownerId || ownerId === uid) return;
+  const ownerSnap = await tx.get(
+    admin.firestore().collection("users").doc(ownerId));
+  const blocked = (ownerSnap.exists && ownerSnap.data().blocked) || [];
+  if (Array.isArray(blocked) && blocked.includes(uid)) {
+    throw new functions.https.HttpsError(
+      "permission-denied", "post_interaction_blocked");
+  }
+}
+
 const createSocialPost_v1 = functions.region(REGION).https.onCall(
   async (data, context) => {
     assertCallableAppCheck(context, "createSocialPost_v1");
@@ -435,6 +448,7 @@ const likeSocialPost_v1 = functions.region(REGION).https.onCall(
     await admin.firestore().runTransaction(async (tx) => {
       const postSnap = await assertPostExists(tx, postRef);
       const post = postSnap.data() || {};
+      await assertNotBlockedByOwner(tx, post, uid);
       const likeSnap = await tx.get(likeRef);
       if (likeSnap.exists) return;
       tx.set(likeRef, {
@@ -612,6 +626,7 @@ const shareSocialPost_v1 = functions.region(REGION).https.onCall(
     await admin.firestore().runTransaction(async (tx) => {
       const postSnap = await assertPostExists(tx, postRef);
       const post = postSnap.data() || {};
+      await assertNotBlockedByOwner(tx, post, uid);
       tx.set(shareRef, {
         shareId: shareRef.id,
         uid,
@@ -657,6 +672,7 @@ const addSocialPostComment_v1 = functions.region(REGION).https.onCall(
     await admin.firestore().runTransaction(async (tx) => {
       const postSnap = await assertPostExists(tx, postRef);
       const post = postSnap.data() || {};
+      await assertNotBlockedByOwner(tx, post, uid);
       tx.set(commentRef, {
         commentId: commentRef.id,
         uid,

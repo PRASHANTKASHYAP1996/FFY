@@ -1,4 +1,5 @@
 import '../core/constants/firestore_paths.dart';
+import 'call_approvals.dart';
 import 'models/app_user_model.dart';
 
 /// The session-inspection primitives the resolver needs. In production these
@@ -87,6 +88,7 @@ class CallReadyResolver {
       listenerId: listenerId,
     );
     if (strictAllowed) return true;
+    if (sessionApprovesCaller(session, myUid) != null) return false;
 
     final status = (session[FirestorePaths.fieldChatStatus] ?? '').toString();
     if (status != FirestorePaths.chatStatusAccepted) return false;

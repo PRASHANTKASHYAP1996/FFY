@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -82,6 +83,33 @@ class MainActivity : FlutterActivity() {
         deliverPendingActions(this)
     }
 
+    // The app was swiped away during a call. Flutter is gone, so Android ends
+    // the call. The services stop last: they keep the app alive until the
+    // server knows.
+    private fun leaveRunningCall(call: RunningCall) {
+        runningCall = null
+        micServiceOnlyRinging = false
+        ringingCallToCancel = ""
+        val app = applicationContext
+        call.end(app) {
+            OngoingCallService.stop(app, call.callId)
+            stopMicService(app)
+            // The voice connection holds the microphone until the process
+            // ends; nothing else can reach it without Flutter.
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (current?.get() == null) Process.killProcess(Process.myPid())
+            }, CLOSE_AFTER_CALL_MS)
+        }
+    }
+
+    private fun rememberRunningCall(args: Map<String, Any?>, callId: String) {
+        runningCall = RunningCall(
+            callId,
+            args["uid"]?.toString()?.trim().orEmpty(),
+            (args["talkSeconds"] as? Number)?.toInt() ?: 0
+        )
+    }
+
     // The app was swiped away before a call had started. Nothing is left that
     // could cancel it or stop the microphone service later. The service stops
     // last: without it Android may close the app before the cancel is sent.
@@ -124,7 +152,7 @@ class MainActivity : FlutterActivity() {
         pendingUnlock?.success(false)
         pendingUnlock = null
         if (current?.get() === this) current = null
-        if (isFinishing) leaveRingingCall()
+        if (isFinishing) runningCall?.let(::leaveRunningCall) ?: leaveRingingCall()
         super.onDestroy()
     }
 
@@ -309,6 +337,7 @@ class MainActivity : FlutterActivity() {
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
                 val displayName = args["displayName"]?.toString()?.trim().orEmpty()
                 if (callId.isNotEmpty()) {
+                    rememberRunningCall(args, callId)
                     result.success(OngoingCallService.start(this, callId, displayName))
                 } else {
                     result.success(false)
@@ -317,11 +346,13 @@ class MainActivity : FlutterActivity() {
             "refreshOngoingCall" -> {
                 val args = mapFrom(call.arguments)
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
+                if (callId.isNotEmpty()) rememberRunningCall(args, callId)
                 result.success(NativeCallNotificationHelper.refreshOngoingCallActive(this, callId))
             }
             "stopOngoingCallNotification" -> {
                 val args = mapFrom(call.arguments)
                 val callId = args[EXTRA_CALL_ID]?.toString()?.trim().orEmpty()
+                if (callId.isEmpty() || runningCall?.callId == callId) runningCall = null
                 result.success(OngoingCallService.stop(this, callId))
             }
             "cancelIncomingCallNotification" -> {
@@ -428,6 +459,8 @@ class MainActivity : FlutterActivity() {
         private var activityStartedInProcess = false
         private var micServiceOnlyRinging = false
         private var ringingCallToCancel = ""
+        private var runningCall: RunningCall? = null
+        private const val CLOSE_AFTER_CALL_MS = 1500L
         private var current: WeakReference<MainActivity>? = null
 
         fun hasStartedInProcess(): Boolean = activityStartedInProcess

@@ -16,7 +16,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Tells the server a call was declined, straight from Android. The caller's
  * phone stops ringing even when Friendify itself never opens. The same for a
- * call this phone started, when Friendify was closed while it rang.
+ * call this phone started, when Friendify was closed while it rang, and for a
+ * running call when Friendify is swiped away.
  */
 object NativeCallReject {
     private const val TAG = "NativeCallReject"
@@ -53,6 +54,16 @@ object NativeCallReject {
                 mapOf("callId" to callId, "reason" to "user_end", "endedSeconds" to 0),
                 "Only live calls can be ended"
             )
+        ),
+        onDone
+    )
+
+    fun endMine(context: Context, callId: String, seconds: Int, onDone: (Boolean) -> Unit) = run(
+        context,
+        Request(
+            "endCallAuthoritative_v1",
+            mapOf("callId" to callId, "reason" to "user_end", "endedSeconds" to seconds),
+            "Only live calls can be ended"
         ),
         onDone
     )

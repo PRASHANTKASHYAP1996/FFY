@@ -363,6 +363,7 @@ class AdminWithdrawalItem {
   final String note;
   final String adminNote;
   final String statusReason;
+  final String upiId;
   final String paymentReference;
   final bool settledInLedger;
   final String settlementLedgerTxId;
@@ -376,6 +377,7 @@ class AdminWithdrawalItem {
     required this.note,
     required this.adminNote,
     required this.statusReason,
+    required this.upiId,
     required this.paymentReference,
     required this.settledInLedger,
     required this.settlementLedgerTxId,

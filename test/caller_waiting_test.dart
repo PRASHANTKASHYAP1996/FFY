@@ -143,12 +143,14 @@ void main() {
     }
   }
 
+  late GlobalKey<NavigatorState> navKey;
+
   Future<void> open(WidgetTester t) async {
     makeServices();
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.8;
     addTearDown(t.view.reset);
-    final nav = GlobalKey<NavigatorState>();
+    final nav = navKey = GlobalKey<NavigatorState>();
     await t.pumpWidget(
       MaterialApp(navigatorKey: nav, home: const Text('Home')),
     );
@@ -207,6 +209,53 @@ void main() {
     await t.tap(find.text('Back'));
     await settle(t);
     expect(find.text('Home'), findsOneWidget);
+  });
+
+  // A tapped message banner opens the chat on top of the calling page.
+  Future<void> coverWithChat(WidgetTester t) async {
+    unawaited(navKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('Chat page')),
+    ));
+    await settle(t);
+  }
+
+  testWidgets('not answered under another page: only the calling page goes',
+      (t) async {
+    await open(t);
+    await coverWithChat(t);
+    ref.change({'status': 'rejected', 'rejectedReason': 'callee_reject'});
+    await settle(t);
+    await t.tap(find.text('Back'));
+    await settle(t);
+    expect(find.text('Chat page'), findsOneWidget);
+    expect(
+      find.byType(CallerWaitingScreen, skipOffstage: false),
+      findsNothing,
+    );
+    navKey.currentState!.pop();
+    await settle(t);
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('answered under another page: the call takes the calling page',
+      (t) async {
+    await open(t);
+    await coverWithChat(t);
+    ref.change({'status': 'accepted'});
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 60));
+      if (find.byType(VoiceCallScreen).evaluate().isNotEmpty) break;
+    }
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(VoiceCallScreen), findsOneWidget);
+    expect(
+      find.byType(CallerWaitingScreen, skipOffstage: false),
+      findsNothing,
+    );
+    expect(find.text('Chat page', skipOffstage: false), findsOneWidget);
+    await CallMicService.instance.stopRinging('c1');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
   });
 
   testWidgets('a call page without a call closes by itself', (t) async {

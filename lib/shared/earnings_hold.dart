@@ -38,6 +38,7 @@ int heldEarnings({
   final cutoff =
       (now ?? DateTime.now()).subtract(const Duration(days: earningsHoldDays));
   var held = 0;
+  final heldCalls = <Object?>{};
   for (final tx in transactions) {
     if (tx[FirestorePaths.fieldTransactionType] !=
         FirestorePaths.txTypeCallEarning) {
@@ -47,7 +48,20 @@ int heldEarnings({
     if (at == null || !at.isAfter(cutoff)) continue;
     final amount = tx[FirestorePaths.fieldTransactionAmount];
     if (amount is num && amount > 0) held += amount.toInt();
+    final callId = tx[FirestorePaths.fieldTransactionCallId];
+    if (callId is String && callId.isNotEmpty) heldCalls.add(callId);
   }
+  // Earnings taken back after a refund aren't waiting any more.
+  for (final tx in transactions) {
+    if (tx[FirestorePaths.fieldTransactionType] !=
+            FirestorePaths.txTypeEarningReversal ||
+        !heldCalls.contains(tx[FirestorePaths.fieldTransactionCallId])) {
+      continue;
+    }
+    final amount = tx[FirestorePaths.fieldTransactionAmount];
+    if (amount is num && amount < 0) held += amount.toInt();
+  }
+  if (held < 0) held = 0;
   final safeEarnings = earningsCredits < 0 ? 0 : earningsCredits;
   return held > safeEarnings ? safeEarnings : held;
 }

@@ -15,6 +15,7 @@ import '../repositories/social_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
+import '../shared/call_approvals.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/chat_navigation_guards.dart';
 import '../shared/models/app_user_model.dart';
@@ -221,6 +222,7 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
       listenerId: user.uid,
     );
     if (strictAllowed) return true;
+    if (sessionApprovesCaller(session, me.uid) != null) return false;
 
     final status = (session[FirestorePaths.fieldChatStatus] ?? '').toString();
     if (status != FirestorePaths.chatStatusAccepted) return false;
@@ -243,21 +245,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     );
   }
 
-  bool _sessionLooksCanonical({
-    required AppUserModel me,
-    required AppUserModel user,
-    required Map<String, dynamic> session,
-  }) {
-    if (!_sessionIdentityLooksComplete(me: me, user: user, session: session)) {
-      return false;
-    }
-    return _callRepository.sessionDirectionLooksComplete(
-      session: session,
-      speakerId: me.uid,
-      listenerId: user.uid,
-    );
-  }
-
   bool _canRequestAccess({
     required AppUserModel me,
     required AppUserModel user,
@@ -267,9 +254,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     if (_hasBlockingCallState) return false;
     if (me.uid == user.uid) return false;
     if (me.blocked.contains(user.uid)) return false;
-    if (!_sessionLooksCanonical(me: me, user: user, session: session)) {
-      return false;
-    }
     if (_sessionBlocked(session)) {
       return false;
     }
@@ -285,9 +269,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
     if (_hasBlockingCallState) return false;
     if (me.uid == user.uid) return false;
     if (me.blocked.contains(user.uid)) return false;
-    if (!_sessionLooksCanonical(me: me, user: user, session: session)) {
-      return false;
-    }
     if (_sessionBlocked(session)) {
       return false;
     }
@@ -645,46 +626,6 @@ class _ListenerProfileScreenState extends State<ListenerProfileScreen> {
 
     final safeListenerId = listenerId.trim();
     if (safeListenerId.isEmpty) return;
-
-    if (!_sessionLooksCanonical(
-      me: me,
-      user: AppUserModel(
-        uid: safeListenerId,
-        email: '',
-        displayName: '',
-        photoURL: '',
-        bio: '',
-        topics: const [],
-        languages: const [],
-        gender: '',
-        city: '',
-        state: '',
-        country: '',
-        isListener: true,
-        isAvailable: true,
-        followersCount: 0,
-        level: 1,
-        listenerRate: visibleRate,
-        credits: 0,
-        reservedCredits: 0,
-        earningsCredits: 0,
-        platformRevenueCredits: 0,
-        following: const [],
-        blocked: const [],
-        fcmTokens: const [],
-        favoriteListeners: const [],
-        activeCallId: '',
-        ratingAvg: 0,
-        ratingCount: 0,
-        ratingSum: 0,
-        createdAt: null,
-        lastSeen: null,
-      ),
-      session: session,
-    )) {
-      _showSnack('Send a message first to start this chat.');
-      return;
-    }
 
     if (!_sessionExists(session)) {
       _showSnack('Send a message first to start this chat.');

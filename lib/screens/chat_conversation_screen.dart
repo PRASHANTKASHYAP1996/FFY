@@ -17,6 +17,7 @@ import '../services/call_manager.dart';
 import '../services/call_session_manager.dart';
 import '../services/firestore_service.dart';
 import '../services/permissions_service.dart';
+import '../shared/call_approvals.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/chat_navigation_guards.dart';
 import '../shared/listener_availability.dart';
@@ -2171,7 +2172,9 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       return;
     }
 
-    if (_sessionAcceptedForUi(session)) {
+    // Being called by the other person is allowed already; this asks for the
+    // other way round.
+    if (_sessionAcceptedForUi(session) && !_amListenerForSession(session)) {
       _showSnack('Call is already approved. You can call now.');
       return;
     }
@@ -2851,6 +2854,11 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       otherBlockedUserIds: otherUser?.blocked ?? const <String>[],
     );
 
+    session = sessionAsSeenBy(
+      session,
+      myUid: _myUid,
+      otherUid: _otherParticipantIdForSession(session),
+    );
     final speakerId = _actualSpeakerIdForSession(session);
     final listenerId = _actualListenerIdForSession(session);
     final localApprovalApplies = _localCallApprovalAtMs > 0 &&
@@ -3321,7 +3329,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
         uiState == _CallRequestUiState.acceptedListenerPaused;
     final pendingForMe = uiState == _CallRequestUiState.pendingForMe;
     final pendingByMe = uiState == _CallRequestUiState.pendingByMe;
-    final canRequest = uiState == _CallRequestUiState.none;
+    final canRequest = uiState == _CallRequestUiState.none || acceptedListener;
     final showStartButton = acceptedSpeaker;
     final showActionButton = canRequest || pendingForMe || showStartButton;
     final requiredUsableCredit = _minimumRequiredUsableCredit(otherUser);
@@ -3336,7 +3344,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _CallRequestUiState.pendingForMe =>
         _acceptingCallRequest ? 'Accepting...' : 'Accept call request',
       _CallRequestUiState.acceptedSpeaker => 'You are the speaker',
-      _CallRequestUiState.acceptedListener => 'You are the listener',
+      _CallRequestUiState.acceptedListener => 'Ask to call',
       _CallRequestUiState.acceptedSpeakerPaused => 'Chat-only mode is on',
       _CallRequestUiState.acceptedListenerPaused => 'Chat-only mode is on',
       _CallRequestUiState.syncingAccepted => 'Syncing call access...',
@@ -3357,7 +3365,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
       _CallRequestUiState.acceptedSpeaker =>
         'Share your thoughts when you feel ready.',
       _CallRequestUiState.acceptedListener =>
-        'Wait for the speaker to start the call. You can keep chatting meanwhile.',
+        '$otherName can already call you. Ask once to call them too.',
       _CallRequestUiState.acceptedSpeakerPaused => currentUserOnlyChat
           ? 'Calls are paused while Only Chat Mode is ON.'
           : '$otherName is in Only Chat Mode. You can keep chatting.',
@@ -3480,9 +3488,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
                   size: 20,
                   acceptedSpeaker
                       ? Icons.call_rounded
-                      : acceptedListener ||
-                              acceptedSpeakerPaused ||
-                              acceptedListenerPaused
+                      : acceptedSpeakerPaused || acceptedListenerPaused
                           ? Icons.check_rounded
                           : pendingForMe
                               ? Icons.phone_in_talk_rounded

@@ -301,7 +301,9 @@ class _DiscoverPageState extends State<_DiscoverPage> {
       List<AppUserModel> base, AppUserModel? me) {
     final myUid = me?.uid ?? '';
     final following = me?.following.toSet() ?? const <String>{};
-    final people = base.where((u) => u.uid != myUid);
+    final blocked = me?.blocked.toSet() ?? const <String>{};
+    final people =
+        base.where((u) => u.uid != myUid && !blocked.contains(u.uid));
     switch (_exFilter) {
       case _ExploreFilter.forYou:
         final list = people.toList();
@@ -1787,6 +1789,7 @@ class _CallPageState extends State<_CallPage> {
         .where((u) =>
             u.uid != me?.uid &&
             following.contains(u.uid) &&
+            !me!.blocked.contains(u.uid) &&
             u.canTakeCallsNow)
         .toList(growable: false);
     return Column(
@@ -2264,7 +2267,9 @@ class _FeedPageState extends State<_FeedPage> {
                     final all = snap.data ?? const <SocialPostModel>[];
                     // Only posts from people I follow (my own show under You).
                     final visible = all
-                        .where((p) => following.contains(p.ownerId))
+                        .where((p) =>
+                            following.contains(p.ownerId) &&
+                            !me!.blocked.contains(p.ownerId))
                         .toList(growable: false);
                     final stories =
                         me == null ? const SizedBox.shrink() : _topSection(me);

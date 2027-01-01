@@ -922,6 +922,27 @@ function callDirectionState({ chat = {}, speakerId, listenerId }) {
   };
 }
 
+// Who may call whom in a chat: the ids of the people the other one said yes
+// to. Each direction needs its own yes. Chats from before this list kept one
+// yes only, and there it follows from the other fields.
+function approvedCallerIds(chat = {}) {
+  const participants = normalizeParticipantIds(chat.participantIds);
+  if (Array.isArray(chat.approvedCallerIds)) {
+    return participants.filter((uid) => chat.approvedCallerIds.includes(uid));
+  }
+  if (participants.length !== 2) return [];
+
+  const allowed = boolOr(chat.callAllowed, false);
+  const accepted = strOr(chat.status).trim() === "accepted";
+  const waiting = boolOr(chat.callRequestOpen, false) && !allowed;
+  const listenerId = strOr(chat.actualListenerId).trim();
+  if (waiting || (!allowed && !accepted) ||
+      !participants.includes(listenerId)) {
+    return [];
+  }
+  return participants.filter((uid) => uid !== listenerId);
+}
+
 function directionalCallApprovalError({
   chatExists,
   reverseExists,
@@ -957,6 +978,20 @@ function directionalCallApprovalError({
 
   const direction = callDirectionState({ chat, speakerId, listenerId });
 
+  if (Array.isArray(chat.approvedCallerIds)) {
+    const safeSpeakerId = strOr(speakerId).trim();
+    if (approvedCallerIds(chat).includes(safeSpeakerId)) return null;
+    const asked =
+      direction.callRequestOpen && direction.requesterId === safeSpeakerId;
+    return {
+      code: "failed-precondition",
+      reason: "call_access_not_accepted",
+      message: asked
+        ? "REQUEST_NOT_APPROVED"
+        : "CALL_NOT_ALLOWED_FOR_DIRECTION",
+    };
+  }
+
   if (!direction.actualListenerId) {
     return {
       code: "failed-precondition",
@@ -981,7 +1016,9 @@ function directionalCallApprovalError({
     };
   }
 
-  if (direction.status === "accepted") {
+  // A request that still waits for its answer is not a yes.
+  if (direction.status === "accepted" &&
+      (direction.callAllowed || !direction.callRequestOpen)) {
     return null;
   }
 
@@ -1063,6 +1100,8 @@ function buildSpeakerRequestAccessPatch({ pair, chat = {}, nowMs }) {
     update: {
       ...buildChatSessionContractFields({ pair, chat }),
       actualListenerId: pair.actualListenerId,
+      // The other person may already call: asking back doesn't change that.
+      approvedCallerIds: approvedCallerIds(chat),
       status: nextStatus,
       callAllowed: false,
       callRequestedBy: pair.requesterId,
@@ -1145,6 +1184,14 @@ function buildListenerResponsePatch({
     update.callAllowedAtMs = 0;
   }
 
+  const stillApproved = approvedCallerIds(chat)
+    .filter((uid) => uid !== speakerId);
+  const nextApproved = action === "block_pair"
+    ? []
+    : action === "allow_call"
+      ? [...stillApproved, speakerId].sort()
+      : stillApproved;
+
   const nextPendingFor = nextCallRequestOpen
     ? (nextCallRequestedBy === speakerId
         ? listenerId
@@ -1162,7 +1209,12 @@ function buildListenerResponsePatch({
   update.status = nextStatus;
   update.callAllowed = nextCallAllowed;
   update.callRequestOpen = nextCallRequestOpen;
-  update.actualListenerId = listenerId;
+  update.approvedCallerIds = nextApproved;
+  // After a no, the chat points at the person who can still be called.
+  update.actualListenerId =
+    nextApproved.length === 1 && nextApproved[0] === listenerId
+      ? speakerId
+      : listenerId;
   update.pendingFor = nextPendingFor;
   update.callRequestedBy = nextCallRequestedBy;
   update.requesterId = nextCallRequestedBy;
@@ -1208,6 +1260,49 @@ function buildListenerResponsePatch({
   };
 }
 
+// A started call uses up the caller's own request. One the other person sent
+// meanwhile stays open.
+function buildChatPatchAfterCallStart({ chat = {}, callerId, calleeId, nowMs }) {
+  const patch = {
+    status: "accepted",
+    approvedCallerIds: [
+      ...approvedCallerIds(chat).filter((uid) => uid !== callerId),
+      callerId,
+    ].sort(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAtMs: nowMs,
+  };
+  if (boolOr(chat.callRequestOpen, false) &&
+      strOr(chat.requesterId).trim() === calleeId) {
+    return patch;
+  }
+  return {
+    ...patch,
+    callAllowed: false,
+    callRequestOpen: false,
+    callRequestedBy: "",
+    requesterId: "",
+    responderId: "",
+    pendingFor: "",
+    actionOwner: "",
+    callAllowedAt: null,
+    callAllowedAtMs: 0,
+    callRequestAt: null,
+    callRequestAtMs: 0,
+  };
+}
+
+// The chat line for a request or an answer is written once per person. The
+// first one in a chat has the plain id, from when there was one direction.
+async function chatSystemMessageSlotTx({ tx, messages, baseId, senderId }) {
+  const firstRef = messages.doc(baseId);
+  const ownRef = messages.doc(`${baseId}_${senderId}`);
+  const [first, own] = await Promise.all([tx.get(firstRef), tx.get(ownRef)]);
+  if (!first.exists) return { ref: firstRef, written: false };
+  const firstIsOwn = strOr((first.data() || {}).senderId).trim() === senderId;
+  return { ref: ownRef, written: firstIsOwn || own.exists };
+}
+
 function rejectIncomingAuthorizationError({ actorUid, calleeId }) {
   const safeActorUid = strOr(actorUid).trim();
   const safeCalleeId = strOr(calleeId).trim();
@@ -1224,6 +1319,8 @@ exports._directionalCallApprovalError = directionalCallApprovalError;
 exports._rejectIncomingAuthorizationError = rejectIncomingAuthorizationError;
 exports._buildSpeakerRequestAccessPatch = buildSpeakerRequestAccessPatch;
 exports._buildListenerResponsePatch = buildListenerResponsePatch;
+exports._approvedCallerIds = approvedCallerIds;
+exports._buildChatPatchAfterCallStart = buildChatPatchAfterCallStart;
 exports._buildChatSessionContractFields = buildChatSessionContractFields;
 exports._resolveActualListenerId = resolveActualListenerId;
 exports._chatIdentityCompleteForDirection = chatIdentityCompleteForDirection;
@@ -2110,12 +2207,15 @@ exports.speakerRequestChatAccess_v1 = functions
         speakerId,
         listenerId,
       }).canonicalDocId;
-      const messageRef = db
-        .collection("chat_sessions")
-        .doc(canonicalChatId)
-        .collection("messages")
-        .doc(`call_request_sent_${canonicalChatId}`);
-      const existingSystemMessageSnap = await tx.get(messageRef);
+      const messageSlot = await chatSystemMessageSlotTx({
+        tx,
+        messages: db
+          .collection("chat_sessions")
+          .doc(canonicalChatId)
+          .collection("messages"),
+        baseId: `call_request_sent_${canonicalChatId}`,
+        senderId: speakerId,
+      });
 
       const normalized = await ensureCanonicalChatSessionForPairTx({
         tx,
@@ -2139,6 +2239,27 @@ exports.speakerRequestChatAccess_v1 = functions
         );
       }
 
+      // Asking again must not take away a yes that is there already.
+      if (approvedCallerIds(chat).includes(speakerId)) {
+        responsePayload = {
+          ok: true,
+          sessionId: chatRef.id,
+          status: strOr(chat.status, "accepted"),
+          callAllowed: true,
+          callRequestOpen: false,
+          callRequestedBy: speakerId,
+          actualListenerId: pairContext.actualListenerId,
+          requesterId: pairContext.requesterId,
+          responderId: pairContext.responderId,
+          pendingFor: "",
+          actionOwner: "",
+          speakerBlocked: false,
+          listenerBlocked: false,
+          action: "already_allowed",
+        };
+        return;
+      }
+
       const requestState = buildSpeakerRequestAccessPatch({
         pair: pairContext,
         chat,
@@ -2153,13 +2274,13 @@ exports.speakerRequestChatAccess_v1 = functions
         { merge: true }
       );
 
-      if (existingSystemMessageSnap.exists) {
+      if (messageSlot.written) {
         console.log("call_system_message.duplicate_suppressed", {
           action: requestState.requestAction,
         });
       } else {
         tx.set(
-          messageRef,
+          messageSlot.ref,
           buildChatSystemMessage({
             senderId: speakerId,
             receiverId: listenerId,
@@ -2324,12 +2445,15 @@ exports.listenerRespondToChatRequest_v1 = functions
         action === "allow_call"
           ? `call_access_allowed_${canonicalChatId}`
           : `call_access_${action}_${canonicalChatId}`;
-      const messageRef = db
-        .collection("chat_sessions")
-        .doc(canonicalChatId)
-        .collection("messages")
-        .doc(systemMessageId);
-      const existingSystemMessageSnap = await tx.get(messageRef);
+      const messageSlot = await chatSystemMessageSlotTx({
+        tx,
+        messages: db
+          .collection("chat_sessions")
+          .doc(canonicalChatId)
+          .collection("messages"),
+        baseId: systemMessageId,
+        senderId: listenerId,
+      });
 
       const normalized = await ensureCanonicalChatSessionForPairTx({
         tx,
@@ -2451,13 +2575,13 @@ exports.listenerRespondToChatRequest_v1 = functions
       const preview = messagePreviewFromAction(action);
 
       tx.set(chatRef, update, { merge: true });
-      if (existingSystemMessageSnap.exists) {
+      if (messageSlot.written) {
         console.log("call_system_message.duplicate_suppressed", {
           action,
         });
       } else {
         tx.set(
-          messageRef,
+          messageSlot.ref,
           buildChatSystemMessage({
             senderId: listenerId,
             receiverId: speakerId,
@@ -3934,22 +4058,12 @@ exports.startCall_v2 = functions
 
       tx.set(
         chatGate.chatRef,
-        {
-          status: "accepted",
-          callAllowed: false,
-          callRequestOpen: false,
-          callRequestedBy: "",
-          requesterId: "",
-          responderId: "",
-          pendingFor: "",
-          actionOwner: "",
-          callAllowedAt: null,
-          callAllowedAtMs: 0,
-          callRequestAt: null,
-          callRequestAtMs: 0,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedAtMs: nowMs,
-        },
+        buildChatPatchAfterCallStart({
+          chat: chatGate.chat,
+          callerId,
+          calleeId: listenerId,
+          nowMs,
+        }),
         { merge: true }
       );
       logCallTiming("startCall_v2", "transaction_writes_scheduled", writeScheduleStartMs, {

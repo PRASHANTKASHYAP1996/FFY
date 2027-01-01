@@ -317,6 +317,7 @@ class CallManager {
           'callId': callId,
           'displayName': displayName,
           'state': nextState,
+          ..._forEndingWhenClosed(),
         },
       );
       if (started != true) return;
@@ -340,6 +341,13 @@ class CallManager {
     }
   }
 
+  /// What Android needs to end this call by itself when the app is swiped
+  /// away: nothing of Flutter is left then.
+  Map<String, Object?> _forEndingWhenClosed() => <String, Object?>{
+        'uid': FirestoreService.safeUidOrNull() ?? '',
+        'talkSeconds': _callSession.talkSeconds,
+      };
+
   Future<void> _refreshNativeOngoing() async {
     final callId = _nativeOngoingCallId;
     if (callId.isEmpty || _callSession.callDocRef?.id.trim() != callId) {
@@ -349,7 +357,7 @@ class CallManager {
     try {
       await _nativeBridgeChannel.invokeMethod<bool>(
         'refreshOngoingCall',
-        <String, Object?>{'callId': callId},
+        <String, Object?>{'callId': callId, ..._forEndingWhenClosed()},
       );
     } catch (_) {
       // The next refresh tries again.

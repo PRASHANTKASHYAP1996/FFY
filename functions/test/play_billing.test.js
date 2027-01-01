@@ -150,3 +150,57 @@ test("voice token outlasts the longest prepaid call", () => {
   assert.equal(_agoraTokenLifetimeSeconds(5000), 86400);
   assert.equal(_agoraTokenLifetimeSeconds(undefined), 3600);
 });
+
+test("a refund takes the listeners' share of the newest calls only", () => {
+  const {planListenerReversals: plan} = require("../src/play_billing");
+  const calls = [
+    {callId: "new", listenerId: "L", charge: 50, payout: 30, unpaidEarning: 30},
+    {callId: "mid", listenerId: "L", charge: 50, payout: 30, unpaidEarning: 5},
+    {callId: "old", listenerId: "L", charge: 50, payout: 30, unpaidEarning: 30},
+  ];
+  assert.deepEqual(plan({spent: 75, calls}), [
+    {callId: "new", listenerId: "L", chargeReversed: 50, take: 30},
+    {callId: "mid", listenerId: "L", chargeReversed: 25, take: 5},
+  ]);
+  assert.deepEqual(plan({spent: 0, calls}), []);
+  // Taken back before, for another refund.
+  assert.deepEqual(
+    plan({spent: 50, calls: [{...calls[0], reversedCharge: 50}]}), []);
+});
+
+test("a paid out earning stays with the listener", () => {
+  const {unpaidEarningOfCall: unpaid} = require("../src/play_billing");
+  const at = (ms) => ({toMillis: () => ms});
+  const transactions = [
+    {type: "call_earning", callId: "c1", amount: 30, createdAt: at(1)},
+    {type: "call_earning", callId: "c2", amount: 20, createdAt: at(2)},
+  ];
+  const left = (user, callId) => unpaid({user, callId, transactions});
+  const all = {credits: 500, earningsCredits: 50};
+  assert.equal(left(all, "c1"), 30);
+  assert.equal(left(all, "c2"), 20);
+  // 30 was paid out: the oldest earning first.
+  const paid = {credits: 20, earningsCredits: 20};
+  assert.equal(left(paid, "c1"), 0);
+  assert.equal(left(paid, "c2"), 20);
+  // Asked for but not sent yet counts as on its way.
+  assert.equal(left({...all, pendingWithdrawalCredits: 25}, "c1"), 5);
+  // In use as the listener's own call money.
+  assert.equal(left({...all, credits: 60, reservedCredits: 55}, "c1"), 5);
+});
+
+test("earnings taken back are not waiting any more", () => {
+  const now = Date.now();
+  const tx = (type, callId, amount, days) => ({
+    type, callId, amount, createdAt: new Date(now - days * 86400000),
+  });
+  const hold = (transactions) =>
+    computeEarningsHold({earningsCredits: 100, nowMs: now, transactions});
+  assert.deepEqual(
+    hold([tx("call_earning", "c1", 60, 1), tx("earning_reversal", "c1", -60, 0)]),
+    {held: 0, withdrawable: 100});
+  // The call is older than the hold: nothing of it was waiting.
+  assert.deepEqual(
+    hold([tx("call_earning", "c2", 40, 1), tx("earning_reversal", "c1", -60, 0)]),
+    {held: 40, withdrawable: 60});
+});

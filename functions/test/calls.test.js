@@ -1608,3 +1608,34 @@ test("caller cancel sends a quick data-only push that clears the ring", () => {
   assert.match(cancelSource, /cancelledCalleeId = strOr\(call\.calleeId\)/);
   assert.match(cancelSource, /await sendCallCancelledPush\(cancelledCalleeId, callId\)/);
 });
+
+test("each direction needs its own yes, and keeps it", () => {
+  const {
+    _approvedCallerIds: approved,
+    _buildChatPatchAfterCallStart: afterStart,
+  } = require("../src/calls");
+  const base = {participantIds: ["A", "B"], actualListenerId: "B"};
+  // Chats from before the list.
+  assert.deepEqual(approved({...base, status: "accepted"}), ["A"]);
+  assert.deepEqual(approved({...base, callAllowed: true}), ["A"]);
+  assert.deepEqual(approved({...base, status: "pending"}), []);
+  assert.deepEqual(
+    approved({...base, status: "accepted", callRequestOpen: true}), []);
+  // With it, nothing else counts.
+  assert.deepEqual(
+    approved({...base, status: "accepted", approvedCallerIds: ["B", "x"]}),
+    ["B"]);
+
+  const waiting = {
+    ...base, status: "accepted", approvedCallerIds: ["A"],
+    callRequestOpen: true, requesterId: "B", pendingFor: "A",
+  };
+  const aCalls = afterStart({chat: waiting, callerId: "A", calleeId: "B", nowMs: 1});
+  assert.equal("callRequestOpen" in aCalls, false, "B's request stays open");
+  assert.deepEqual(aCalls.approvedCallerIds, ["A"]);
+  const old = afterStart({
+    chat: {...base, status: "accepted"}, callerId: "A", calleeId: "B", nowMs: 1,
+  });
+  assert.equal(old.callRequestOpen, false);
+  assert.deepEqual(old.approvedCallerIds, ["A"]);
+});

@@ -344,6 +344,7 @@ function buildWithdrawalDashboardRows(withdrawalsDocs = []) {
       amount,
       currency: strOr(data.currency || "INR"),
       payoutMode: strOr(data.payoutMode || ""),
+      upiId: strOr(data.payoutAccountSnapshot && data.payoutAccountSnapshot.upiId),
       paymentReference: strOr(data.paymentReference || ""),
       settledInLedger: data.settledInLedger === true,
       settlementLedgerTxId,

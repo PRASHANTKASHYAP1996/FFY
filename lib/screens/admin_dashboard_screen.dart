@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../repositories/admin_repository.dart';
 import '../services/app_log.dart';
@@ -1352,6 +1353,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+  Future<void> _copyUpiId(String upiId) async {
+    await Clipboard.setData(ClipboardData(text: upiId));
+    if (mounted) showAppToast(context, 'UPI ID copied.');
+  }
+
   Widget _withdrawalCard(AdminWithdrawalItem item) {
     final userId = item.userId.isEmpty ? 'Unknown' : AppLog.safeId(item.userId);
     final status = item.status.trim().toLowerCase();
@@ -1404,7 +1410,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    if (item.upiId.isNotEmpty)
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'UPI ID: ${item.upiId}',
+                              style: const TextStyle(
+                                color: Color(0xFF243440),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Copy UPI ID',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _copyUpiId(item.upiId),
+                            icon: const Icon(
+                              Icons.copy_rounded,
+                              size: 18,
+                              color: Color(0xFF17735F),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      const SizedBox(height: 4),
                     Text(
                       _dateLabel(item.requestedAt),
                       style: const TextStyle(

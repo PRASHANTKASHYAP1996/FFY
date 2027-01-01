@@ -265,6 +265,7 @@ class AdminRepository {
       note: _asString(data['note']),
       adminNote: _asString(data['adminNote']),
       statusReason: _asString(data['statusReason']),
+      upiId: _asString(data['upiId']),
       paymentReference: _asString(data['paymentReference']),
       settledInLedger: _asBool(data['settledInLedger']),
       settlementLedgerTxId: _asString(data['settlementLedgerTxId']),

@@ -61,6 +61,8 @@ String walletTransactionTitle(String type) {
       return 'Withdrawal request';
     case 'refund':
       return 'Refund';
+    case 'earning_reversal':
+      return 'Earnings taken back';
     case 'topup':
       return 'Top-up';
     case 'call_reserve_hold':

@@ -13,6 +13,7 @@ import '../services/app_log.dart';
 import '../services/firestore_service.dart';
 import '../services/pending_call_ends.dart';
 import '../services/permissions_service.dart';
+import '../shared/call_approvals.dart';
 import '../shared/chat_direction_resolver.dart';
 import '../shared/listener_availability.dart';
 import '../shared/models/call_model.dart';
@@ -189,6 +190,16 @@ class CallRepository {
       );
     }
 
+    // Before the money: nobody should pay for a call that isn't allowed yet.
+    if (!hasCallAccess) {
+      return const CallReadinessResult(
+        canStart: false,
+        label: 'Request approval',
+        message: 'Open chat and wait for this listener to approve calls.',
+        reason: 'call_access_not_accepted',
+      );
+    }
+
     final creditsNeeded = requiredCredits ?? listener.listenerRate;
     if (creditsNeeded > 0 && me.usableCredits < creditsNeeded) {
       return const CallReadinessResult(
@@ -196,15 +207,6 @@ class CallRepository {
         label: 'Add credits',
         message: 'Add credits before starting a call.',
         reason: 'insufficient_credits',
-      );
-    }
-
-    if (!hasCallAccess) {
-      return const CallReadinessResult(
-        canStart: false,
-        label: 'Request approval',
-        message: 'Open chat and wait for this listener to approve calls.',
-        reason: 'call_access_not_accepted',
       );
     }
 
@@ -1011,6 +1013,11 @@ class CallRepository {
       listenerId: safeListenerId,
     )) {
       return 'SESSION_CONTRACT_INCOMPLETE';
+    }
+
+    final approved = sessionApprovesCaller(session, safeSpeakerId);
+    if (approved != null) {
+      return approved ? '' : 'CALL_NOT_ALLOWED_FOR_DIRECTION';
     }
 
     final explicitActualListenerId = _asString(
@@ -2256,13 +2263,15 @@ class CallRepository {
       return CallPermissionRequestResult.alreadyPending;
     }
 
-    await _invokeChatActionCallable(
+    final answer = await _invokeChatActionCallable(
       name: 'speakerRequestChatAccess_v1',
       payload: <String, dynamic>{
         'listenerId': safeListenerId,
       },
     );
-    return CallPermissionRequestResult.sent;
+    return answer[FirestorePaths.fieldCallAllowed] == true
+        ? CallPermissionRequestResult.alreadyAllowed
+        : CallPermissionRequestResult.sent;
   }
 
   Future<void> markListenerAllowedChatOnly({

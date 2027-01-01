@@ -598,8 +598,30 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
 
     _popDone = true;
     final nav = Navigator.of(context);
-    if (nav.canPop()) {
+    final myPage = ModalRoute.of(context);
+    if (myPage != null && !myPage.isCurrent && myPage.isActive) {
+      // Something was opened on top: leave that, and take only this page away.
+      nav.removeRoute(myPage);
+    } else if (nav.canPop()) {
       nav.pop(false);
+    }
+  }
+
+  /// The call page takes the place of this page, also when something else was
+  /// opened on top of it.
+  Future<void> _showCallPage() async {
+    final nav = Navigator.of(context);
+    final myPage = ModalRoute.of(context);
+    final callPage = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: VoiceCallScreen.routeName),
+      builder: (_) => const VoiceCallScreen(),
+    );
+    if (myPage != null && !myPage.isCurrent && myPage.isActive) {
+      final closed = nav.push(callPage);
+      nav.removeRoute(myPage);
+      await closed;
+    } else {
+      await nav.pushReplacement(callPage);
     }
   }
 
@@ -741,13 +763,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
         if (!settled || !mounted || _disposed) return;
         if (!_isSameRunningCall()) return;
 
-        await Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            settings: const RouteSettings(name: VoiceCallScreen.routeName),
-            builder: (_) => const VoiceCallScreen(),
-          ),
-        );
+        await _showCallPage();
       } finally {
         if (mounted && !_disposed) {
           _navigatedToCall = false;
@@ -776,13 +792,7 @@ class _CallerWaitingScreenState extends State<CallerWaitingScreen>
       if (!settled || !mounted || _disposed) return;
       if (!_isSameRunningCall()) return;
 
-      await Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          settings: const RouteSettings(name: VoiceCallScreen.routeName),
-          builder: (_) => const VoiceCallScreen(),
-        ),
-      );
+      await _showCallPage();
     } catch (_) {
       // ignore
     } finally {

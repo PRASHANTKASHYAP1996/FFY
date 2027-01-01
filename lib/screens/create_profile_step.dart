@@ -337,6 +337,8 @@ class _CreateProfileStepState extends State<CreateProfileStep> {
         city: _city,
       );
       if (!mounted) return;
+      // This page stays alive behind the next one: Back returns to it.
+      setState(() => _saving = false);
       widget.onSaved(SavedProfileBasics(
         displayName: name,
         gender: _gender,

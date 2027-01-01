@@ -7,6 +7,10 @@ void main() {
     expect(walletTransactionTitle('topup'), 'Top-up');
     expect(walletTransactionTitle('call_charge'), 'Call charge');
     expect(walletTransactionTitle('refund'), 'Refund');
+    expect(
+      walletTransactionTitle('earning_reversal'),
+      'Earnings taken back',
+    );
     expect(walletTransactionTitle('call_earning'), 'Earnings credit');
     expect(walletTransactionTitle('withdrawal_request'), 'Withdrawal request');
   });

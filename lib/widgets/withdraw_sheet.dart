@@ -47,8 +47,8 @@ Future<void> openWithdrawSheet(
   }
 }
 
-/// Asks where to send the money (UPI ID, or a bank account) and sends the
-/// request for the whole ready amount.
+/// Asks for the UPI ID to send the money to, and sends the request for the
+/// whole ready amount.
 class WithdrawSheet extends StatefulWidget {
   const WithdrawSheet({super.key, required this.amount});
 
@@ -60,44 +60,22 @@ class WithdrawSheet extends StatefulWidget {
 
 class _WithdrawSheetState extends State<WithdrawSheet> {
   final _upi = TextEditingController();
-  final _holder = TextEditingController();
-  final _account = TextEditingController();
-  final _ifsc = TextEditingController();
-  bool _bank = false;
   bool _sending = false;
   String? _error;
 
   @override
   void dispose() {
     _upi.dispose();
-    _holder.dispose();
-    _account.dispose();
-    _ifsc.dispose();
     super.dispose();
   }
 
   Map<String, dynamic>? _payout() {
-    if (!_bank) {
-      final upi = _upi.text.trim();
-      if (!RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(upi)) {
-        setState(() => _error = 'Enter a UPI ID like name@okaxis.');
-        return null;
-      }
-      return {'payoutMethod': 'upi', 'upiId': upi};
-    }
-    final holder = _holder.text.trim();
-    final account = _account.text.trim();
-    final ifsc = _ifsc.text.trim().toUpperCase();
-    if (holder.isEmpty || account.isEmpty || ifsc.isEmpty) {
-      setState(() => _error = 'Enter the name, account number and IFSC code.');
+    final upi = _upi.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(upi)) {
+      setState(() => _error = 'Enter a UPI ID like name@okaxis.');
       return null;
     }
-    return {
-      'payoutMethod': 'bank',
-      'accountHolderName': holder,
-      'accountNumber': account,
-      'ifsc': ifsc,
-    };
+    return {'payoutMethod': 'upi', 'upiId': upi};
   }
 
   Future<void> _send() async {
@@ -138,28 +116,6 @@ class _WithdrawSheetState extends State<WithdrawSheet> {
     }
   }
 
-  Widget _field(
-    TextEditingController controller,
-    String label,
-    String hint, {
-    TextInputType? keyboard,
-    TextCapitalization caps = TextCapitalization.none,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboard,
-        textCapitalization: caps,
-        enabled: !_sending,
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        decoration: InputDecoration(labelText: label, hintText: hint),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final amount = formatWalletAmount(widget.amount);
@@ -186,33 +142,19 @@ class _WithdrawSheetState extends State<WithdrawSheet> {
                   style: AppType.bodySmall,
                 ),
                 const SizedBox(height: AppSpace.lg),
-                if (!_bank)
-                  _field(_upi, 'UPI ID', 'name@okaxis',
-                      keyboard: TextInputType.emailAddress)
-                else ...[
-                  _field(_holder, 'Account holder name', 'As on your bank',
-                      caps: TextCapitalization.words),
-                  _field(_account, 'Account number', '',
-                      keyboard: TextInputType.number),
-                  _field(_ifsc, 'IFSC code', 'SBIN0001234',
-                      caps: TextCapitalization.characters),
-                ],
-                TextButton(
-                  key: const ValueKey('withdraw_switch_method'),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    foregroundColor: AppPalette.blue,
-                  ),
-                  onPressed: _sending
-                      ? null
-                      : () => setState(() {
-                            _bank = !_bank;
-                            _error = null;
-                          }),
-                  child: Text(
-                    _bank
-                        ? 'Use a UPI ID instead'
-                        : 'Use a bank account instead',
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: TextField(
+                    controller: _upi,
+                    keyboardType: TextInputType.emailAddress,
+                    enabled: !_sending,
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'UPI ID',
+                      hintText: 'name@okaxis',
+                    ),
                   ),
                 ),
                 if (_error != null) ...[
